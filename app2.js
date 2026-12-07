@@ -1048,7 +1048,7 @@
     var h=sbh();h["Prefer"]="resolution=merge-duplicates,return=minimal";
     return fetch(SB_URL+"/rest/v1/kv?on_conflict=key",{method:"POST",headers:h,body:JSON.stringify([{key:"aikey",value:on?{key:key,model:model}:{key:"",model:model},updated_at:new Date().toISOString()}])}).then(function(r){if(!r.ok)throw new Error("net");AISHARED=on?{key:key,model:model}:null});
   }
-  var AISERVER=null,AIKEYS=null;
+  var AISERVER=null,AIKEYS=null,AIMODELS={};
   function aiCfg(){if(sec())return AISERVER?{key:"server",model:""}:null;var g=gemGet();return g.key?g:(AISHARED&&AISHARED.key?AISHARED:null)}
   function aiWords(q){return tlNorm(q).toLowerCase().split(/[^a-z0-9]+/).filter(function(w){return w.length>=3})}
   function b64(blob){return new Promise(function(ok,no){var r=new FileReader();r.onload=function(){ok(String(r.result).split(",")[1]||"")};r.onerror=no;r.readAsDataURL(blob)})}
@@ -1940,16 +1940,22 @@
     var head=sup?H.P("Bảo mật tài khoản và dữ liệu",(secMsg?'<p class="okmsg" role="status"><b>'+esc(secMsg)+'</b></p>':'')+'<p class="sub">Chuyển sang đăng nhập bảo mật: mật khẩu được mã hóa trên máy chủ, key AI chỉ nằm trên máy chủ và chỉ bạn (quản lý cao nhất) xem được. Làm một lần. Nhập lại mật khẩu quản lý để xác nhận.</p><div class="fld"><label for="sec-pw">Mật khẩu của tài khoản quản lý cao nhất</label><input type="password" id="sec-pw" autocomplete="current-password" maxlength="60"></div><div class="formacts"><button type="button" class="btn pri" data-st="secgo"'+(secBusy?' disabled':'')+'>'+(secBusy?'Đang chuyển...':'Chuyển sang đăng nhập bảo mật')+'</button></div>'):H.P("Bảo mật tài khoản và dữ liệu",'<p class="m">Chỉ quản lý cao nhất bật được chế độ bảo mật.</p>');
     return head+legacy;
   }
+  function aiModelSel(id,cur){
+    var l=AIMODELS[id];if(!l)return '<span class="m">Bấm "Tải model" để chọn từ danh sách.</span>';
+    if(!l.length)return '<span class="m">Không có model nào.</span>';
+    var has=l.some(function(m){return m.id===cur});
+    return '<select data-akl="'+id+'" aria-label="Chọn model" style="width:170px">'+(has?'':'<option value="">— chọn model —</option>')+l.map(function(m){return '<option value="'+esc(m.id)+'"'+(m.id===cur?' selected':'')+'>'+esc(m.id)+(m.label&&m.label!==m.id?' · '+esc(m.label):'')+'</option>'}).join("")+'</select>';
+  }
   function aiKeysLoad(){return fnCall("ai_keys").then(function(j){AIKEYS=j;return j}).catch(function(){AIKEYS=null})}
   function aiKeysPanel(){
     if(!isSuper())return H.P("Kết nối AI",'<p class="m">Key AI nằm trên máy chủ và chỉ quản lý cao nhất xem hoặc đổi được. '+(AISERVER?'Hiện AI đang bật: '+esc(AISERVER.name||"")+'.':'Hiện AI chưa được bật.')+'</p>');
     var okm=secMsg&&/^AI/.test(secMsg)?secMsg:"";
     var rows=AIKEYS?AIKEYS.list.map(function(x){
       return [esc(x.name)+(AIKEYS.provider===x.id?' '+H.pl("ok","Đang dùng"):''),x.has?'Đã lưu …'+esc(x.last4)+' <span id="ak-out-'+x.id+'" class="m"></span>':H.pl("wait","Chưa có"),
-        '<input type="text" data-akm="'+x.id+'" value="'+esc(x.model)+'" maxlength="80" aria-label="Model '+esc(x.name)+'" style="width:170px"><br><input type="password" data-akk="'+x.id+'" autocomplete="off" maxlength="400" placeholder="'+(x.has?'Dán key mới để thay':'Dán key vào đây')+'" aria-label="Key '+esc(x.name)+'" style="width:170px">',
-        '<button type="button" class="btn pri" data-ak="save" data-p="'+x.id+'">Lưu</button> '+(x.has?'<button type="button" class="btn" data-ak="show" data-p="'+x.id+'">Hiện key</button> <button type="button" class="btn" data-ak="def" data-p="'+x.id+'">Dùng cái này</button> <button type="button" class="btn" data-ak="del" data-p="'+x.id+'">Xóa</button>':'')];
+        '<input type="text" data-akm="'+x.id+'" value="'+esc(x.model)+'" maxlength="80" aria-label="Model '+esc(x.name)+'" style="width:170px"><br>'+(x.has?'<span id="ak-ml-'+x.id+'">'+aiModelSel(x.id,x.model)+'</span><br>':'')+'<input type="password" data-akk="'+x.id+'" autocomplete="off" maxlength="400" placeholder="'+(x.has?'Dán key mới để thay':'Dán key vào đây')+'" aria-label="Key '+esc(x.name)+'" style="width:170px">',
+        '<button type="button" class="btn pri" data-ak="save" data-p="'+x.id+'">Lưu</button> '+(x.has?'<button type="button" class="btn" data-ak="models" data-p="'+x.id+'">Tải model</button> <button type="button" class="btn" data-ak="mtest" data-p="'+x.id+'">Lưu model và thử kết nối</button> <button type="button" class="btn" data-ak="show" data-p="'+x.id+'">Hiện key</button> <button type="button" class="btn" data-ak="def" data-p="'+x.id+'">Dùng cái này</button> <button type="button" class="btn" data-ak="del" data-p="'+x.id+'">Xóa</button>':'')];
     }):[];
-    return H.P("Kết nối AI (key lưu trên máy chủ, chỉ bạn xem được)",'<p class="sub">Key được lưu trong cơ sở dữ liệu ở bảng bí mật, nhân viên và trình duyệt không đọc được. Nhân viên dùng AI qua máy chủ. Chọn nền tảng muốn dùng bằng nút “Dùng cái này”. Claude Opus 5.5: model claude-opus-5-5.</p>'+(AIKEYS?H.T(["Nền tảng","Key","Model và key mới",""],rows):'<p class="m">Đang tải...</p>')+'<div class="formacts"><button type="button" class="btn" data-ak="test">Thử kết nối nền tảng đang dùng</button></div><p class="m" id="ak-test" role="status"></p>');
+    return H.P("Kết nối AI (key lưu trên máy chủ, chỉ bạn xem được)",'<p class="sub">Key được lưu trong cơ sở dữ liệu ở bảng bí mật, nhân viên và trình duyệt không đọc được. Nhân viên dùng AI qua máy chủ. Bấm “Tải model” để xem các model key đang dùng được, chọn một model rồi bấm “Lưu model và thử kết nối”. Chọn nền tảng muốn dùng bằng nút “Dùng cái này”.</p>'+(AIKEYS?H.T(["Nền tảng","Key","Model và key mới",""],rows):'<p class="m">Đang tải...</p>')+'<div class="formacts"><button type="button" class="btn" data-ak="test">Thử kết nối nền tảng đang dùng</button></div><p class="m" id="ak-test" role="status"></p>');
   }
   function renderCDat(){
     pg("caidat","Cài đặt chung","Thông tin công ty, bộ phận, ngày làm việc và cách tính mức ưu tiên.",
@@ -2009,6 +2015,10 @@
     }else if(k==="reset"){resetDemo();return}
     refresh();
   });
+  $("p-caidat").addEventListener("change",function(e){
+    var sl=e.target.closest&&e.target.closest("select[data-akl]");if(!sl||!isSuper())return;
+    var mi=document.querySelector('[data-akm="'+sl.getAttribute("data-akl")+'"]');if(mi&&sl.value)mi.value=sl.value;
+  });
   $("p-caidat").addEventListener("click",function(e){
     var b=e.target.closest("button[data-ak]");if(!b||!isSuper())return;
     var k=b.getAttribute("data-ak"),pv=b.getAttribute("data-p"),reload=function(){return aiKeysLoad().then(function(){return aiLoadShared()}).then(function(){if(cur==="caidat")renderCDat()})};
@@ -2017,6 +2027,24 @@
       var pl={provider:pv,model:model};
       if(key)pl.key=key;else{toast("Dán key vào ô trước khi lưu.");return}
       fnCall("ai_key_set",pl).then(function(){log("Lưu key AI "+pv);aiLog("Cấu hình AI","Lưu key "+pv,true);toast("Đã lưu key trên máy chủ.");return reload()}).catch(function(er){toast("Chưa lưu được: "+er.message)});
+    }else if(k==="models"){
+      var ol=$("ak-ml-"+pv);if(ol)ol.innerHTML='<span class="m">Đang tải danh sách model…</span>';
+      fnCall("ai_models",{provider:pv}).then(function(j){
+        AIMODELS[pv]=j.models||[];var mi=document.querySelector('[data-akm="'+pv+'"]'),cu=mi?mi.value.trim():(j.current||"");
+        var o2=$("ak-ml-"+pv);if(o2)o2.innerHTML=aiModelSel(pv,cu);
+        toast("Đã tải "+AIMODELS[pv].length+" model.");
+      }).catch(function(er){if(ol)ol.innerHTML='<span class="m">Chưa tải được: '+esc(er.message)+'</span>'});
+    }else if(k==="mtest"){
+      var mi2=document.querySelector('[data-akm="'+pv+'"]'),mv=mi2?mi2.value.trim():"",oo=$("ak-out-"+pv);
+      if(!mv){toast("Chọn hoặc nhập model trước.");return}
+      if(oo)oo.textContent="Đang lưu và thử…";
+      fnCall("ai_test",{provider:pv,model:mv}).then(function(j){
+        return fnCall("ai_model_set",{provider:pv,model:mv}).then(function(){
+          if(oo)oo.textContent="Kết nối được với "+mv+". AI trả lời: "+String(j.text||"").trim().slice(0,120);
+          log("Đổi model AI "+pv+" thành "+mv);toast("Đã lưu model và kết nối được.");
+          return aiKeysLoad().then(function(){return aiLoadShared()});
+        });
+      }).catch(function(er){if(oo)oo.textContent="Chưa kết nối được với "+mv+": "+er.message});
     }else if(k==="show"){
       fnCall("ai_key_get",{provider:pv}).then(function(j){var o=$("ak-out-"+pv);if(o)o.textContent=j.key||"(trống)";aiLog("Cấu hình AI","Xem key "+pv,true);persist()}).catch(function(er){toast(er.message)});
     }else if(k==="def"){
@@ -3032,7 +3060,7 @@
     closePops();closeForm();
     $("dash-view").hidden=true;$("login-view").hidden=false;
     $("pass").value="";$("user").value="";clearErr();$("user").focus();
-    log("Đăng xuất");persist();sesClear();var wasSec=sec();me=null;AIKEYS=null;AISERVER=null;var pcd=$("p-caidat");if(pcd)pcd.innerHTML="";
+    log("Đăng xuất");persist();sesClear();var wasSec=sec();me=null;AIKEYS=null;AISERVER=null;AIMODELS={};var pcd=$("p-caidat");if(pcd)pcd.innerHTML="";
     if(wasSec)setTimeout(function(){if(!me)authOut()},1800);
     window.scrollTo(0,0);
   });
