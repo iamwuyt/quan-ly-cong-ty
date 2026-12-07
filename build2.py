@@ -319,6 +319,7 @@ giaoviec='''
 <div class="page stack" id="p-bathongbao" hidden></div>
 <div class="page stack" id="p-tinnhan" hidden></div>
 <div class="page stack" id="p-saoluu" hidden></div>
+<div class="page stack" id="p-taiquan" hidden></div>
 <div class="page stack" id="p-datlai" hidden></div>
 <div class="page stack" id="p-quytrinh" hidden></div>
 <div class="page stack" id="p-bangtin" hidden></div>
@@ -354,10 +355,14 @@ giaoviec='''
 </div>
 
 <div class="page stack" id="p-bantin" hidden>
-  <header class="top"><div><h1>Bảng tin chung</h1><p>Chia sẻ ăn uống, đi chơi, sinh nhật cho vui. Chỉ người trong công ty xem được.</p></div></header>
-  <section class="panel"><form id="fd-form" class="cmform"><textarea id="fd-text" rows="3" placeholder="Hôm nay có gì vui..." aria-label="Nội dung bài đăng"></textarea>
-    <div class="cmrow"><label class="btn" for="fd-file">Gắn ảnh</label><input type="file" id="fd-file" accept="image/*" hidden><span class="m" id="fd-fname"></span><button type="submit" class="btn pri">Đăng</button></div></form></section>
+  <header class="top"><div><h1>Bảng tin chung</h1><p>Đăng ảnh, video, bài viết cho cả công ty. Ai cũng đăng, thả tim, bình luận được. Ảnh, video tự lưu vào Tài liệu, thư mục Nội bộ công ty.</p></div></header>
+  <div class="fdtabs"><button type="button" class="btn pri" data-fdt="posts" aria-pressed="true">Bài đăng</button><button type="button" class="btn" data-fdt="albums" aria-pressed="false">Album sự kiện</button></div>
+  <section class="panel" id="fd-comp"><form id="fd-form" class="cmform"><textarea id="fd-text" rows="3" placeholder="Hôm nay có gì vui..." aria-label="Nội dung bài đăng"></textarea>
+    <div class="cmrow fdwrap"><select id="fd-tagsel" aria-label="Gắn tên người liên quan"><option value="">Gắn tên người liên quan...</option></select><div id="fd-tags" class="fdtags"></div></div>
+    <div class="cmrow fdwrap"><select id="fd-album" aria-label="Thêm vào album sự kiện"><option value="">Không thêm vào album</option></select><input type="text" id="fd-anew" maxlength="80" placeholder="Tên sự kiện mới" aria-label="Tên album mới" hidden></div>
+    <div class="cmrow"><label class="btn" for="fd-file">Gắn ảnh, video</label><input type="file" id="fd-file" accept="image/*,video/*" multiple hidden><span class="m" id="fd-fname"></span><button type="submit" class="btn pri" id="fd-send">Đăng</button></div></form></section>
   <ul class="posts" id="fd-list"></ul>
+  <div id="fd-albums" class="stack" hidden></div>
 </div>
 
 <div class="page stack" id="p-anuong" hidden>
