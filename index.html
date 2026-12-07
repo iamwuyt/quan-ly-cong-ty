@@ -4112,12 +4112,25 @@ body{overscroll-behavior-y:none}
         CH.mem={};(ms||[]).forEach(function(x){(CH.mem[x.room_id]||(CH.mem[x.room_id]=[])).push(x.username)});
         return chSb("chat_msgs?select="+CH_SEL+"&order=id.desc&limit=300").then(function(msgs){
           var seed=!CH.ready&&Object.keys(CH.read).length===0;
-          chAddMsgs((msgs||[]).slice().reverse());
+          var was=CH.ready,fr0=chAddMsgs((msgs||[]).slice().reverse());
+          if(was&&!seed)chIncoming(fr0);
           if(seed){CH.rooms.forEach(function(r){var l=CH.msgs[r.id]||[];if(l.length)CH.read[r.id]=l[l.length-1].id});chSaveRead()}
           CH.ready=true;
         });
       });
     }).catch(function(e){CH.err=e.message||"Lỗi"}).then(function(){CH.loading=false;chBadge();if(cur==="tinnhan")renderTN()});
+  }
+  function chIncoming(fresh){
+      var newIn=0;
+      fresh.forEach(function(m){
+        if(m.sender===me)return;
+        var viewing=cur==="tinnhan"&&CH.open===m.room_id&&!document.hidden;
+        if(viewing)return;
+        newIn++;
+        var r=CH.rooms.filter(function(x){return x.id===m.room_id})[0];
+        try{chNtf(r,m)}catch(e){}
+      });
+      if(newIn&&!(cur==="tinnhan"&&!document.hidden)){var lm=fresh.filter(function(m){return m.sender!==me}).pop();if(lm)softToast("Tin nhắn mới từ "+chName(lm.sender)+": "+(lm.img&&!lm.body?"[Hình ảnh]":(lm.body||"").slice(0,60)))}
   }
   function chPoll(){
     if(!chOk())return;
@@ -4130,16 +4143,7 @@ body{overscroll-behavior-y:none}
       if(!rows||!rows.length)return;
       var unknown=rows.some(function(m){return !CH.rooms.some(function(r){return r.id===m.room_id})});
       var fresh=chAddMsgs(rows);
-      var newIn=0;
-      fresh.forEach(function(m){
-        if(m.sender===me)return;
-        var viewing=cur==="tinnhan"&&CH.open===m.room_id&&!document.hidden;
-        if(viewing)return;
-        newIn++;
-        var r=CH.rooms.filter(function(x){return x.id===m.room_id})[0];
-        chNtf(r,m);
-      });
-      if(newIn&&!(cur==="tinnhan"&&!document.hidden)){var lm=fresh.filter(function(m){return m.sender!==me}).pop();if(lm)softToast("Tin nhắn mới từ "+chName(lm.sender)+": "+(lm.img&&!lm.body?"[Hình ảnh]":(lm.body||"").slice(0,60)))}
+      chIncoming(fresh);
       if(CH.open&&cur==="tinnhan"&&!document.hidden)chMark(CH.open);
       chBadge();
       if(unknown)chLoad();else if(cur==="tinnhan")chPaint();
