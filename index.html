@@ -779,6 +779,8 @@ body{overscroll-behavior-y:none}
 <div class="page stack" id="p-ungdung" hidden></div>
 <div class="page stack" id="p-bathongbao" hidden></div>
 <div class="page stack" id="p-tinnhan" hidden></div>
+<div class="page stack" id="p-saoluu" hidden></div>
+<div class="page stack" id="p-datlai" hidden></div>
 <div class="page stack" id="p-quytrinh" hidden></div>
 <div class="page stack" id="p-bangtin" hidden></div>
 <div class="page stack" id="p-serial" hidden></div>
@@ -1024,11 +1026,13 @@ body{overscroll-behavior-y:none}
       {id:"thungrac",l:"Thùng rác",i:"trash",ph:2,s:"Lấy lại dữ liệu đã xóa"},
       {id:"bathongbao",l:"Bật thông báo",i:"bell",s:"Cho máy tính và điện thoại"},
       {id:"ungdung",l:"Cài lên điện thoại",i:"phone",ph:2,s:"Mở như một ứng dụng"},
+      {id:"saoluu",l:"Sao lưu và khôi phục",i:"folder",s:"Tải dữ liệu về, khôi phục từ file",su:1},
+      {id:"datlai",l:"Đặt lại (bản test)",i:"trash",s:"Xóa sạch dữ liệu để thử lại",su:1},
       {id:"caidat",l:"Cài đặt chung",i:"cog",ph:1,s:"Sao lưu, kết nối, API key"}]}
   };
   var PARENT={},ITEM={};
   Object.keys(GROUPS).forEach(function(k){GROUPS[k].items.forEach(function(it){PARENT[it.id]=k;ITEM[it.id]=it})});
-  ["nhanvien","taikhoan","phanquyen","nhatkyhd","caidat","uyquyen","ungdung","bathongbao"].forEach(function(id){delete ITEM[id].ph});
+  ["nhanvien","taikhoan","phanquyen","nhatkyhd","caidat","uyquyen","ungdung","bathongbao","saoluu","datlai"].forEach(function(id){delete ITEM[id].ph});
   var NAV_BOSS=[
     {id:"dashboard",l:"Dashboard",i:"dashboard"},
     {id:"tinnhan",l:"Tin nhắn",i:"msg",badge:"tinnhan"},
@@ -1060,9 +1064,9 @@ body{overscroll-behavior-y:none}
       return '<button type="button" class="nav'+(soon?' soon':'')+'" data-go="'+it.id+'" title="'+it.l+(soon?' (Sắp có)':'')+'">'+ico(it.i)+'<span class="t">'+it.l+'</span>'+(soon?'<span class="tg">Sắp có</span>':bd)+'</button>';
     }).join("");
   }
-  var LIVE={tinnhan:1,dashboard:1,giaoviec:1,choduyet:1,mytasks:1,lich:1,homnay:1,anuong:1,quytrinh:1,bangtin:1,serial:1,hientruong:1,baogia:1,matkhau:1,nhanvien:1,taikhoan:1,phanquyen:1,nhatkyhd:1,caidat:1,uyquyen:1,tailieu:1,dontu:1,trolyai:1,tomtat:1,baocaotuan:1,timkiem:1,canhbao:1,nhactre:1,nhatkyai:1,quytacai:1,ungdung:1,bathongbao:1};
+  var LIVE={saoluu:1,datlai:1,tinnhan:1,dashboard:1,giaoviec:1,choduyet:1,mytasks:1,lich:1,homnay:1,anuong:1,quytrinh:1,bangtin:1,serial:1,hientruong:1,baogia:1,matkhau:1,nhanvien:1,taikhoan:1,phanquyen:1,nhatkyhd:1,caidat:1,uyquyen:1,tailieu:1,dontu:1,trolyai:1,tomtat:1,baocaotuan:1,timkiem:1,canhbao:1,nhactre:1,nhatkyai:1,quytacai:1,ungdung:1,bathongbao:1};
   function renderGroup(k){
-    var g=GROUPS[k],staff=!isBoss(),items=(staff&&k==="ai")?g.items.filter(function(it){return AISTAFF[it.id]}):g.items,soon=items.some(function(it){return !LIVE[it.id]}),locked=false;
+    var g=GROUPS[k],staff=!isBoss(),items=((staff&&k==="ai")?g.items.filter(function(it){return AISTAFF[it.id]}):g.items).filter(function(it){return !it.su||isSuper()}),soon=items.some(function(it){return !LIVE[it.id]}),locked=false;
     $("p-group").innerHTML='<header class="top"><div><h1>'+g.l+'</h1><p>'+g.d+'</p></div></header>'+
       '<div class="tiles">'+items.map(function(it){
         var lk=staff&&k==="congcu"&&!toolOK(it.id);if(lk)locked=true;
@@ -1593,7 +1597,7 @@ body{overscroll-behavior-y:none}
     }).catch(function(){});
   }
   /* tự cập nhật dữ liệu người khác vừa sửa, không cần đăng nhập lại */
-  var NOREPAINT={tailieu:1,hientruong:1,serial:1,taikhoan:1,matkhau:1,caidat:1,quytrinh:1};
+  var NOREPAINT={saoluu:1,datlai:1,tailieu:1,hientruong:1,serial:1,taikhoan:1,matkhau:1,caidat:1,quytrinh:1};
   function repaint(){
     if(!ACC[me]||ACC[me].locked){$("logout").click();return}
     $("nav").innerHTML=navHtml(navFor());
@@ -2951,6 +2955,7 @@ body{overscroll-behavior-y:none}
   }
   function grpNav(id){return isBoss()||PARENT[id]==="congcu"||PARENT[id]==="tuvan"||PARENT[id]==="ai"}
   function allowed(id){
+    if(id==="saoluu"||id==="datlai")return isSuper();
     if(isBoss())return true;
     if(id==="g:congcu"||id==="g:ai")return true;
     if(id==="g:tuvan")return tuvanOK();
@@ -3704,6 +3709,8 @@ body{overscroll-behavior-y:none}
     else if(cur==="ungdung")renderUD();
     else if(cur==="bathongbao")renderBT();
     else if(cur==="tinnhan")renderTN();
+    else if(cur==="saoluu")renderSL();
+    else if(cur==="datlai")renderDL();
     else if(cur==="homnay")renderHomnay();
     else if(cur==="bantin")renderFeed();
     else if(cur==="anuong")renderLunch();
@@ -4454,6 +4461,141 @@ body{overscroll-behavior-y:none}
   });
   setInterval(chPoll,4000);
   /* CHAT:END */
+
+  /* SAVE:BEGIN ---------- sao lưu, khôi phục, đặt lại (chỉ quản lý cao nhất) ---------- */
+  var SLBUSY=false,SLPEND=null;
+  function bkDone(){try{return sessionStorage.getItem("qlct-bk")==="1"}catch(e){return false}}
+  function bkMark(){try{sessionStorage.setItem("qlct-bk","1");localStorage.setItem("qlct-last-backup",new Date().toISOString())}catch(e){}}
+  function bkLast(){try{return localStorage.getItem("qlct-last-backup")||""}catch(e){return ""}}
+  function qModal(title,html,btns){
+    return new Promise(function(res){
+      var old=document.getElementById("q-modal");if(old)old.remove();
+      var m=document.createElement("div");m.id="q-modal";m.setAttribute("role","dialog");m.setAttribute("aria-modal","true");m.setAttribute("aria-label",title);
+      m.style.cssText="position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px";
+      m.innerHTML='<div style="background:var(--surface);color:var(--ink);width:100%;max-width:480px;max-height:90vh;overflow:auto;border-radius:16px;padding:20px;box-shadow:0 12px 40px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:12px"><h2 style="margin:0;font-size:18px">'+title+'</h2><div style="display:flex;flex-direction:column;gap:8px">'+html+'</div><div class="formacts">'+btns.map(function(b){return '<button type="button" class="btn'+(b.cls?" "+b.cls:"")+'" data-q="'+b.k+'">'+b.l+'</button>'}).join(" ")+'</div></div>';
+      document.body.appendChild(m);
+      var kd=function(e){if(e.key==="Escape")done("cancel")};
+      var done=function(k){m.remove();document.removeEventListener("keydown",kd);res(k)};
+      document.addEventListener("keydown",kd);
+      m.addEventListener("click",function(e){var b=e.target.closest("[data-q]");if(b)done(b.getAttribute("data-q"));else if(e.target===m)done("cancel")});
+      var f=m.querySelector("[data-q]");if(f)f.focus();
+    });
+  }
+  function slStamp(){var d=new Date(),p=function(x){return (x<10?"0":"")+x};return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"-"+p(d.getHours())+p(d.getMinutes())}
+  function slSummary(d){
+    var v=(((d.kv||[]).filter(function(x){return x.key==="main"})[0]||{}).value)||{};
+    return {tasks:(v.TASKS||[]).length,accs:Object.keys(v.ACC||{}).length,docs:(d.docs||[]).length,msgs:(d.chat_msgs||[]).length,quotes:(d.bgdocs||[]).length};
+  }
+  function slDownload(){
+    return fnCall("backup_export").then(function(j){
+      var blob=new Blob([JSON.stringify(j)],{type:"application/json"});
+      var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="sao-luu-quan-ly-"+slStamp()+".json";
+      document.body.appendChild(a);a.click();
+      setTimeout(function(){try{URL.revokeObjectURL(a.href)}catch(e){}a.remove()},1500);
+      bkMark();return j;
+    });
+  }
+  function slClr(x){if(Array.isArray(x))x.length=0;else Object.keys(x).forEach(function(k){delete x[k]})}
+  function slClear(){
+    [TASKS,POSTS,EVENTS,QT,NOTICES,DELEG,LOG,PWLOG,REQS,AILOGS,WREP,HAND,FIELD,DRAFTS].forEach(slClr);
+    [PEOPLE,LUNCH,DOCP,TOOLP,NUDGE,AIUSE,AISUM].forEach(slClr);
+    Object.keys(ACC).forEach(function(k){if(k!==SUPER)delete ACC[k]});
+    slClr(NOTIF);NOTIF[SUPER]=[];slClr(NOTES);NOTES[SUPER]=[];
+    nid=1;nnid=10;pid=10;qid=1;ntid=1;dgid=1;rqid=1;wrid=1;hdid=1;fid=1;tmpN=1;
+    try{Object.keys(localStorage).forEach(function(k){if(k.indexOf("qlct-chat-read-")===0)localStorage.removeItem(k)})}catch(e){}
+    CH.me="";CH.rooms=[];CH.msgs={};CH.open=null;CH.ready=false;
+    computeBase();persist();
+  }
+  function slReload(ms){setTimeout(function(){try{localStorage.removeItem(TSKEY)}catch(e){}location.reload()},ms||2500)}
+  function renderSL(){
+    var last=bkLast();
+    pg("saoluu","Sao lưu và khôi phục","Chỉ quản lý cao nhất thấy mục này. Tải dữ liệu về máy, hoặc khôi phục lại từ file đã tải.",
+      !sec()?H.P("Cần đăng nhập bảo mật",'<p class="m">Mục này chỉ chạy khi hệ thống đã chuyển sang đăng nhập bảo mật.</p>'):
+      H.P("Tải xuống bản sao lưu",'<p>Tải toàn bộ dữ liệu hiện tại về máy thành một file .json: việc, nhân viên, phân quyền, lịch, đơn từ, báo giá, khách hàng, tin nhắn và danh sách tài liệu.</p>'+
+        '<p class="m">Không gồm mật khẩu, key AI, và nội dung các tệp trong Tài liệu hoặc ảnh trong tin nhắn (chỉ lưu danh sách). File chứa thông tin công ty nên hãy cất nơi an toàn.</p>'+
+        (last?'<p class="m">Lần sao lưu gần nhất trên máy này: '+esc(new Date(last).toLocaleString("vi-VN"))+'</p>':'<p class="m">Máy này chưa sao lưu lần nào.</p>')+
+        '<div class="formacts"><button type="button" class="btn pri" data-sl="down"'+(SLBUSY?' disabled':'')+'>Tải bản sao lưu về máy</button></div><p class="m" id="sl-out" role="status"></p>')+
+      (sec()?H.P("Khôi phục từ file đã tải",'<p class="m">Chọn file sao lưu đã tải trước đó. Toàn bộ dữ liệu hiện tại sẽ được thay bằng nội dung trong file. Tài khoản có trong file mà hiện chưa có sẽ được tạo lại với mật khẩu tạm (hiện một lần). Tài khoản đã có giữ nguyên mật khẩu.</p>'+
+        '<div class="fld"><label for="sl-file">File sao lưu (.json)</label><input type="file" id="sl-file" accept=".json,application/json"></div><div id="sl-pend">'+slPendHtml()+'</div>'):""));
+  }
+  function slPendHtml(){
+    if(!SLPEND)return "";
+    var s=slSummary(SLPEND);
+    return '<div class="chbox"><b>File hợp lệ</b><p class="m">Sao lưu lúc '+esc(new Date(SLPEND.at).toLocaleString("vi-VN"))+': '+s.accs+' tài khoản, '+s.tasks+' việc, '+s.quotes+' mục báo giá và khách hàng, '+s.docs+' tài liệu, '+s.msgs+' tin nhắn.</p><div class="formacts"><button type="button" class="btn pri" data-sl="restore"'+(SLBUSY?' disabled':'')+'>Khôi phục dữ liệu này</button> <button type="button" class="btn" data-sl="cancel">Bỏ file này</button></div></div>';
+  }
+  function slOut(t){var o=$("sl-out");if(o)o.textContent=t}
+  $("p-saoluu").addEventListener("click",function(e){
+    var b=e.target.closest("[data-sl]");if(!b||!isSuper())return;
+    var k=b.getAttribute("data-sl");
+    if(k==="down"){
+      if(SLBUSY)return;SLBUSY=true;slOut("Đang chuẩn bị bản sao lưu...");
+      slDownload().then(function(j){var s=slSummary(j);slOut("Đã tải xuống: "+s.accs+" tài khoản, "+s.tasks+" việc, "+s.msgs+" tin nhắn.")}).catch(function(er){slOut("Chưa sao lưu được: "+er.message)}).then(function(){SLBUSY=false;if(cur==="saoluu"){var o=$("sl-out").textContent;renderSL();slOut(o)}});
+    }else if(k==="cancel"){SLPEND=null;renderSL()}
+    else if(k==="restore"){
+      if(SLBUSY||!SLPEND)return;
+      var go1=function(){
+        qModal("Khôi phục dữ liệu?","<p>Toàn bộ dữ liệu hiện tại sẽ bị thay bằng nội dung file sao lưu. Việc này không hoàn tác được.</p>",[{k:"ok",l:"Khôi phục",cls:"pri"},{k:"cancel",l:"Hủy"}]).then(function(r){
+          if(r!=="ok")return;
+          SLBUSY=true;renderSL();
+          fnCall("backup_restore",{data:SLPEND}).then(function(j){
+            SLPEND=null;SLBUSY=false;
+            var tp=j.temp||{},ks=Object.keys(tp);
+            var h='<p>Đã khôi phục dữ liệu.</p>'+(ks.length?'<p><b>Mật khẩu tạm của tài khoản được tạo lại</b> (chỉ hiện một lần, hãy ghi lại):</p><ul>'+ks.map(function(u){return '<li>'+esc(u)+': <b>'+esc(tp[u])+'</b></li>'}).join("")+'</ul>':'')+((j.fails&&j.fails.length)?'<p class="m">Chưa tạo lại được: '+esc(j.fails.join("; "))+'</p>':'');
+            try{localStorage.removeItem(SKEY);localStorage.removeItem(BKEY);localStorage.removeItem(TSKEY)}catch(e){}
+            qModal("Khôi phục xong",h,[{k:"ok",l:"Tải lại trang",cls:"pri"}]).then(function(){location.reload()});
+          }).catch(function(er){SLBUSY=false;renderSL();qModal("Chưa khôi phục được","<p>"+esc(er.message)+"</p><p class=\"m\">Dữ liệu có thể đã thay đổi một phần. Hãy kiểm tra lại, nếu cần thử khôi phục lần nữa.</p>",[{k:"ok",l:"Đóng"}])});
+        });
+      };
+      if(!bkDone()){
+        qModal("Chưa sao lưu dữ liệu hiện tại","<p>Bạn chưa sao lưu dữ liệu hiện tại. Có muốn sao lưu trước khi khôi phục không?</p>",[{k:"yes",l:"Có, sao lưu trước",cls:"pri"},{k:"no",l:"Không, khôi phục luôn"},{k:"cancel",l:"Hủy"}]).then(function(r){
+          if(r==="yes"){SLBUSY=true;slDownload().then(function(){SLBUSY=false;go1()}).catch(function(er){SLBUSY=false;toast("Chưa sao lưu được: "+er.message)})}
+          else if(r==="no")go1();
+        });
+      }else go1();
+    }
+  });
+  $("p-saoluu").addEventListener("change",function(e){
+    if(e.target.id!=="sl-file")return;
+    var f=e.target.files&&e.target.files[0];if(!f)return;
+    var fr=new FileReader();
+    fr.onload=function(){
+      try{var d=JSON.parse(fr.result);if(!d||d.app!=="qlct"||!Array.isArray(d.kv)||!Array.isArray(d.members))throw new Error("x");SLPEND=d}
+      catch(er){SLPEND=null;toast("File này không phải bản sao lưu hợp lệ.")}
+      renderSL();
+    };
+    fr.onerror=function(){toast("Không đọc được file.")};
+    fr.readAsText(f);
+  });
+  function renderDL(){
+    pg("datlai","Đặt lại (bản test)","Chỉ quản lý cao nhất thấy mục này. Dùng khi muốn thử lại hệ thống từ đầu.",
+      H.P("Xóa sạch dữ liệu để thử lại",'<p><b>Chỉ dùng cho mục đích thử nghiệm tính năng.</b> Khi chọn sẽ xóa sạch dữ liệu hiện tại: việc, nhân viên, tài khoản, tài liệu, báo giá, khách hàng, tin nhắn. Chỉ giữ lại tài khoản quản lý cao nhất và key AI.</p><p class="m">Nên sao lưu trước khi thực hiện (mục Sao lưu và khôi phục). Việc này không hoàn tác được.</p>'+
+        (sec()?'<div class="formacts"><button type="button" class="btn pri" data-dl="start"'+(SLBUSY?' disabled':'')+'>Đặt lại dữ liệu</button> <button type="button" class="btn" data-dl="bk">Đi tới Sao lưu</button></div><p class="m" id="dl-out" role="status"></p>':'<p class="m">Cần đăng nhập bảo mật để dùng mục này.</p>')));
+  }
+  function dlRun(){
+    SLBUSY=true;renderDL();var o=$("dl-out");if(o)o.textContent="Đang xóa dữ liệu, vui lòng đợi...";
+    fnCall("reset_all").then(function(){
+      slClear();
+      try{sessionStorage.removeItem("qlct-bk")}catch(e){}
+      SLBUSY=false;
+      qModal("Đã đặt lại","<p>Dữ liệu đã được xóa sạch. Chỉ còn tài khoản quản lý cao nhất và key AI. Trang sẽ tải lại.</p>",[{k:"ok",l:"Tải lại trang",cls:"pri"}]).then(function(){slReload(1500)});
+      slReload(6000);
+    }).catch(function(er){SLBUSY=false;renderDL();qModal("Chưa đặt lại được","<p>"+esc(er.message)+"</p>",[{k:"ok",l:"Đóng"}])});
+  }
+  $("p-datlai").addEventListener("click",function(e){
+    var b=e.target.closest("[data-dl]");if(!b||!isSuper()||SLBUSY)return;
+    var k=b.getAttribute("data-dl");
+    if(k==="bk"){go("saoluu");return}
+    if(k!=="start")return;
+    qModal("Chỉ dùng để thử nghiệm","<p>Tính năng này chỉ dùng cho mục đích thử nghiệm tính năng.</p><p><b>Khi chọn sẽ xóa sạch dữ liệu hiện tại trong cơ sở dữ liệu</b>, chỉ giữ lại tài khoản quản lý cao nhất và key AI.</p><p>Hãy sao lưu trước khi thực hiện.</p>",[{k:"ok",l:"Tôi hiểu, tiếp tục",cls:"pri"},{k:"cancel",l:"Hủy"}]).then(function(r){
+      if(r!=="ok")return;
+      if(bkDone()){dlRun();return}
+      qModal("Chưa sao lưu dữ liệu","<p>Bạn chưa sao lưu dữ liệu. Có muốn sao lưu trước khi thực hiện không?</p>",[{k:"yes",l:"Có, đi tới Sao lưu",cls:"pri"},{k:"no",l:"Không, xóa dữ liệu luôn"},{k:"cancel",l:"Hủy"}]).then(function(r2){
+        if(r2==="yes")go("saoluu");
+        else if(r2==="no")dlRun();
+      });
+    });
+  });
+  /* SAVE:END */
 
   /* ---------- khởi tạo ---------- */
   computeBase();restore();pullRemote();afterSync(sesResume);
