@@ -262,6 +262,12 @@ body{overscroll-behavior-y:none}
 .plt input{width:auto;min-width:0;flex:0 0 auto}
 .hnadd input[type=time]{width:auto;flex:0 0 auto}
 .hnadd input[type=text]{width:auto}
+.hndraft{margin:8px 0 12px;padding:12px;border:1px dashed #7a5af8;border-radius:14px;background:color-mix(in srgb,#7a5af8 5%,var(--surface))}
+.drhead{margin-bottom:8px}.drl{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-direction:column;gap:8px}
+.drf{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-left:4px solid #7a5af8;border-radius:12px;background:var(--surface)}
+.drf.off{opacity:.55}
+.drt{width:100%;font:inherit;font-weight:600;padding:5px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.drf .plt input{width:auto;min-width:0;flex:0 0 auto}
 /* tìm kiếm: mỗi loại một màu */
 .pop .pt.k-task{color:#1f6a8d}.pop .pt.k-staff{color:#1f7a50}.pop .pt.k-feat{color:#b4730a}.pop .pt.k-cust{color:#7a3fb0}.pop .pt.k-doc{color:#0f7f86}
 .sr{border-left:4px solid transparent}

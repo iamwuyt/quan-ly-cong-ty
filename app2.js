@@ -1588,18 +1588,25 @@
     if(e.target.id==="nt-auto"&&isBoss()){AIRULES.autoNudge=e.target.checked;log("Nhắc việc trễ tự động: "+(AIRULES.autoNudge?"bật":"tắt"));persist()}
   });
   /* nhật ký AI */
-  var NKAI={who:"",kind:""};
+  var NKAI={who:"",kind:"",page:1},NKPER=20;
   function renderNKAI(){
     var kinds={};AILOGS.forEach(function(l){kinds[l.kind]=1});
     var ls=AILOGS.filter(function(l){return (!NKAI.who||l.key===NKAI.who)&&(!NKAI.kind||l.kind===NKAI.kind)});
     var keys={};AILOGS.forEach(function(l){keys[l.key]=l.who});
+    var pages=Math.max(1,Math.ceil(ls.length/NKPER));if(NKAI.page>pages)NKAI.page=pages;if(NKAI.page<1)NKAI.page=1;
     pg("nhatkyai","Nhật ký AI","AI đã làm gì, cho ai, lúc nào. Chỉ quản lý xem được.",
       H.P("Lọc",'<div class="formgrid"><div class="fld"><label for="nk-w">Người dùng AI</label><select id="nk-w"><option value="">Tất cả</option>'+Object.keys(keys).map(function(k){return '<option value="'+esc(k)+'"'+(NKAI.who===k?' selected':'')+'>'+esc(keys[k]||k)+'</option>'}).join("")+'</select></div><div class="fld"><label for="nk-k">Loại</label><select id="nk-k"><option value="">Tất cả</option>'+Object.keys(kinds).map(function(k){return '<option'+(NKAI.kind===k?' selected':'')+'>'+esc(k)+'</option>'}).join("")+'</select></div></div>')+
-      H.P("Nhật ký ("+ls.length+")",ls.length?H.T(["Lúc","Người","Loại","Nội dung","Kết quả"],ls.slice(0,120).map(function(l){return [esc(l.t),esc(l.who),esc(l.kind),esc(l.text),l.ok?H.pl("ok","Xong"):H.pl("late","Lỗi")]})):'<p class="m">Chưa có hoạt động AI nào.</p>'));
+      H.P("Nhật ký ("+ls.length+")",ls.length?H.T(["Lúc","Người","Loại","Nội dung","Kết quả"],ls.slice((NKAI.page-1)*NKPER,NKAI.page*NKPER).map(function(l){return [esc(l.t),esc(l.who),esc(l.kind),esc(l.text),l.ok?H.pl("ok","Xong"):H.pl("late","Lỗi")]}))+
+        (pages>1?'<div class="formacts nkpg"><button type="button" class="btn" data-nkp="prev"'+(NKAI.page<=1?' disabled':'')+'>Trang trước</button><span class="m" role="status">Trang '+NKAI.page+' / '+pages+' · mỗi trang '+NKPER+' lệnh</span><button type="button" class="btn" data-nkp="next"'+(NKAI.page>=pages?' disabled':'')+'>Trang sau</button></div>':''):'<p class="m">Chưa có hoạt động AI nào.</p>'));
   }
   $("p-nhatkyai").addEventListener("change",function(e){
     if(e.target.id==="nk-w")NKAI.who=e.target.value;else if(e.target.id==="nk-k")NKAI.kind=e.target.value;else return;
-    renderNKAI();
+    NKAI.page=1;renderNKAI();
+  });
+  $("p-nhatkyai").addEventListener("click",function(e){
+    var b=e.target.closest("[data-nkp]");if(!b)return;
+    NKAI.page+=b.getAttribute("data-nkp")==="next"?1:-1;renderNKAI();
+    try{$("p-nhatkyai").scrollIntoView({block:"start"})}catch(er){}
   });
   /* quy tắc AI */
   function renderQTAI(){
@@ -2306,7 +2313,7 @@
   var DOWN=["Chủ nhật","Thứ Hai","Thứ Ba","Thứ Tư","Thứ Năm","Thứ Sáu","Thứ Bảy"];
   function planOf(){return PLAN[me]||(PLAN[me]=[])}
   function myTasksOn(iso){var a=ACC[me];if(!a||!a.who)return [];return TASKS.filter(function(t){return t.who===a.who&&t.status!=="done"&&t.due===iso})}
-  function hnInit(){if(HN.me!==me){HN.me=me;HN.sel="";HN.msg="";HN.busy=false}if(!HN.sel){var n=new Date();HN.y=n.getFullYear();HN.m=n.getMonth();HN.sel=isoOf(n)}}
+  function hnInit(){if(HN.me!==me){HN.me=me;HN.sel="";HN.msg="";HN.busy=false;HN.draft=null}if(!HN.sel){var n=new Date();HN.y=n.getFullYear();HN.m=n.getMonth();HN.sel=isoOf(n)}}
 
   /* tìm khung giờ trống: 08:00-12:00 và 13:30-17:30, thứ Hai đến thứ Bảy */
   var WIN=[[480,720],[810,1050]];
@@ -2363,16 +2370,36 @@
     else if(!out.dlt&&/(?:truoc|han)\s+\d{1,2}\s*(?:h|gio)/.test(s))out.dlt=timeIn(dm[1]);
     return out;
   }
+  /* cắt câu dài thành từng việc: dấu phẩy, chấm phẩy, "sau đó", "rồi", "tiếp theo" */
+  function hnSplit(text){
+    var parts=String(text).split(/[,;\n]+|\s(?:sau đó|rồi|tiếp theo|sau khi xong)\s/i).map(function(x){return x.replace(/^\s*(và|then)\s+/i,"").trim()}).filter(function(x){return x.length>1});
+    return (parts.length?parts:[String(text).trim()]).slice(0,8);
+  }
+  function hnCap(s){s=String(s).trim();return s.charAt(0).toUpperCase()+s.slice(1)}
+  function hnDur(text){
+    var s=norm(text);
+    if(/\b(goi|hop|nhan tin|lien he|trao doi|nhac)\b/.test(s))return 30;
+    if(/lap|giao xe|giao hang|khao sat|van chuyen|ban giao|di khach|di gap/.test(s))return 120;
+    return 60;
+  }
+  var dk=1;
   function hnLocalPlan(notes){
-    var made=[],extra=[],now=Date.now();
-    var parsed=notes.map(function(n){return {n:n,p:hnParse(n.text)}});
-    parsed.sort(function(a,b){var x=a.p.dl||"9999",y=b.p.dl||"9999";return x<y?-1:x>y?1:0});
-    parsed.forEach(function(o){
-      var n=o.n,p=o.p,dur=60,it={id:plid++,t:n.text.slice(0,120),d:"",s:"",e:"",dl:p.dl||"",dlt:p.dl?(p.dlt||"17:00"):"",done:false,nid:n.id,src:"auto",r:{}};
-      if(p.date&&p.time){it.d=p.date;it.s=p.time;it.e=mstr(Math.min(1439,tmin(p.time)+dur))}
-      var bad=!it.d||dtMs(it.d,it.s)<now||hnClash(it,extra);
-      if(bad){var sl=hnSlot(dur,p.date&&dtMs(p.date,"00:00")>now?dtMs(p.date,"08:00"):now,extra);it.d=sl.d;it.s=sl.s;it.e=sl.e}
-      extra.push(it);made.push(it);
+    var made=[],now=Date.now();
+    notes.forEach(function(n){
+      var prevEnd=0,codes=[];
+      (n.text.match(/(^|[^A-Za-zÀ-ỹ])[A-Z]{2,6}(?![A-Za-zÀ-ỹ])/g)||[]).forEach(function(c){c=c.replace(/^[^A-Z]/,"");if(codes.indexOf(c)<0)codes.push(c)});
+      hnSplit(n.text).forEach(function(frag){
+        if(codes.length===1&&frag.indexOf(codes[0])<0)frag=frag+" "+codes[0];
+        var p=hnParse(frag),dur=hnDur(frag);
+        if(p.date&&prevEnd){var guard=0;while(dtMs(p.date,"23:59")<prevEnd&&guard++<8)p.date=addDays(p.date,7);if(p.time&&dtMs(p.date,p.time)<prevEnd)p.time=""}
+        var it={id:-(dk++),t:hnCap(frag).slice(0,120),d:"",s:"",e:"",dl:p.dl||"",dlt:p.dl?(p.dlt||"17:00"):"",done:false,nid:n.id,src:"auto",on:true,r:{}};
+        if(p.date&&p.time&&dtMs(p.date,p.time)>=Math.max(now,prevEnd)){it.d=p.date;it.s=p.time;it.e=mstr(Math.min(1439,tmin(p.time)+dur))}
+        if(!it.d||hnClash(it,made)){
+          var base=p.date&&dtMs(p.date,"08:00")>now?dtMs(p.date,"08:00"):now;
+          var sl=hnSlot(dur,Math.max(base,prevEnd),made);it.d=sl.d;it.s=sl.s;it.e=sl.e;
+        }
+        prevEnd=dtMs(it.d,it.e);made.push(it);
+      });
     });
     return made;
   }
@@ -2389,26 +2416,28 @@
       var q="Bây giờ là "+DOWN[nowd.getDay()]+", "+todayIso()+" "+pad(nowd.getHours())+":"+pad(nowd.getMinutes())+".\n\nGHI CHÚ CẦN XẾP LỊCH:\n"+notes.map(function(n){return n.id+": "+n.text}).join("\n")+
         "\n\nLỊCH ĐÃ CÓ (không được xếp chồng giờ):\n"+(pl.length?pl.map(function(x){return x.d+" "+x.s+"-"+x.e+" "+x.t}).join("\n"):"(chưa có)")+
         "\n\nVIỆC ĐƯỢC GIAO (để biết độ bận, hạn):\n"+(tk.length?tk.map(function(t){return "hạn "+t.due+": "+t.title}).join("\n"):"(không có)");
-      var sysx="Nhiệm vụ lúc này: xếp lịch làm việc cá nhân cho các ghi chú. Trả về DUY NHẤT một mảng JSON, không giải thích, không markdown. Mỗi phần tử: {\"id\":số id ghi chú,\"title\":\"tên việc ngắn gọn\",\"date\":\"YYYY-MM-DD\",\"start\":\"HH:MM\",\"end\":\"HH:MM\",\"deadline\":\"YYYY-MM-DD hoặc rỗng\",\"deadline_time\":\"HH:MM hoặc rỗng\"}. Quy tắc: giờ làm 08:00-12:00 và 13:30-17:30, thứ Hai đến thứ Bảy; không xếp chồng giờ với lịch đã có và giữa các việc; không xếp vào quá khứ; mỗi việc 30 đến 120 phút tùy độ nặng; nếu ghi chú nêu hạn (ví dụ 'trước thứ sáu', 'hạn 15/12') thì điền deadline và xếp xong trước hạn, việc gần hạn xếp sớm hơn; nếu ghi chú nêu rõ ngày giờ làm thì dùng đúng ngày giờ đó; ngày tương đối đổi ra YYYY-MM-DD theo hôm nay; mỗi ghi chú đúng một phần tử.";
+      var sysx="Nhiệm vụ lúc này: đọc các ghi chú ngắn, viết liền, rồi CẮT thành từng việc riêng và lên kế hoạch mẫu kèm giờ gợi ý để người dùng xem và chỉnh. Trả về DUY NHẤT một mảng JSON, không giải thích, không markdown. Mỗi phần tử là MỘT việc: {\"note\":id ghi chú gốc,\"title\":\"việc ngắn gọn, bắt đầu bằng động từ\",\"date\":\"YYYY-MM-DD\",\"start\":\"HH:MM\",\"end\":\"HH:MM\",\"deadline\":\"YYYY-MM-DD hoặc rỗng\",\"deadline_time\":\"HH:MM hoặc rỗng\"}. Một ghi chú có thể cho nhiều phần tử. "+
+        "Quy tắc: (1) Ghi chú thường là ý chính viết liền, ngăn bằng dấu phẩy hoặc từ như 'sau đó', 'rồi': mỗi ý là một việc. Ví dụ 'Báo giá NKCH, Gọi cho khách hàng, Lắp xe điện TNV' là 3 việc. Ví dụ 'Báo giá, tạo việc nhắc lắp đặt xe vào thứ hai NKCH, sau đó giao vào thứ 3' là 3 việc: báo giá NKCH; tạo việc nhắc lắp đặt xe NKCH (thứ Hai); giao xe NKCH (thứ Ba). (2) Các mã viết tắt như NKCH, TNV là mã xe, khách hoặc dự án của công ty: giữ nguyên mã, không đoán nghĩa mới; nếu việc trước đã nêu mã thì gắn mã đó vào các việc kế tiếp cùng ghi chú. (3) Thứ tự trong câu là thứ tự làm: việc sau xếp sau việc trước. (4) Ngày nêu rõ (thứ Hai, mai, 15/12) thì dùng đúng, đổi ra YYYY-MM-DD theo hôm nay, 'thứ X' là thứ X sắp tới. (5) Giờ làm 08:00-12:00 và 13:30-17:30, thứ Hai đến thứ Bảy; không xếp chồng giờ với lịch đã có hoặc giữa các việc; không xếp vào quá khứ. (6) Đoán thời lượng: gọi, họp, nhắc 30 phút; báo giá, soạn, tạo việc 60 phút; lắp đặt, giao xe, khảo sát 120 phút. (7) Nếu ghi chú nêu hạn (trước thứ sáu, hạn 15/12) thì điền deadline.";
       return aiAsk(q,{notools:true,nohist:true,noimg:true,sysx:sysx});
     }).then(function(res){
       var arr=hnJson(res.text||"");
-      if(!arr)throw new Error("AI trả lời chưa đúng dạng");
-      var made=[],extra=[],now=Date.now(),re=/^\d{4}-\d{2}-\d{2}$/,rt=/^\d{1,2}:\d{2}$/;
+      if(!arr||!arr.length)throw new Error("AI trả lời chưa đúng dạng");
+      var made=[],now=Date.now(),re=/^\d{4}-\d{2}-\d{2}$/,rt=/^\d{1,2}:\d{2}$/,fix=function(v){return pad(tmin(v)/60|0)+":"+pad(tmin(v)%60)};
       notes.forEach(function(n){
-        var a=arr.filter(function(x){return Number(x.id)===n.id})[0],p=hnParse(n.text);
-        var it={id:plid++,t:String((a&&a.title)||n.text).slice(0,120),d:"",s:"",e:"",dl:"",dlt:"",done:false,nid:n.id,src:"ai",r:{}};
-        if(a&&re.test(a.date||"")&&rt.test(a.start||"")&&rt.test(a.end||"")&&tmin(a.end)>tmin(a.start)){it.d=a.date;it.s=pad(tmin(a.start)/60|0)+":"+pad(tmin(a.start)%60);it.e=pad(tmin(a.end)/60|0)+":"+pad(tmin(a.end)%60)}
-        var dl=(a&&re.test(a.deadline||"")?a.deadline:"")||p.dl||"";
-        if(dl){it.dl=dl;var dt=(a&&rt.test(a.deadline_time||"")?a.deadline_time:"")||p.dlt||"17:00";it.dlt=pad(tmin(dt)/60|0)+":"+pad(tmin(dt)%60)}
-        var bad=!it.d||dtMs(it.d,it.s)<now-60000||hnClash(it,extra);
-        if(bad){var dur=it.d&&tmin(it.e)>tmin(it.s)?tmin(it.e)-tmin(it.s):60,sl=hnSlot(dur,now,extra);it.d=sl.d;it.s=sl.s;it.e=sl.e}
-        extra.push(it);made.push(it);
+        var mine=arr.filter(function(x){return Number(x.note!=null?x.note:x.id)===n.id}).slice(0,8),prevEnd=0;
+        if(!mine.length){hnLocalPlan([n]).forEach(function(it){made.push(it)});return}
+        mine.forEach(function(a){
+          var it={id:-(dk++),t:hnCap(String(a.title||n.text)).slice(0,120),d:"",s:"",e:"",dl:"",dlt:"",done:false,nid:n.id,src:"ai",on:true,r:{}};
+          if(re.test(a.date||"")&&rt.test(a.start||"")&&rt.test(a.end||"")&&tmin(a.end)>tmin(a.start)){it.d=a.date;it.s=fix(a.start);it.e=fix(a.end)}
+          if(re.test(a.deadline||"")){it.dl=a.deadline;it.dlt=rt.test(a.deadline_time||"")?fix(a.deadline_time):"17:00"}
+          var bad=!it.d||dtMs(it.d,it.s)<now-60000||dtMs(it.d,it.s)<prevEnd||hnClash(it,made);
+          if(bad){var dur=it.d&&tmin(it.e)>tmin(it.s)?tmin(it.e)-tmin(it.s):hnDur(it.t),sl=hnSlot(dur,Math.max(now,prevEnd),made);it.d=sl.d;it.s=sl.s;it.e=sl.e}
+          prevEnd=dtMs(it.d,it.e);made.push(it);
+        });
       });
       return made;
     });
   }
-
   function hnGreet(h){return h<11?"Chào buổi sáng":h<14?"Chào buổi trưa":h<18?"Chào buổi chiều":"Chào buổi tối"}
   function hnTick(){
     if(cur!=="homnay"||document.hidden||!$("hnc-hm"))return;
@@ -2474,6 +2503,7 @@
     persist();
     hnRenderNotes();hnRenderCal();
     var ae=document.activeElement;
+    if(!(ae&&ae.closest&&ae.closest("#hn-draft")&&/INPUT/.test(ae.tagName)))hnRenderDraft();
     if(!(ae&&ae.closest&&ae.closest("#hn-day")&&/INPUT/.test(ae.tagName)))hnRenderDay();
     hnTick();
   }
@@ -2501,6 +2531,8 @@
       else if(k==="next"){HN.m++;if(HN.m>11){HN.m=0;HN.y++}hnRenderCal()}
       else if(k==="today"){var n=new Date();HN.y=n.getFullYear();HN.m=n.getMonth();HN.sel=isoOf(n);hnRenderCal();hnRenderDay()}
       else if(k==="ai")hnRunAi();
+      else if(k==="dradd")hnDraftAdd();
+      else if(k==="drcancel"){HN.draft=null;HN.msg="";hnRenderDraft();hnRenderNotes()}
       else if(k==="reset")hnReset();
       else if(k==="addplan"){
         var t=$("hn-pt").value.trim(),s=$("hn-ps").value||"09:00",en=$("hn-pe").value;
@@ -2522,7 +2554,17 @@
     }
   });
   $("p-homnay").addEventListener("change",function(e){
-    var el=e.target,k=el.getAttribute&&el.getAttribute("data-pl");if(!k||k==="del")return;
+    var el=e.target,dk0=el.getAttribute&&el.getAttribute("data-dr");
+    if(dk0){
+      var di=Number(el.getAttribute("data-k")),it0=(HN.draft||[])[di];if(!it0)return;
+      if(dk0==="on")it0.on=el.checked;
+      else if(dk0==="t"){var tv=el.value.trim();if(tv)it0.t=tv.slice(0,120)}
+      else if(dk0==="s"||dk0==="e"){if(!el.value)return;it0[dk0]=el.value;if(tmin(it0.e)<=tmin(it0.s)){if(dk0==="s")it0.e=mstr(Math.min(1439,tmin(it0.s)+60));else it0.s=mstr(Math.max(0,tmin(it0.e)-30))}}
+      else if(dk0==="d"){if(!el.value)return;it0.d=el.value}
+      else if(dk0==="dl"){it0.dl=el.value||"";it0.dlt=it0.dl?(it0.dlt||"17:00"):""}
+      hnRenderDraft();return;
+    }
+    var k=el.getAttribute&&el.getAttribute("data-pl");if(!k||k==="del")return;
     var id=Number(el.getAttribute("data-id")),it=planOf().filter(function(z){return z.id===id})[0];if(!it)return;
     if(k==="done")it.done=el.checked;
     else if(k==="s"||k==="e"){
@@ -2539,20 +2581,49 @@
     if(HN.busy)return;
     var ns=(NOTES[me]||[]).filter(function(n){return !n.sch});
     if(!ns.length){toast((NOTES[me]||[]).length?"Mọi ghi chú đã được lên lịch. Thêm ghi chú mới để xếp tiếp.":"Chưa có ghi chú nào để xếp lịch.");return}
-    HN.busy=true;HN.msg="AI đang đọc ghi chú và xếp giờ phù hợp...";hnRenderNotes();
+    HN.busy=true;HN.draft=null;HN.msg="AI đang cắt ý, đoán việc và gợi ý giờ phù hợp...";hnRenderNotes();hnRenderDraft();
     var how="ai";
     hnAiPlan(ns).catch(function(er){
       how="auto";
       HN.fb=er&&er.message==="noai"?"AI chưa được bật":"AI chưa xếp được ("+((er&&er.message)||"lỗi")+")";
       return hnLocalPlan(ns);
     }).then(function(made){
-      made.forEach(function(it){planOf().push(it);var n=(NOTES[me]||[]).filter(function(z){return z.id===it.nid})[0];if(n)n.sch=true});
-      if(how==="ai")aiLog("Xếp lịch từ ghi chú nhanh",ns.length+" ghi chú",true);
-      made.sort(function(a,b){return (a.d+a.s)<(b.d+b.s)?-1:1});
-      if(made.length){HN.sel=made[0].d;var p=HN.sel.split("-");HN.y=+p[0];HN.m=+p[1]-1}
-      HN.msg=how==="ai"?("AI đã xếp "+made.length+" việc vào lịch. Bạn có thể sửa giờ ở bên dưới."):(HN.fb+", nên đã tự xếp "+made.length+" việc theo ngày giờ trong ghi chú và giờ làm việc. Bạn có thể sửa giờ ở bên dưới.");
-      toast("Đã xếp "+made.length+" việc vào lịch.");
-    }).catch(function(er){HN.msg="Chưa xếp được lịch: "+((er&&er.message)||"lỗi")}).then(function(){HN.busy=false;persist();if(cur==="homnay")renderHomnay()});
+      if(how==="ai")aiLog("Gợi ý lịch từ ghi chú nhanh",ns.length+" ghi chú",true);
+      made.sort(function(a,b){return (a.d+a.s)<(b.d+b.s)?-1:(a.d+a.s)>(b.d+b.s)?1:0});
+      HN.draft=made;HN.draftHow=how;
+      HN.msg=(how==="ai"?"AI đã tách ":HN.fb+", nên tự tách ")+ns.length+" ghi chú thành "+made.length+" việc kèm giờ gợi ý. Xem lại, sửa tên hoặc giờ nếu cần, bỏ tick việc không muốn, rồi bấm “Thêm vào lịch”.";
+    }).catch(function(er){HN.msg="Chưa gợi ý được lịch: "+((er&&er.message)||"lỗi")}).then(function(){HN.busy=false;if(cur==="homnay")renderHomnay()});
+  }
+  function hnDraftClash(it,i){
+    var others=(HN.draft||[]).filter(function(x,j){return j!==i&&x.on});
+    return hnClash(it,others);
+  }
+  function hnRenderDraft(){
+    var box=$("hn-draft"),dr=HN.draft;
+    if(!dr||!dr.length){box.hidden=true;box.innerHTML="";return}
+    var on=dr.filter(function(x){return x.on}).length;
+    box.hidden=false;
+    box.innerHTML='<div class="drhead"><b>Gợi ý của '+(HN.draftHow==="ai"?"AI":"hệ thống")+'</b><span class="m"> · chưa thêm vào lịch, bạn chỉnh được trước</span></div><ul class="drl">'+dr.map(function(x,i){
+      var clash=x.on&&hnDraftClash(x,i),past=dtMs(x.d,x.s)<Date.now()-60000;
+      return '<li class="drf'+(x.on?'':' off')+'"><label class="plck"><input type="checkbox" data-dr="on" data-k="'+i+'"'+(x.on?' checked':'')+' aria-label="Chọn việc này"></label>'+
+        '<div class="plb"><input type="text" class="drt" data-dr="t" data-k="'+i+'" value="'+esc(x.t)+'" maxlength="120" aria-label="Tên việc">'+
+        '<div class="plt"><input type="date" data-dr="d" data-k="'+i+'" value="'+x.d+'" aria-label="Ngày làm"><input type="time" data-dr="s" data-k="'+i+'" value="'+x.s+'" aria-label="Giờ bắt đầu"><span>–</span><input type="time" data-dr="e" data-k="'+i+'" value="'+x.e+'" aria-label="Giờ kết thúc"><span class="m">Hạn</span><input type="date" data-dr="dl" data-k="'+i+'" value="'+(x.dl||"")+'" aria-label="Ngày hạn">'+(clash?'<span class="ptag dl">Trùng giờ</span>':'')+(past?'<span class="ptag dl">Đã qua</span>':'')+'</div></div></li>';
+    }).join("")+'</ul><div class="hnbtns"><button type="button" class="btn pri" data-hn="dradd"'+(on?'':' disabled')+'>Thêm '+on+' việc vào lịch</button><button type="button" class="btn" data-hn="drcancel">Bỏ gợi ý</button></div>';
+  }
+  function hnDraftAdd(){
+    var dr=(HN.draft||[]).filter(function(x){return x.on});
+    if(!dr.length)return;
+    var seen={};
+    dr.forEach(function(x){
+      planOf().push({id:plid++,t:x.t,d:x.d,s:x.s,e:x.e,dl:x.dl||"",dlt:x.dl?(x.dlt||"17:00"):"",done:false,nid:x.nid,src:x.src,r:{}});
+      seen[x.nid]=1;
+    });
+    (HN.draft||[]).forEach(function(x){seen[x.nid]=seen[x.nid]||0});
+    Object.keys(seen).forEach(function(id){if(seen[id]){var n=(NOTES[me]||[]).filter(function(z){return z.id===Number(id)})[0];if(n)n.sch=true}});
+    dr.sort(function(a,b){return (a.d+a.s)<(b.d+b.s)?-1:1});
+    HN.sel=dr[0].d;var p=HN.sel.split("-");HN.y=+p[0];HN.m=+p[1]-1;
+    HN.draft=null;HN.msg="Đã thêm "+dr.length+" việc vào lịch. Bạn vẫn sửa được giờ ở danh sách bên dưới.";
+    persist();toast("Đã thêm "+dr.length+" việc vào lịch.");renderHomnay();
   }
   function hnReset(){
     var n=(NOTES[me]||[]).length;
@@ -3281,9 +3352,6 @@
     if(!e.target.closest(".search")&&!e.target.closest(".bellwrap"))closePops();
   });
   document.addEventListener("keydown",function(e){
-    if(e.key==="/"&&!$("dash-view").hidden&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)){
-      e.preventDefault();$("q").focus();
-    }
     if(e.key==="Escape"){closePops();closeDrawer()}
     if(e.key==="Enter"&&e.target.getAttribute&&e.target.getAttribute("data-open")&&e.target.tagName!=="BUTTON")openTask(Number(e.target.getAttribute("data-open")));
   });

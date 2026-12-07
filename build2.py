@@ -339,10 +339,11 @@ giaoviec='''
       </section>
     </div>
     <div class="hnmain">
-      <section class="panel hnnotes"><div class="hnhead"><div><h2>Ghi chú nhanh</h2><p class="sub">Ghi việc vặt trước, cần thì để AI xếp lịch hoặc chuyển thành việc chính thức. Ghi chú được lưu lại, chỉ mất khi bạn bấm làm mới.</p></div><span class="m" id="hn-nc"></span></div>
-        <form id="hn-form" class="hnform"><input type="text" id="hn-text" placeholder="Ví dụ: gửi báo giá cho anh Nam trước thứ Sáu, gọi khách hỏi lịch lắp 9h mai..." aria-label="Ghi chú nhanh" maxlength="200"><button type="submit" class="btn pri">Thêm</button></form>
+      <section class="panel hnnotes"><div class="hnhead"><div><h2>Ghi chú nhanh</h2><p class="sub">Viết ý chính, nhiều việc liền nhau cũng được. AI sẽ cắt ý, đoán việc và gợi ý giờ để bạn chỉnh rồi mới thêm vào lịch. Ghi chú được lưu lại, chỉ mất khi bạn bấm làm mới.</p></div><span class="m" id="hn-nc"></span></div>
+        <form id="hn-form" class="hnform"><input type="text" id="hn-text" placeholder="Viết ý chính, liền nhau. Ví dụ: Báo giá NKCH, gọi khách, lắp xe điện TNV" aria-label="Ghi chú nhanh" maxlength="200"><button type="submit" class="btn pri">Thêm</button></form>
         <div class="hnbtns"><button type="button" class="btn pri hnai" data-hn="ai">AI tạo lịch làm việc</button><button type="button" class="btn" data-hn="reset">Làm mới ghi chú</button></div>
         <p class="m hnmsg" id="hn-msg" role="status"></p>
+        <div class="hndraft" id="hn-draft" hidden></div>
         <ul class="hnnl" id="hn-notes"></ul></section>
       <section class="panel hnday"><div class="hnhead"><h2 id="hn-dtitle">Lịch</h2></div>
         <ul class="hnpl" id="hn-day"></ul>
@@ -388,7 +389,7 @@ shell='''<div id="dash-view" class="app" hidden>
     <header class="topbar">
       <button type="button" class="icon-btn menu-btn" id="menu-btn" aria-label="Mở menu"></button>
       <button type="button" class="icon-btn collapse-btn" id="collapse-btn" aria-label="Thu gọn menu" aria-pressed="false"></button>
-      <div class="search"><span id="search-ico"></span><input id="q" type="search" placeholder="Tìm việc, nhân viên, tính năng (nhấn /)" autocomplete="off" aria-label="Tìm kiếm"><div class="pop" id="search-pop" hidden></div></div>
+      <div class="search"><span id="search-ico"></span><input id="q" type="search" placeholder="Tìm việc, nhân viên, tính năng" autocomplete="off" aria-label="Tìm kiếm"><div class="pop" id="search-pop" hidden></div></div>
       <div class="bellwrap"><button type="button" class="icon-btn" id="bell" aria-label="Thông báo" aria-expanded="false"></button><div class="pop bellpop" id="bell-pop" hidden></div></div>
       <button type="button" class="out" id="logout">Đăng xuất</button>
     </header>
