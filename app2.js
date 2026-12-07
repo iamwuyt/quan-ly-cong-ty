@@ -1873,7 +1873,15 @@
       if(open&&w)w.location.href=u;
       else{var a=document.createElement("a");a.href=u;a.download=r.name;document.body.appendChild(a);a.click();a.remove()}
       setTimeout(function(){URL.revokeObjectURL(u)},60000);
-    }).catch(function(){if(w)w.close();toast("Chưa tải được file, thử lại sau ít phút.")});
+    }).catch(function(){
+      if(/^demo\//.test(r.path||"")){/* tệp mẫu trong dữ liệu demo: không có tệp thật, mở một trang giải thích thay vì báo lỗi */
+        var txt="TỆP MẪU (dữ liệu demo)\r\n\r\nTên: "+r.name+"\r\nNhóm: "+(r.cat||"")+"\r\nNgười tải lên: "+(r.uploader||"")+"\r\n\r\nĐây là dòng tài liệu mẫu để xem giao diện. Tệp thật không nằm trong bản sao lưu nên không có nội dung.\r\nHãy tải lên một tệp thật ở mục Tài liệu để thử mở tệp.";
+        var bl=new Blob(["\ufeff"+txt],{type:"text/plain;charset=utf-8"}),u2=URL.createObjectURL(bl);
+        if(open&&w)w.location.href=u2;
+        else{var a2=document.createElement("a");a2.href=u2;a2.download=r.name.replace(/\.[^.]+$/,"")+" (mẫu).txt";document.body.appendChild(a2);a2.click();a2.remove()}
+        setTimeout(function(){URL.revokeObjectURL(u2)},60000);toast("Đây là tệp mẫu của dữ liệu demo, chưa có nội dung thật.");return;
+      }
+      if(w)w.close();toast("Chưa tải được file, thử lại sau ít phút.")});
   }
   function tlUpload(){
     var inp=$("tl-file"),fl=inp?[].slice.call(inp.files||[]):[];
