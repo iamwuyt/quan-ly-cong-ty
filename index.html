@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hệ thống quản lý công ty</title>
+<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#18506f"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Quản lý CT"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -431,6 +432,7 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
       <button type="button" class="icon-btn collapse-btn" id="collapse-btn" aria-label="Thu gọn menu" aria-pressed="false"></button>
       <div class="search"><span id="search-ico"></span><input id="q" type="search" placeholder="Tìm việc, nhân viên (nhấn /)" autocomplete="off" aria-label="Tìm kiếm"><div class="pop" id="search-pop" hidden></div></div>
       <div class="bellwrap"><button type="button" class="icon-btn" id="bell" aria-label="Thông báo" aria-expanded="false"></button><div class="pop bellpop" id="bell-pop" hidden></div></div>
+      <button type="button" class="out" id="install-btn" hidden>Cài app</button>
       <button type="button" class="out" id="logout">Đăng xuất</button>
     </header>
     <main class="wrap" id="page">
@@ -3128,7 +3130,7 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
   $("cal-next").addEventListener("click",function(){cal.m++;if(cal.m>11){cal.m=0;cal.y++}renderLich()});
 
   /* ---------- chi tiết việc: trao đổi và lịch sử ---------- */
-  var drId=null,drFile="";
+  var drId=null,drFile="",drObj=null,drBusy=false;
   function renderDrawer(){
     var t=byId(drId);
     if(!t){closeDrawer();return}
@@ -3140,7 +3142,7 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
       '<dt>Trạng thái</dt><dd><span class="pill '+p[0]+'">'+p[1]+'</span>'+prioTag(t)+'</dd>'+
       (prioOf(t)?'<dt>Ưu tiên</dt><dd>'+prioOf(t)+'</dd>':'')+(t.note?'<dt>Ghi chú</dt><dd>'+esc(t.note)+'</dd>':'')+'</dl>'+
       '<h3>Trao đổi ('+t.cmts.length+')</h3><ul class="cms">'+(t.cmts.length?t.cmts.map(function(c){
-        return '<li class="cm"><div class="m"><b>'+esc(c.who)+'</b> · '+c.when+'</div>'+(c.text?'<div>'+esc(c.text)+'</div>':'')+(c.file?'<div class="att">Đính kèm: '+esc(c.file)+'</div>':'')+'</li>';
+        return '<li class="cm"><div class="m"><b>'+esc(c.who)+'</b> · '+c.when+'</div>'+(c.text?'<div>'+esc(c.text)+'</div>':'')+(c.file?'<div class="att">Đính kèm: '+(c.fpath?'<a href="#" data-cmopen="'+esc(c.fpath)+'" data-n="'+esc(c.file)+'">'+esc(c.file)+'</a> <span class="m">· đã lưu trong Tài liệu</span>':esc(c.file)+' <span class="m">(file này gửi trước khi có tính năng lưu, không mở được)</span>')+'</div>':'')+'</li>';
       }).join(""):'<li class="empty">Chưa có trao đổi. Viết bên dưới để trao đổi ngay trên việc này.</li>')+'</ul>'+
       '<div class="cmform"><textarea id="dr-text" rows="3" placeholder="Viết bình luận..." aria-label="Bình luận"></textarea>'+
       '<div class="cmrow"><label class="btn" for="dr-file">Gắn file</label><input type="file" id="dr-file" hidden><span class="m" id="dr-fname"></span><button type="button" class="btn pri" id="dr-send">Gửi</button></div></div>'+
@@ -3150,7 +3152,7 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
   }
   function openTask(id){
     if(!ACC[me]||visTasks().indexOf(byId(id))<0)return;
-    drId=id;drFile="";
+    drId=id;drFile="";drObj=null;
     renderDrawer();
     $("drawer").hidden=false;$("dr-scrim").hidden=false;
     $("dr-close").focus();
@@ -3160,19 +3162,54 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
   $("dr-close").addEventListener("click",closeDrawer);
   $("dr-scrim").addEventListener("click",closeDrawer);
   $("drawer").addEventListener("change",function(e){
-    if(e.target.id==="dr-file"){drFile=e.target.files&&e.target.files[0]?e.target.files[0].name:"";$("dr-fname").textContent=drFile}
+    if(e.target.id==="dr-file"){var f0=e.target.files&&e.target.files[0]?e.target.files[0]:null;if(f0&&f0.size>52428800){toast("File lớn hơn 50 MB, chưa gắn được.");e.target.value="";f0=null}drObj=f0;drFile=f0?f0.name:"";$("dr-fname").textContent=drFile}
   });
+  function openStored(path,name){
+    var w=window.open("","_blank");
+    fetch(SB_URL+"/storage/v1/object/tailieu/"+encodeURI(path),{headers:sbk()}).then(function(x){if(!x.ok)throw new Error("net");return x.blob()}).then(function(b){
+      var u=URL.createObjectURL(b);
+      if(w)w.location.href=u;
+      else{var a=document.createElement("a");a.href=u;a.download=name||"file";document.body.appendChild(a);a.click();a.remove()}
+      setTimeout(function(){URL.revokeObjectURL(u)},60000);
+    }).catch(function(){if(w)w.close();toast("Chưa mở được file, bạn có thể không có quyền xem thư mục chứa file này.")});
+  }
+  /* lưu file đính kèm vào kho Tài liệu: ưu tiên thư mục phòng ban của người nhận việc */
+  function drSaveDoc(f,t){
+    var cand=["d:"+(PEOPLE[t.who]?PEOPLE[t.who].dept:""),"d:"+(ACC[me]?ACC[me].dept:""),"u:"+me],folder="";
+    for(var i=0;i<cand.length;i++){if(cand[i].length>2&&fOK(cand[i],true)){folder=cand[i];break}}
+    if(!folder)return Promise.reject(new Error("noperm"));
+    var isD=folder.indexOf("d:")===0,now=new Date(),ym=now.getFullYear()+"-"+pad(now.getMonth()+1);
+    var base=isD?"dept/"+slug(folder.slice(2)):"user/"+folder.slice(2);
+    var path=base+"/"+ym+"/"+Date.now()+"-cm-"+safeName(f.name);
+    return fetch(SB_URL+"/storage/v1/object/tailieu/"+path,{method:"POST",headers:sbk({"Content-Type":f.type||"application/octet-stream"}),body:f}).then(function(r){
+      if(!r.ok)throw new Error("up");
+      var h=sbh();h["Prefer"]="return=minimal";
+      return fetch(SB_URL+"/rest/v1/docs",{method:"POST",headers:h,body:JSON.stringify({scope:isD?"dept":"personal",owner:isD?null:folder.slice(2),dept:isD?folder.slice(2):null,name:f.name,path:path,size:f.size,mime:f.type||"",cat:guessCat(f),uploader:me})});
+    }).then(function(r){if(!r.ok)throw new Error("row");return {path:path,folder:folder}});
+  }
   $("drawer").addEventListener("click",function(e){
+    var op=e.target.closest("a[data-cmopen]");
+    if(op){e.preventDefault();openStored(op.getAttribute("data-cmopen"),op.getAttribute("data-n"));return}
     if(e.target.id!=="dr-send")return;
+    if(drBusy)return;
     var t=byId(drId),txt=$("dr-text").value.trim();
     if(!t||(!txt&&!drFile))return;
-    var a=ACC[me];
-    t.cmts.push({who:a.name,text:txt,when:nowLabel(),file:drFile});
-    var rcp={};rcp[PEOPLE[t.who].key]=1;approverKeys(t).forEach(function(k){rcp[k]=1});delete rcp[me];
-    Object.keys(rcp).forEach(function(k){notify(k,a.name+" bình luận ở “"+t.title+"”",{t:t.id})});log("Bình luận ở: "+t.title);
-    drFile="";
-    refresh();
-    $("dr-text").focus();
+    var a=ACC[me],fobj=drObj,fname=drFile;
+    var post=function(sv){
+      t.cmts.push({who:a.name,text:txt,when:nowLabel(),file:fname,fpath:sv?sv.path:""});
+      var rcp={};rcp[PEOPLE[t.who].key]=1;approverKeys(t).forEach(function(k){rcp[k]=1});delete rcp[me];
+      Object.keys(rcp).forEach(function(k){notify(k,a.name+" bình luận ở “"+t.title+"”",{t:t.id})});log("Bình luận ở: "+t.title+(sv?" (file đã lưu vào "+fName(sv.folder)+")":""));
+      drFile="";drObj=null;
+      refresh();
+      if(sv){toast("Đã gửi và lưu file vào Tài liệu: "+fName(sv.folder)+".");loadDocs(true).then(function(){if(cur==="tailieu")renderTL()})}
+      var tx=$("dr-text");if(tx)tx.focus();
+    };
+    if(!fobj){post(null);return}
+    drBusy=true;e.target.disabled=true;softToast("Đang tải file lên…");
+    drSaveDoc(fobj,t).then(function(sv){drBusy=false;post(sv)}).catch(function(er){
+      drBusy=false;var b=$("dr-send");if(b)b.disabled=false;
+      toast(er&&er.message==="noperm"?"Bạn chưa có quyền lưu file vào thư mục phòng ban nào, nhờ quản lý cấp quyền Tài liệu.":"Chưa tải được file lên, thử lại sau ít phút. Bình luận chưa được gửi.");
+    });
   });
   document.addEventListener("click",function(e){
     var o=e.target.closest("[data-open]");
@@ -3784,6 +3821,50 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
     if(wasSec)setTimeout(function(){if(!me)authOut()},1800);
     window.scrollTo(0,0);
   });
+
+  /* ---------- cài ứng dụng trên điện thoại (PWA) ---------- */
+  var pwaEv=null;
+  function pwaStandalone(){return (window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||window.navigator.standalone===true}
+  function pwaIOS(){return /iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)}
+  function pwaGuide(){
+    var old=document.getElementById("pwa-modal");if(old)old.remove();
+    var ios=pwaIOS(),m=document.createElement("div");m.id="pwa-modal";m.setAttribute("role","dialog");m.setAttribute("aria-modal","true");m.setAttribute("aria-label","Cài ứng dụng trên điện thoại");
+    m.style.cssText="position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;padding:0";
+    var box='<div style="background:var(--surface);color:var(--ink);width:100%;max-width:520px;max-height:90vh;overflow:auto;border-radius:16px 16px 0 0;padding:20px 20px 24px;box-shadow:0 -8px 30px rgba(0,0,0,.25)">'+
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 style="margin:0;font-size:18px">Cài ứng dụng lên điện thoại</h2><button type="button" class="btn" id="pwa-x" aria-label="Đóng">Đóng</button></div>'+
+      '<p class="m" style="margin:8px 0 12px">Cài xong sẽ có biểu tượng “QL” trên màn hình chính, bấm vào là mở toàn màn hình như một app, không cần gõ địa chỉ web. Dữ liệu vẫn là bản chung của công ty.</p>'+
+      (pwaStandalone()?'<p><b>Bạn đang mở bằng app đã cài rồi.</b></p>':'')+
+      (pwaEv&&!ios?'<p><button type="button" class="btn pri" id="pwa-go">Cài ngay</button></p>':'')+
+      '<h3 style="margin:14px 0 6px;font-size:15px">'+(ios?'iPhone / iPad (dùng Safari)':'Điện thoại Android (dùng Chrome)')+'</h3>'+
+      (ios?
+        '<ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px"><li>Mở trang web này bằng <b>Safari</b> (không phải Chrome hay Zalo).</li><li>Bấm nút <b>Chia sẻ</b> (ô vuông có mũi tên hướng lên) ở thanh dưới.</li><li>Kéo xuống, chọn <b>Thêm vào MH chính</b> (Add to Home Screen).</li><li>Bấm <b>Thêm</b> ở góc trên phải.</li><li>Ra màn hình chính, bấm biểu tượng <b>QL</b> để mở.</li></ol>':
+        '<ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px"><li>Mở trang web này bằng <b>Chrome</b> (không phải trình duyệt trong Zalo hay Facebook).</li><li>Bấm nút <b>Cài ứng dụng</b> ở trên, hoặc bấm dấu <b>⋮</b> (3 chấm) góc trên phải.</li><li>Chọn <b>Cài đặt ứng dụng</b> hoặc <b>Thêm vào màn hình chính</b>.</li><li>Bấm <b>Cài đặt</b> để xác nhận.</li><li>Ra màn hình chính, bấm biểu tượng <b>QL</b> để mở.</li></ol>')+
+      '<h3 style="margin:14px 0 6px;font-size:15px">Ghi chú</h3>'+
+      '<ul style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px"><li>Lần đầu đăng nhập bằng tên đăng nhập và mật khẩu như trên máy tính. Nếu đã có mật khẩu tạm thì vào mục <b>Đổi mật khẩu</b> để đặt mật khẩu của riêng bạn.</li><li>App tự cập nhật khi công ty có bản mới, bạn không cần cài lại. Nếu thấy chưa đổi, đóng app hẳn rồi mở lại.</li><li>Cần có mạng để xem và lưu dữ liệu. Mất mạng chỉ mở được khung trang, chưa thao tác được.</li><li>Bấm thông báo trong app để vào thẳng việc cần xử lý. File đính kèm bấm vào tên file là mở.</li><li>Muốn gỡ: ấn giữ biểu tượng QL rồi chọn Gỡ / Xóa như app bình thường.</li><li>Cần đặt thêm ở máy khác: mở lại hướng dẫn này bằng nút <b>Cài app</b> trên thanh trên cùng hoặc dòng “Cài ứng dụng” ở màn hình đăng nhập.</li></ul>'+
+      '</div>';
+    m.innerHTML=box;document.body.appendChild(m);
+    var close=function(){m.remove();document.removeEventListener("keydown",esc2)};
+    var esc2=function(e){if(e.key==="Escape")close()};
+    document.addEventListener("keydown",esc2);
+    m.addEventListener("click",function(e){if(e.target===m)close()});
+    m.querySelector("#pwa-x").addEventListener("click",close);
+    var go=m.querySelector("#pwa-go");
+    if(go)go.addEventListener("click",function(){if(!pwaEv)return;pwaEv.prompt();pwaEv.userChoice.then(function(){pwaEv=null;close();pwaBtns()}).catch(function(){})});
+    m.querySelector("#pwa-x").focus();
+  }
+  function pwaBtns(){
+    var b=$("install-btn");if(b)b.hidden=pwaStandalone();
+    var l=$("pwa-login");if(l)l.hidden=pwaStandalone();
+  }
+  window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();pwaEv=e;pwaBtns()});
+  window.addEventListener("appinstalled",function(){pwaEv=null;pwaBtns();toast("Đã cài app lên màn hình chính.")});
+  (function(){
+    var b=$("install-btn");if(b)b.addEventListener("click",pwaGuide);
+    var f=$("form");
+    if(f&&f.parentNode&&!$("pwa-login")){var p=document.createElement("p");p.id="pwa-login";p.style.cssText="text-align:center;margin:14px 0 0";p.innerHTML='<button type="button" class="btn" id="pwa-login-btn">Cài ứng dụng trên điện thoại</button>';f.parentNode.insertBefore(p,f.nextSibling);$("pwa-login-btn").addEventListener("click",pwaGuide)}
+    pwaBtns();
+    if("serviceWorker" in navigator&&/^https:|localhost/.test(location.protocol+location.hostname)){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})}
+  })();
 
   /* ---------- khởi tạo ---------- */
   computeBase();restore();pullRemote();afterSync(sesResume);
