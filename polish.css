@@ -194,4 +194,15 @@ body{overscroll-behavior-y:none}
   .chmsg{max-width:88%}
   .chimg{max-width:200px}
 }
+
+.chquote{border-left:3px solid var(--accent2);background:rgba(127,127,127,.12);padding:4px 8px;border-radius:6px;font-size:12.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chmsg.out .chquote{border-left-color:rgba(255,255,255,.7);background:rgba(255,255,255,.15)}
+.chact{display:flex;gap:10px;font-size:11.5px;opacity:.75}
+.chact button{background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;text-decoration:underline}
+.chdel{opacity:.7}
+.chrep{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-top:1px solid var(--line);background:var(--bg);font-size:13px}
+.chrep span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chlead{font-size:11px;background:var(--accent);color:var(--on-accent,#fff);border-radius:999px;padding:1px 8px}
+.chmem li{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.chmem .btn{padding:2px 8px;font-size:12px}
 </style>

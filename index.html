@@ -434,6 +434,17 @@ body{overscroll-behavior-y:none}
   .chmsg{max-width:88%}
   .chimg{max-width:200px}
 }
+
+.chquote{border-left:3px solid var(--accent2);background:rgba(127,127,127,.12);padding:4px 8px;border-radius:6px;font-size:12.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chmsg.out .chquote{border-left-color:rgba(255,255,255,.7);background:rgba(255,255,255,.15)}
+.chact{display:flex;gap:10px;font-size:11.5px;opacity:.75}
+.chact button{background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;text-decoration:underline}
+.chdel{opacity:.7}
+.chrep{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-top:1px solid var(--line);background:var(--bg);font-size:13px}
+.chrep span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chlead{font-size:11px;background:var(--accent);color:var(--on-accent,#fff);border-radius:999px;padding:1px 8px}
+.chmem li{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.chmem .btn{padding:2px 8px;font-size:12px}
 </style>
 
 
@@ -1525,11 +1536,18 @@ body{overscroll-behavior-y:none}
   /* thông báo của trình duyệt (hiện ở góc màn hình máy tính, điện thoại khi web còn mở) */
   function ntfState(){return typeof Notification==="undefined"?"none":Notification.permission}
   function ntfLen(){return (me&&NOTIF[me])?NOTIF[me].length:0}
+  function ntfSend(title,body,tag){
+    if(ntfState()!=="granted"||ntfOff())return false;
+    var opt={body:body||"",tag:tag||"qlct",icon:"/icon-192.png",badge:"/icon-192.png",renotify:true};
+    var viaCtor=function(){try{var x=new Notification(title,opt);x.onclick=function(){try{window.focus()}catch(e){}x.close()}}catch(e){}};
+    if("serviceWorker" in navigator&&navigator.serviceWorker.getRegistration){navigator.serviceWorker.getRegistration().then(function(reg){if(reg&&reg.showNotification)return reg.showNotification(title,opt);viaCtor()}).catch(viaCtor)}else viaCtor();
+    return true;
+  }
   function ntfShow(prev){
     var list=(me&&NOTIF[me])||[],add=list.length-prev;
     if(add<=0||ntfState()!=="granted"||ntfOff())return;
     list.slice(0,add).filter(function(n){return n.u}).slice(0,3).forEach(function(n){
-      try{var x=new Notification("Quản lý công ty",{body:n.t,tag:"qlct-"+n.t});x.onclick=function(){try{window.focus()}catch(e){}x.close()}}catch(e){softToast(n.t)}
+      ntfSend("Quản lý công ty",n.t,"qlct-"+n.t);
     });
   }
   function ntfAsk(){
@@ -3978,8 +3996,7 @@ body{overscroll-behavior-y:none}
       Notification.requestPermission().then(function(){if(cur==="bathongbao")renderBT()});
     }else if(k==="test"){
       var o=$("bt-out");
-      try{var x=new Notification("Quản lý công ty",{body:"Thông báo thử: máy này nhận được thông báo.",tag:"qlct-test"});x.onclick=function(){try{window.focus()}catch(e){}x.close()};if(o)o.textContent="Đã gửi thông báo thử. Nếu không thấy gì, kiểm tra lại cài đặt thông báo của máy theo hướng dẫn bên dưới."}
-      catch(er){if(o)o.textContent="Không gửi được thông báo thử. Kiểm tra lại cài đặt thông báo của máy theo hướng dẫn bên dưới."}
+      ntfSend("Quản lý công ty","Thông báo thử: máy này nhận được thông báo.","qlct-test");if(o)o.textContent="Đã gửi thông báo thử. Nếu không thấy gì, kiểm tra lại cài đặt thông báo của máy theo hướng dẫn bên dưới."
     }
   });
   $("p-bathongbao").addEventListener("change",function(e){
@@ -4013,7 +4030,8 @@ body{overscroll-behavior-y:none}
   })();
 
   /* CHAT:BEGIN ---------- tin nhắn nội bộ ---------- */
-  var CH={me:"",rooms:[],mem:{},msgs:{},open:null,lastId:0,read:{},ready:false,loading:false,view:"list",tab:"chat",panel:"",img:{},cards:{},wait:{},tick:0,q:"",err:""};
+  var CH_SEL="id,room_id,sender,body,img,created_at,deleted,reply_to";
+  var CH={reply:null,fl:0,me:"",rooms:[],mem:{},msgs:{},open:null,lastId:0,read:{},ready:false,loading:false,view:"list",tab:"chat",panel:"",img:{},cards:{},wait:{},tick:0,q:"",err:""};
   var CH_EMO=["😀","😁","😂","🤣","😊","😍","😘","😎","🤔","😅","😭","😡","👍","👎","👏","🙏","💪","🎉","🔥","❤️","💯","✅","❌","⚠️","📌","📞","🚚","🛒","📦","💰","⏰","📅","👌","🙌","😴","🤝","👀","😮","😢","🥳"];
   function chSb(path,o){
     o=o||{};
@@ -4051,7 +4069,7 @@ body{overscroll-behavior-y:none}
     var rd=CH.read[rid]||0;
     return (CH.msgs[rid]||[]).filter(function(m){return m.id>rd&&m.sender!==me}).length;
   }
-  function chUnreadAll(){return CH.rooms.reduce(function(a,r){return a+chUnread(r.id)},0)}
+  function chUnreadAll(){return CH.rooms.reduce(function(a,r){return a+(r.hidden?0:chUnread(r.id))},0)}
   function chBadge(){
     var n=chOk()?chUnreadAll():0,el=$("badge-tinnhan");
     if(el){el.textContent=n>99?"99+":n;el.hidden=!n}
@@ -4075,13 +4093,13 @@ body{overscroll-behavior-y:none}
     if(!chOk()||CH.loading)return Promise.resolve();
     if(CH.me!==me)chReset();
     CH.loading=true;CH.err="";
-    return chSb("chat_members?select=room_id,chat_rooms(id,kind,name,created_at)&username=eq."+encodeURIComponent(me)).then(function(rows){
-      CH.rooms=(rows||[]).map(function(r){return r.chat_rooms}).filter(Boolean);
+    return chSb("chat_members?select=room_id,hidden,chat_rooms(id,kind,name,created_by,created_at)&username=eq."+encodeURIComponent(me)).then(function(rows){
+      CH.rooms=(rows||[]).map(function(r){var x=r.chat_rooms;if(x)x.hidden=!!r.hidden;return x}).filter(Boolean);
       var ids=CH.rooms.map(function(r){return r.id});
       if(!ids.length){CH.mem={};CH.ready=true;return}
       return chSb("chat_members?select=room_id,username&room_id=in.("+ids.join(",")+")").then(function(ms){
         CH.mem={};(ms||[]).forEach(function(x){(CH.mem[x.room_id]||(CH.mem[x.room_id]=[])).push(x.username)});
-        return chSb("chat_msgs?select=id,room_id,sender,body,img,created_at&order=id.desc&limit=300").then(function(msgs){
+        return chSb("chat_msgs?select="+CH_SEL+"&order=id.desc&limit=300").then(function(msgs){
           var seed=!CH.ready&&Object.keys(CH.read).length===0;
           chAddMsgs((msgs||[]).slice().reverse());
           if(seed){CH.rooms.forEach(function(r){var l=CH.msgs[r.id]||[];if(l.length)CH.read[r.id]=l[l.length-1].id});chSaveRead()}
@@ -4094,30 +4112,38 @@ body{overscroll-behavior-y:none}
     if(!chOk())return;
     CH.tick++;
     var fast=cur==="tinnhan";
-    if(!fast&&CH.tick%4!==0)return;
+    if(!fast&&CH.tick%2!==0)return;
     if(CH.me!==me||!CH.ready){chLoad();return}
     if(CH.tick%12===0){chLoad();return}
-    chSb("chat_msgs?select=id,room_id,sender,body,img,created_at&id=gt."+CH.lastId+"&order=id.asc&limit=200").then(function(rows){
+    chSb("chat_msgs?select="+CH_SEL+"&id=gt."+CH.lastId+"&order=id.asc&limit=200").then(function(rows){
       if(!rows||!rows.length)return;
       var unknown=rows.some(function(m){return !CH.rooms.some(function(r){return r.id===m.room_id})});
       var fresh=chAddMsgs(rows);
+      var newIn=0;
       fresh.forEach(function(m){
         if(m.sender===me)return;
         var viewing=cur==="tinnhan"&&CH.open===m.room_id&&!document.hidden;
-        if(viewing){return}
+        if(viewing)return;
+        newIn++;
         var r=CH.rooms.filter(function(x){return x.id===m.room_id})[0];
         chNtf(r,m);
       });
+      if(newIn&&!(cur==="tinnhan"&&!document.hidden)){var lm=fresh.filter(function(m){return m.sender!==me}).pop();if(lm)softToast("Tin nhắn mới từ "+chName(lm.sender)+": "+(lm.img&&!lm.body?"[Hình ảnh]":(lm.body||"").slice(0,60)))}
       if(CH.open&&cur==="tinnhan"&&!document.hidden)chMark(CH.open);
       chBadge();
       if(unknown)chLoad();else if(cur==="tinnhan")chPaint();
+    }).catch(function(){});
+    var since=new Date(Date.now()-36*60000).toISOString();
+    chSb("chat_msgs?select=id,room_id&deleted=eq.true&created_at=gte."+since).then(function(rs){
+      var ch=false;(rs||[]).forEach(function(x){var l=CH.msgs[x.room_id]||[];l.forEach(function(m){if(m.id===x.id&&!m.deleted){m.deleted=true;m.body="";m.img=null;ch=true}})});
+      if(ch&&cur==="tinnhan")chPaint();
     }).catch(function(){});
   }
   function chNtf(r,m){
     if(ntfState()!=="granted"||ntfOff())return;
     var who=m.sender==="AI"?"Trợ lý AI":chName(m.sender);
     var t=(r?chRoomName(r):"Tin nhắn")+(r&&r.kind==="group"?" · "+who:"");
-    try{var x=new Notification(t,{body:m.img&&!m.body?"[Hình ảnh]":m.body,tag:"qlct-chat-"+m.room_id});x.onclick=function(){try{window.focus()}catch(e){}go("tinnhan");chOpen(m.room_id);x.close()}}catch(e){}
+    ntfSend(t,m.deleted?"Tin nhắn mới":(m.img&&!m.body?"[Hình ảnh]":m.body),"qlct-chat-"+m.room_id);
   }
   /* ----- giao diện ----- */
   function chShell(){
@@ -4146,7 +4172,7 @@ body{overscroll-behavior-y:none}
       '<input type="search" id="ch-q" class="chq" placeholder="Tìm người hoặc đoạn chat" value="'+esc(CH.q)+'" aria-label="Tìm">';
     if(CH.panel==="newg")h+=chNewGroupHtml();
     if(CH.tab==="chat"){
-      var rs=CH.rooms.slice().sort(function(a,b){var la=chLast(a.id),lb=chLast(b.id);return (lb?lb.id:0)-(la?la.id:0)||(b.created_at>a.created_at?1:-1)});
+      var rs=CH.rooms.filter(function(r){return !r.hidden}).sort(function(a,b){var la=chLast(a.id),lb=chLast(b.id);return (lb?lb.id:0)-(la?la.id:0)||(b.created_at>a.created_at?1:-1)});
       rs=rs.filter(function(r){return !q||chRoomName(r).toLowerCase().indexOf(q)>=0});
       h+='<div class="chrooms">'+(rs.length?rs.map(function(r){
         var l=chLast(r.id),n=chUnread(r.id),nm=chRoomName(r);
@@ -4169,12 +4195,18 @@ body{overscroll-behavior-y:none}
       Object.keys(pp).filter(function(k){return k!==me}).sort(function(a,b){return pp[a].name.localeCompare(pp[b].name,"vi")}).map(function(k){return '<label><input type="checkbox" class="cb" name="chg-u" value="'+k+'"> '+esc(pp[k].name)+(pp[k].phone?' <span class="m">'+esc(pp[k].phone)+'</span>':'')+'</label>'}).join("")+
       '</div><div class="formacts"><button type="button" class="btn pri" data-ch="mkg">Tạo nhóm</button> <button type="button" class="btn" data-ch="closep">Hủy</button></div><p class="m" id="chg-out" role="status"></p></div>';
   }
+  function chSnip(m){return m?(m.deleted?"Tin nhắn đã thu hồi":(m.img&&!m.body?"[Hình ảnh]":(m.body||"")).slice(0,80)):"Tin nhắn cũ"}
   function chMsgHtml(m,r){
     var mine=m.sender===me,ai=m.sender==="AI";
+    var who=(!mine&&(r.kind==="group"||ai))?'<span class="chwho">'+esc(ai?"Trợ lý AI":chName(m.sender))+'</span>':"";
+    if(m.deleted)return '<div class="chmsg '+(mine?'out':'in')+' chdel">'+who+'<div class="chtxt"><i>Tin nhắn đã được thu hồi</i></div><span class="chtm">'+chTime(m.created_at)+'</span></div>';
     var body=esc(m.body||"").replace(/\n/g,"<br>").replace(/(^|\s|>)(@AI)\b/gi,'$1<span class="chat-ai">$2</span>');
     var im=m.img?'<img class="chimg" data-p="'+esc(m.img)+'" alt="Hình ảnh trong đoạn chat" '+(CH.img[m.img]?'src="'+CH.img[m.img]+'"':'')+'>':"";
-    var who=(!mine&&(r.kind==="group"||ai))?'<span class="chwho">'+esc(ai?"Trợ lý AI":chName(m.sender))+'</span>':"";
-    return '<div class="chmsg '+(mine?'out':ai?'ai':'in')+'">'+who+im+(body?'<div class="chtxt">'+body+'</div>':'')+'<span class="chtm">'+chTime(m.created_at)+'</span></div>';
+    var q="";
+    if(m.reply_to){var o=(CH.msgs[m.room_id]||[]).filter(function(x){return x.id===m.reply_to})[0];q='<div class="chquote"><b>'+esc(o?(o.sender===me?"Bạn":chName(o.sender)):"")+'</b> '+esc(chSnip(o))+'</div>'}
+    var can=mine&&(Date.now()-new Date(m.created_at).getTime()<30*60000);
+    var act='<span class="chact"><button type="button" data-ch="reply" data-m="'+m.id+'">Trả lời</button>'+(can?'<button type="button" data-ch="recall" data-m="'+m.id+'">Thu hồi</button>':'')+'</span>';
+    return '<div class="chmsg '+(mine?'out':ai?'ai':'in')+'">'+who+q+im+(body?'<div class="chtxt">'+body+'</div>':'')+'<span class="chtm">'+chTime(m.created_at)+'</span>'+act+'</div>';
   }
   function chCardHtml(rid){
     return (CH.cards[rid]||[]).map(function(c,i){
@@ -4197,27 +4229,34 @@ body{overscroll-behavior-y:none}
       el.setAttribute("data-r",r.id);
       el.innerHTML='<div class="chhead" id="ch-head"></div><div id="ch-info"></div><div class="chmsgs" id="ch-msgs" tabindex="0" aria-live="polite"></div>'+
         '<div class="chemo" id="ch-emo" hidden>'+CH_EMO.map(function(e){return '<button type="button" data-ch="emo" data-e="'+e+'" aria-label="Chèn '+e+'">'+e+'</button>'}).join("")+'</div>'+
-        '<div class="chcomp"><button type="button" class="icon-btn" data-ch="emot" aria-label="Chọn biểu tượng cảm xúc">😊</button><button type="button" class="icon-btn" data-ch="pic" aria-label="Gửi ảnh">'+ico("camera")+'</button><button type="button" class="icon-btn" data-ch="at" aria-label="Gọi AI">@AI</button>'+
+        '<div id="ch-rep"></div><div class="chcomp"><button type="button" class="icon-btn" data-ch="emot" aria-label="Chọn biểu tượng cảm xúc">😊</button><button type="button" class="icon-btn" data-ch="pic" aria-label="Gửi ảnh">'+ico("camera")+'</button><button type="button" class="icon-btn" data-ch="at" aria-label="Gọi AI">@AI</button>'+
         '<textarea id="ch-in" rows="1" maxlength="3000" placeholder="Nhập tin nhắn..." aria-label="Tin nhắn"></textarea><button type="button" class="btn pri" data-ch="send">Gửi</button><input type="file" id="ch-file" accept="image/*" hidden></div>';
     }
     var nm=chRoomName(r),mem=CH.mem[r.id]||[],pp=chPeople();
     var sub=r.kind==="group"?mem.length+" thành viên":(function(){var o=mem.filter(function(u){return u!==me})[0];var p=o&&pp[o];return p&&p.phone?'<a href="tel:'+esc(p.phone.replace(/[^0-9+]/g,""))+'">'+esc(p.phone)+'</a>':(p?esc(p.dept||""):"")})();
-    $("ch-head").innerHTML='<button type="button" class="icon-btn chback" data-ch="back" aria-label="Quay lại danh sách">'+ico("back")+'</button><span class="ava2">'+(r.kind==="group"?'👥':esc(chInit(nm)))+'</span><span class="chtx"><b>'+esc(nm)+'</b><span class="m">'+sub+'</span></span>'+(r.kind==="group"?'<button type="button" class="btn" data-ch="info">Thành viên</button>':'');
+    $("ch-head").innerHTML='<button type="button" class="icon-btn chback" data-ch="back" aria-label="Quay lại danh sách">'+ico("back")+'</button><span class="ava2">'+(r.kind==="group"?'👥':esc(chInit(nm)))+'</span><span class="chtx"><b>'+esc(nm)+'</b><span class="m">'+sub+'</span></span>'+(r.kind==="group"?'<button type="button" class="btn" data-ch="info">Thành viên</button>':'')+'<button type="button" class="btn" data-ch="clear">Xóa chat</button>';
     var inf="";
     if(CH.panel==="info"&&r.kind==="group"){
+      var lead=r.created_by===me;
       var out=Object.keys(pp).filter(function(k){return mem.indexOf(k)<0});
-      inf='<div class="chbox"><b>Thành viên</b><ul class="chmem">'+mem.map(function(u){var p=pp[u];return '<li>'+esc(chName(u))+(p&&p.phone?' · <a href="tel:'+esc(p.phone.replace(/[^0-9+]/g,""))+'">'+esc(p.phone)+'</a>':'')+'</li>'}).join("")+'</ul>'+
-        (out.length?'<div class="fld"><label for="chi-add">Thêm người</label><select id="chi-add"><option value="">Chọn người...</option>'+out.map(function(k){return '<option value="'+k+'">'+esc(pp[k].name)+'</option>'}).join("")+'</select></div>':'')+
-        '<div class="fld"><label for="chi-name">Đổi tên nhóm</label><input type="text" id="chi-name" maxlength="60" value="'+esc(r.name||"")+'"></div>'+
-        '<div class="formacts"><button type="button" class="btn pri" data-ch="saveg">Lưu</button> <button type="button" class="btn" data-ch="leave">Rời nhóm</button> <button type="button" class="btn" data-ch="closep">Đóng</button></div></div>';
+      inf='<div class="chbox"><b>Thành viên</b>'+(lead?' <span class="m">Bạn là trưởng nhóm: có thể mời và đuổi thành viên.</span>':' <span class="m">Chỉ trưởng nhóm mời hoặc đuổi người. Bạn có thể tự rời nhóm.</span>')+'<ul class="chmem">'+mem.map(function(u){var p=pp[u];return '<li>'+esc(chName(u))+(u===r.created_by?' <span class="chlead">Trưởng nhóm</span>':'')+(p&&p.phone?' · <a href="tel:'+esc(p.phone.replace(/[^0-9+]/g,""))+'">'+esc(p.phone)+'</a>':'')+(lead&&u!==me?' <button type="button" class="btn" data-ch="kick" data-u="'+u+'">Đuổi</button>':'')+'</li>'}).join("")+'</ul>'+
+        (lead&&out.length?'<div class="fld"><label for="chi-add">Mời thêm người</label><select id="chi-add"><option value="">Chọn người...</option>'+out.map(function(k){return '<option value="'+k+'">'+esc(pp[k].name)+'</option>'}).join("")+'</select></div>':'')+
+        (lead?'<div class="fld"><label for="chi-name">Đổi tên nhóm</label><input type="text" id="chi-name" maxlength="60" value="'+esc(r.name||"")+'"></div>':'')+
+        '<div class="formacts">'+(lead?'<button type="button" class="btn pri" data-ch="saveg">Lưu</button> ':'')+'<button type="button" class="btn" data-ch="leave">Rời nhóm</button> <button type="button" class="btn" data-ch="closep">Đóng</button></div></div>';
     }
     $("ch-info").innerHTML=inf;
     var box=$("ch-msgs"),atBottom=first||(box.scrollHeight-box.scrollTop-box.clientHeight<80);
     var list=CH.msgs[r.id]||[];
     box.innerHTML=(list.length?list.map(function(m){return chMsgHtml(m,r)}).join(""):'<p class="m" style="text-align:center;margin:20px">Chưa có tin nhắn. Hãy gửi lời chào.</p>')+chCardHtml(r.id)+(CH.wait[r.id]?'<div class="chmsg ai"><span class="chwho">Trợ lý AI</span><div class="chtxt m">Đang đọc và trả lời...</div></div>':"");
     if(atBottom)box.scrollTop=box.scrollHeight;
-    chLoadImgs();
+    chLoadImgs();chPaintRep();
     if(!document.hidden)chMark(r.id);
+  }
+  function chPaintRep(){
+    var el=$("ch-rep");if(!el)return;
+    if(!CH.reply||CH.reply.rid!==CH.open){el.innerHTML="";return}
+    var o=(CH.msgs[CH.reply.rid]||[]).filter(function(x){return x.id===CH.reply.id})[0];
+    el.innerHTML='<div class="chrep"><span>Đang trả lời <b>'+esc(o?(o.sender===me?"chính bạn":chName(o.sender)):"")+'</b>: '+esc(chSnip(o))+'</span><button type="button" class="icon-btn" data-ch="repx" aria-label="Bỏ trả lời">'+ico("close")+'</button></div>';
   }
   function chLoadImgs(){
     var box=$("ch-msgs");if(!box)return;
@@ -4234,7 +4273,7 @@ body{overscroll-behavior-y:none}
     var p=function(){chPaint();var i=$("ch-in");if(i&&window.innerWidth>720)i.focus()};
     var l=CH.msgs[rid]||[];
     p();
-    chSb("chat_msgs?select=id,room_id,sender,body,img,created_at&room_id=eq."+rid+"&order=id.desc&limit=100").then(function(rows){
+    chSb("chat_msgs?select="+CH_SEL+"&room_id=eq."+rid+"&order=id.desc&limit=100").then(function(rows){
       chAddMsgs((rows||[]).slice().reverse());if(CH.open===rid)chPaint();
     }).catch(function(){});
     void l;
@@ -4247,8 +4286,8 @@ body{overscroll-behavior-y:none}
       CH.ready=false;chLoad().then(done);
     }).catch(function(e){toast("Chưa mở được đoạn chat: "+e.message)});
   }
-  function chPost(rid,body,img,sender){
-    return chSb("chat_msgs?select=id,room_id,sender,body,img,created_at",{method:"POST",prefer:"return=representation",body:{room_id:rid,sender:sender||me,body:body||"",img:img||null}}).then(function(rows){
+  function chPost(rid,body,img,sender,reply){
+    return chSb("chat_msgs?select="+CH_SEL+"",{method:"POST",prefer:"return=representation",body:{room_id:rid,sender:sender||me,body:body||"",img:img||null,reply_to:reply||null}}).then(function(rows){
       if(rows&&rows[0])chAddMsgs([rows[0]]);
       if(CH.open===rid){chMark(rid);chPaint()}
       return rows&&rows[0];
@@ -4258,7 +4297,8 @@ body{overscroll-behavior-y:none}
     var inp=$("ch-in");if(!inp||!CH.open)return;
     var t=inp.value.trim();if(!t)return;
     var rid=CH.open;inp.value="";inp.style.height="";
-    chPost(rid,t).then(function(){
+    var rp=CH.reply&&CH.reply.rid===rid?CH.reply.id:null;CH.reply=null;chPaintRep();
+    chPost(rid,t,null,null,rp).then(function(){
       if(/(^|\s)@ai\b/i.test(t))chAI(rid,t);
     }).catch(function(e){inp.value=t;toast("Chưa gửi được: "+e.message)});
   }
@@ -4363,6 +4403,22 @@ body{overscroll-behavior-y:none}
     else if(k==="emo"){var i1=$("ch-in");if(i1){var p1=i1.selectionStart||i1.value.length;i1.value=i1.value.slice(0,p1)+b.getAttribute("data-e")+i1.value.slice(p1);i1.focus();var np=p1+b.getAttribute("data-e").length;try{i1.setSelectionRange(np,np)}catch(er){}}}
     else if(k==="at"){var i2=$("ch-in");if(i2){i2.value=(i2.value&&!/\s$/.test(i2.value)?i2.value+" ":i2.value)+"@AI ";i2.focus()}}
     else if(k==="pic"){var f=$("ch-file");if(f){f.value="";f.click()}}
+    else if(k==="reply"){CH.reply={rid:rid,id:Number(b.getAttribute("data-m"))};chPaintRep();var i3=$("ch-in");if(i3)i3.focus()}
+    else if(k==="repx"){CH.reply=null;chPaintRep()}
+    else if(k==="recall"){
+      var mid=Number(b.getAttribute("data-m"));
+      if(!window.confirm("Thu hồi tin nhắn này? Mọi người trong đoạn chat sẽ không còn thấy nội dung."))return;
+      chRpc("chat_recall",{p_id:mid}).then(function(){(CH.msgs[rid]||[]).forEach(function(m){if(m.id===mid){m.deleted=true;m.body="";m.img=null}});chPaintMain();chPaintSide()}).catch(function(er){toast("Không thu hồi được: "+(/het han/.test(er.message)?"đã quá 30 phút.":er.message))});
+    }
+    else if(k==="clear"&&rid){
+      if(!window.confirm("Xóa đoạn chat này khỏi máy bạn? Tin nhắn cũ sẽ không còn hiện với bạn. Người khác vẫn giữ nguyên."))return;
+      chRpc("chat_clear",{p_room:rid}).then(function(){var r0=CH.rooms.filter(function(x){return x.id===rid})[0];if(r0)r0.hidden=true;delete CH.msgs[rid];CH.open=null;CH.view="list";CH.panel="";CH.reply=null;chBadge();chPaint();toast("Đã xóa đoạn chat.")}).catch(function(er){toast("Chưa xóa được: "+er.message)});
+    }
+    else if(k==="kick"&&rid){
+      var ku=b.getAttribute("data-u");
+      if(!window.confirm("Đuổi "+chName(ku)+" khỏi nhóm?"))return;
+      chRpc("chat_kick",{p_room:rid,p_user:ku}).then(function(){CH.mem[rid]=(CH.mem[rid]||[]).filter(function(x){return x!==ku});chPaintMain();toast("Đã mời "+chName(ku)+" ra khỏi nhóm.")}).catch(function(er){toast("Chưa đuổi được: "+er.message)});
+    }
     else if(k==="info"){CH.panel=CH.panel==="info"?"":"info";chPaintMain()}
     else if(k==="mkg"){
       var nm=$("chg-name").value.trim(),us=Array.prototype.map.call(document.querySelectorAll('input[name="chg-u"]:checked'),function(x){return x.value}),o=$("chg-out");
