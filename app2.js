@@ -186,6 +186,7 @@
       {id:"nhatkyai",l:"Nhật ký AI",i:"log",ph:2,s:"AI đã làm gì, lúc nào"},
       {id:"quytacai",l:"Quy tắc AI",i:"shield",ph:2,s:"Quyền, duyệt, hạn mức"}]},
     hethong:{l:"Hệ thống",i:"cog",d:"Tài khoản, phân quyền, bảo mật và cài đặt chung.",items:[
+      {id:"avatar",l:"Đổi avatar",i:"staff",s:"Ảnh đại diện của bạn, quản lý gỡ được ảnh của mọi người"},
       {id:"taikhoan",l:"Tạo tài khoản",i:"userplus",ph:1,s:"Cấp tài khoản cho nhân viên"},
       {id:"phanquyen",l:"Phân quyền truy cập",i:"key",ph:1,s:"Ai được thấy và làm gì"},
       {id:"nhatkyhd",l:"Nhật ký và bảo mật",i:"activity",ph:1,s:"Ai đăng nhập, ai sửa gì"},
@@ -232,7 +233,7 @@
       return '<button type="button" class="nav'+(soon?' soon':'')+'" data-go="'+it.id+'" title="'+it.l+(soon?' (Sắp có)':'')+'">'+ico(it.i)+'<span class="t">'+it.l+'</span>'+(soon?'<span class="tg">Sắp có</span>':bd)+'</button>';
     }).join("");
   }
-  var LIVE={bantin:1,album:1,taiquan:1,saoluu:1,datlai:1,tinnhan:1,dashboard:1,giaoviec:1,choduyet:1,mytasks:1,lich:1,homnay:1,anuong:1,quytrinh:1,bangtin:1,serial:1,hientruong:1,baogia:1,matkhau:1,nhanvien:1,taikhoan:1,phanquyen:1,nhatkyhd:1,caidat:1,uyquyen:1,tailieu:1,dontu:1,trolyai:1,tomtat:1,baocaotuan:1,timkiem:1,canhbao:1,nhactre:1,nhatkyai:1,quytacai:1,ungdung:1,bathongbao:1};
+  var LIVE={avatar:1,bantin:1,album:1,taiquan:1,saoluu:1,datlai:1,tinnhan:1,dashboard:1,giaoviec:1,choduyet:1,mytasks:1,lich:1,homnay:1,anuong:1,quytrinh:1,bangtin:1,serial:1,hientruong:1,baogia:1,matkhau:1,nhanvien:1,taikhoan:1,phanquyen:1,nhatkyhd:1,caidat:1,uyquyen:1,tailieu:1,dontu:1,trolyai:1,tomtat:1,baocaotuan:1,timkiem:1,canhbao:1,nhactre:1,nhatkyai:1,quytacai:1,ungdung:1,bathongbao:1};
   function renderGroup(k){
     var g=GROUPS[k],staff=!isBoss(),items=((staff&&k==="ai")?g.items.filter(function(it){return AISTAFF[it.id]}):g.items).filter(function(it){return !it.su||isSuper()}),soon=items.some(function(it){return !LIVE[it.id]}),locked=false;
     $("p-group").innerHTML='<header class="top"><div><h1>'+g.l+'</h1><p>'+g.d+'</p></div></header>'+
@@ -765,7 +766,7 @@
     }).catch(function(){});
   }
   /* tự cập nhật dữ liệu người khác vừa sửa, không cần đăng nhập lại */
-  var NOREPAINT={saoluu:1,datlai:1,tailieu:1,hientruong:1,serial:1,taikhoan:1,matkhau:1,caidat:1,quytrinh:1};
+  var NOREPAINT={avatar:1,saoluu:1,datlai:1,tailieu:1,hientruong:1,serial:1,taikhoan:1,matkhau:1,caidat:1,quytrinh:1};
   function repaint(){
     if(!ACC[me]||ACC[me].locked){$("logout").click();return}
     $("nav").innerHTML=navHtml(navFor());
@@ -2127,7 +2128,7 @@
     if(can("khachhang"))n.push({id:"khachhang",l:"Khách hàng",i:"customers"});
     if(can("chamcong"))n.push({id:"chamcong",l:"Chấm công",i:"clock"});
     if(can("taikhoan"))n.push({id:"nhanvien",l:"Nhân viên",i:"staff"},{id:"taikhoan",l:"Tạo tài khoản",i:"userplus"},{id:"phanquyen",l:"Phân quyền",i:"key"},{id:"nhatkyhd",l:"Nhật ký",i:"activity"},{id:"caidat",l:"Cài đặt chung",i:"cog"});
-    n.push({id:"bantin",l:"Bảng tin chung",i:"megaphone"},{id:"anuong",l:"Đặt lịch ăn trưa",i:"coffee"},{id:"tailieu",l:"Tài liệu",i:"folder"},{id:"g:ai",l:"Trợ lý AI",i:"spark"},{id:"bathongbao",l:"Bật thông báo",i:"bell"},{id:"ungdung",l:"Cài lên điện thoại",i:"phone"},{id:"matkhau",l:"Đổi mật khẩu",i:"key"});
+    n.push({id:"bantin",l:"Bảng tin chung",i:"megaphone"},{id:"anuong",l:"Đặt lịch ăn trưa",i:"coffee"},{id:"tailieu",l:"Tài liệu",i:"folder"},{id:"g:ai",l:"Trợ lý AI",i:"spark"},{id:"bathongbao",l:"Bật thông báo",i:"bell"},{id:"ungdung",l:"Cài lên điện thoại",i:"phone"},{id:"avatar",l:"Đổi avatar",i:"staff"},{id:"matkhau",l:"Đổi mật khẩu",i:"key"});
     return n;
   }
   function grpNav(id){return isBoss()||PARENT[id]==="congcu"||PARENT[id]==="tuvan"||PARENT[id]==="ai"}
@@ -2721,7 +2722,12 @@
   }
   function fdTxt(t){return esc(t||"").replace(/\n/g,"<br>")}
   var FD_COL=["#e0245e","#2a7da3","#2e9e6a","#c98a0b","#8b4fd0","#14a3ab","#d9534f","#5b6ee1"];
-  function fdAv(u,big){var n=chName(u),h=0;for(var i=0;i<u.length;i++)h=(h*31+u.charCodeAt(i))%997;return '<span class="fdav'+(big?' big':'')+'" style="background:'+FD_COL[h%FD_COL.length]+'" aria-hidden="true">'+esc(chInit(n))+'</span>'}
+  function chOther(r){return r.kind==="group"?null:(CH.mem[r.id]||[]).filter(function(u){return u!==me})[0]||null}
+  function avSrc(u){return (u&&ACC[u]&&ACC[u].av)||""}
+  function chAva(u,txt){var a=avSrc(u);return '<span class="ava2">'+(a?'<img class="avimg" alt="" src="'+esc(a)+'">':txt)+'</span>'}
+  function fdAv(u,big){var av=avSrc(u);if(av)return '<span class="fdav'+(big?' big':'')+'" aria-hidden="true"><img class="avimg" alt="" src="'+esc(av)+'"></span>';
+    return fdAv0(u,big)}
+  function fdAv0(u,big){var n=chName(u),h=0;for(var i=0;i<u.length;i++)h=(h*31+u.charCodeAt(i))%997;return '<span class="fdav'+(big?' big':'')+'" style="background:'+FD_COL[h%FD_COL.length]+'" aria-hidden="true">'+esc(chInit(n))+'</span>'}
   function fdAgo(ts){
     var s=Math.max(0,(Date.now()-new Date(ts).getTime())/1000);
     if(s<60)return "Vừa xong";if(s<3600)return Math.floor(s/60)+" phút trước";if(s<86400)return Math.floor(s/3600)+" giờ trước";
@@ -3259,6 +3265,74 @@
     });
     pg("taiquan","Khối lượng công việc","Ai quá tải, ai còn rảnh, tính theo việc đang mở và việc trễ hạn.",sum+H.P("Từng người",L.length?H.T(["Người","Mức tải","Việc mở","Trễ hạn","Sắp đến hạn (3 ngày)","Đang làm","Đã xong","Biểu đồ"],rows):'<p class="m">Chưa có nhân viên.</p>','Quá tải: từ 8 việc mở, hoặc từ 3 việc trễ. Còn rảnh: tối đa 2 việc mở và không trễ.')+'<div class="formacts"><button type="button" class="btn pri" data-go="giaoviec">Giao việc mới</button></div>');
   }
+  /* ---------- Đổi avatar: ảnh nhỏ cho mọi người thấy, ảnh gốc lưu vào thư mục cá nhân ---------- */
+  var AVB=false,AVARM="";
+  function avBig(u,sz){var a=avSrc(u);return a?'<span class="fdav" style="width:'+sz+'px;height:'+sz+'px"><img class="avimg" alt="Avatar" src="'+esc(a)+'"></span>':fdAv0(u,false).replace('class="fdav"','class="fdav" style="width:'+sz+'px;height:'+sz+'px;font-size:'+Math.round(sz/2.4)+'px"')}
+  function renderAV(){
+    var mine=ACC[me]&&ACC[me].av;
+    var h=H.P("Avatar của bạn",'<div class="avrow">'+avBig(me,96)+'<div class="stack"><div class="fld"><label for="av-file">Chọn ảnh (JPG, PNG, tối đa 8 MB)</label><input type="file" id="av-file" accept="image/*"></div>'+
+      '<div class="formacts"><button type="button" class="btn pri" data-av="save"'+(AVB?' disabled':'')+'>'+(AVB?'Đang lưu...':'Lưu avatar')+'</button>'+(mine?'<button type="button" class="btn" data-av="mine">Gỡ avatar của tôi</button>':'')+'</div>'+
+      '<p class="m">Ảnh được cắt vuông ở giữa. Bản đẹp lưu vào thư mục cá nhân của bạn trong Tài liệu, bản nhỏ để mọi người trong công ty thấy ở Bảng tin và Tin nhắn.</p></div></div>');
+    if(isBoss()){
+      var us=Object.keys(ACC).filter(function(k){return !ACC[k].locked});
+      var rows=us.map(function(k){
+        var has=!!ACC[k].av;
+        return [avBig(k,36),esc(ACC[k].name||k)+'<span class="m"> · '+esc(ACC[k].dept||"")+'</span>',has?'Có ảnh':'<span class="m">Chưa có</span>',has?'<button type="button" class="btn" data-av="del" data-u="'+esc(k)+'">'+(AVARM===k?'Bấm lại để xóa':'Xóa avatar')+'</button>':''];
+      });
+      h+=H.P("Avatar của mọi người (quản lý)",H.T(["","Người","Trạng thái",""],rows),"Quản lý xóa được avatar của bất kỳ ai. Người đó vẫn đặt lại ảnh mới được.");
+    }
+    pg("avatar","Đổi avatar","Ảnh đại diện hiện ở Bảng tin chung và Tin nhắn.",h);
+  }
+  function avCut(file,sz,q){
+    return new Promise(function(res,rej){
+      var u=URL.createObjectURL(file),im=new Image();
+      im.onload=function(){
+        var s=Math.min(im.width,im.height),sx=(im.width-s)/2,sy=(im.height-s)/2,c=document.createElement("canvas");
+        var o=Math.min(sz,s);c.width=o;c.height=o;
+        var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,o,o);x.drawImage(im,sx,sy,s,s,0,0,o,o);
+        URL.revokeObjectURL(u);
+        if(c.toBlob)c.toBlob(function(b){res({url:c.toDataURL("image/jpeg",q),blob:b})},"image/jpeg",q);else res({url:c.toDataURL("image/jpeg",q),blob:null});
+      };
+      im.onerror=function(){URL.revokeObjectURL(u);rej(new Error("img"))};
+      im.src=u;
+    });
+  }
+  function avSave(){
+    var f=$("av-file")&&$("av-file").files&&$("av-file").files[0];
+    if(AVB)return;
+    if(!f){toast("Chưa chọn ảnh.");return}
+    if(!/^image\//.test(f.type||"")){toast("File này không phải ảnh.");return}
+    if(f.size>8388608){toast("Ảnh lớn hơn 8 MB, chọn ảnh nhỏ hơn.");return}
+    AVB=true;renderAV();
+    Promise.all([avCut(f,128,0.82),avCut(f,512,0.88)]).then(function(r){
+      ACC[me].av=r[0].url;
+      log("Đổi avatar");persist();
+      if(sec()&&r[1].blob){
+        var n=new Date(),nm="Avatar "+n.getFullYear()+"-"+pad(n.getMonth()+1)+"-"+pad(n.getDate())+" "+pad(n.getHours())+"h"+pad(n.getMinutes())+".jpg",path="user/"+me+"/"+n.getFullYear()+"-"+pad(n.getMonth()+1)+"/"+Date.now()+"-avatar.jpg";
+        return authEnsure().then(function(){return fetch(SB_URL+"/storage/v1/object/tailieu/"+path,{method:"POST",headers:sbk({"Content-Type":"image/jpeg"}),body:r[1].blob})}).then(function(x){
+          if(!x.ok)throw new Error("up");
+          return chSb("docs",{method:"POST",prefer:"return=minimal",body:{scope:"personal",owner:me,dept:null,name:nm,path:path,size:r[1].blob.size,mime:"image/jpeg",cat:"Hình ảnh, video",uploader:me}});
+        }).then(function(){toast("Đã đổi avatar, ảnh gốc lưu ở thư mục cá nhân.")}).catch(function(){toast("Đã đổi avatar, nhưng chưa lưu được ảnh gốc vào thư mục cá nhân.")});
+      }
+      toast("Đã đổi avatar.");
+    }).catch(function(){toast("Không đọc được ảnh này, thử ảnh khác.")}).then(function(){AVB=false;if(cur==="avatar")renderAV()});
+  }
+  $("p-avatar").addEventListener("click",function(e){
+    var b=e.target.closest("[data-av]");if(!b)return;
+    var k=b.getAttribute("data-av");
+    if(k==="save"){avSave();return}
+    if(k==="mine"){ACC[me].av="";log("Gỡ avatar của mình");persist();renderAV();toast("Đã gỡ avatar.");return}
+    if(k==="del"){
+      if(!isBoss())return;
+      var u=b.getAttribute("data-u");
+      if(AVARM!==u){AVARM=u;renderAV();return}
+      AVARM="";
+      if(ACC[u])ACC[u].av="";
+      log("Xóa avatar của "+uName(u));persist();
+      if(sec())chSb("docs?scope=eq.personal&owner=eq."+encodeURIComponent(u)+"&name=like.Avatar*",{method:"PATCH",prefer:"return=minimal",body:{removed:true}}).catch(function(){});
+      renderAV();toast("Đã xóa avatar của "+uName(u)+".");
+    }
+  });
   function renderQT(){
     var canApply=can("giaoviec");
     var cards=qtAll().map(function(q){
@@ -3454,6 +3528,7 @@
     else if(cur==="baogia")renderBG();
     else if(cur==="nhanvien")renderNV();
     else if(cur==="matkhau")renderPW();
+    else if(cur==="avatar")renderAV();
     else if(cur==="dontu")renderDT();
     else if(cur==="trolyai"){renderAI();if(!AIBUSY)aiLoadShared().then(function(ch){if(ch&&cur==="trolyai"&&!AIBUSY)renderAI()})}
     else if(cur==="tomtat")renderTT();
@@ -3985,12 +4060,12 @@
       h+='<div class="chrooms">'+(rs.length?rs.map(function(r){
         var l=chLast(r.id),n=chUnread(r.id),nm=chRoomName(r);
         var sn=l?((l.sender===me?"Bạn: ":(r.kind==="group"&&l.sender!=="AI"?chName(l.sender).split(" ").pop()+": ":l.sender==="AI"?"AI: ":""))+(l.img&&!l.body?"[Hình ảnh]":l.body)):"Chưa có tin nhắn";
-        return '<button type="button" class="chrow'+(CH.open===r.id?' on':'')+'" data-ch="open" data-r="'+r.id+'"><span class="ava2">'+(r.kind==="group"?'👥':esc(chInit(nm)))+'</span><span class="chtx"><b>'+esc(nm)+'</b><span class="m">'+esc(sn.slice(0,60))+'</span></span><span class="chmeta"><span class="m">'+(l?chTime(l.created_at):"")+'</span>'+(n?'<span class="chbd">'+n+'</span>':'')+'</span></button>';
+        return '<button type="button" class="chrow'+(CH.open===r.id?' on':'')+'" data-ch="open" data-r="'+r.id+'">'+chAva(chOther(r),r.kind==="group"?'👥':esc(chInit(nm)))+'<span class="chtx"><b>'+esc(nm)+'</b><span class="m">'+esc(sn.slice(0,60))+'</span></span><span class="chmeta"><span class="m">'+(l?chTime(l.created_at):"")+'</span>'+(n?'<span class="chbd">'+n+'</span>':'')+'</span></button>';
       }).join(""):'<p class="m" style="padding:10px">'+(CH.ready?'Chưa có đoạn chat nào. Vào Danh bạ và bấm vào một người để nhắn tin, hoặc bấm + Nhóm.':CH.err?'Chưa tải được tin nhắn: '+esc(CH.err)+'<br><button type="button" class="btn" data-ch="retry" style="margin-top:8px">Thử lại</button>':'Đang tải...')+'</p>')+'</div>';
     }else{
       var pp=chPeople(),ks=Object.keys(pp).filter(function(k){return k!==me&&(!q||pp[k].name.toLowerCase().indexOf(q)>=0||(pp[k].phone||"").indexOf(q)>=0)}).sort(function(a,b){return pp[a].name.localeCompare(pp[b].name,"vi")});
       h+='<div class="chrooms">'+(ks.length?ks.map(function(k){
-        return '<button type="button" class="chrow" data-ch="dm" data-u="'+k+'"><span class="ava2">'+esc(chInit(pp[k].name))+'</span><span class="chtx"><b>'+esc(pp[k].name)+'</b><span class="m">'+esc(pp[k].dept||"")+'</span></span><span class="chmeta"><span class="chph">'+(pp[k].phone?esc(pp[k].phone):'<span class="m">Chưa có SĐT</span>')+'</span></span></button>';
+        return '<button type="button" class="chrow" data-ch="dm" data-u="'+k+'">'+chAva(k,esc(chInit(pp[k].name)))+'<span class="chtx"><b>'+esc(pp[k].name)+'</b><span class="m">'+esc(pp[k].dept||"")+'</span></span><span class="chmeta"><span class="chph">'+(pp[k].phone?esc(pp[k].phone):'<span class="m">Chưa có SĐT</span>')+'</span></span></button>';
       }).join(""):'<p class="m" style="padding:10px">Không có ai khớp.</p>')+'</div>';
     }
     var ae=document.activeElement,hadQ=ae&&ae.id==="ch-q",pos=hadQ?ae.selectionStart:0;
@@ -4042,7 +4117,7 @@
     }
     var nm=chRoomName(r),mem=CH.mem[r.id]||[],pp=chPeople();
     var sub=r.kind==="group"?mem.length+" thành viên":(function(){var o=mem.filter(function(u){return u!==me})[0];var p=o&&pp[o];return p&&p.phone?'<a href="tel:'+esc(p.phone.replace(/[^0-9+]/g,""))+'">'+esc(p.phone)+'</a>':(p?esc(p.dept||""):"")})();
-    $("ch-head").innerHTML='<button type="button" class="icon-btn chback" data-ch="back" aria-label="Quay lại danh sách">'+ico("back")+'</button><span class="ava2">'+(r.kind==="group"?'👥':esc(chInit(nm)))+'</span><span class="chtx"><b>'+esc(nm)+'</b><span class="m">'+sub+'</span></span>'+(r.kind==="group"?'<button type="button" class="btn" data-ch="info">Thành viên</button>':'')+'<button type="button" class="btn" data-ch="clear">Xóa chat</button>';
+    $("ch-head").innerHTML='<button type="button" class="icon-btn chback" data-ch="back" aria-label="Quay lại danh sách">'+ico("back")+'</button>'+chAva(chOther(r),r.kind==="group"?'👥':esc(chInit(nm)))+'<span class="chtx"><b>'+esc(nm)+'</b><span class="m">'+sub+'</span></span>'+(r.kind==="group"?'<button type="button" class="btn" data-ch="info">Thành viên</button>':'')+'<button type="button" class="btn" data-ch="clear">Xóa chat</button>';
     var inf="";
     if(CH.panel==="info"&&r.kind==="group"){
       var lead=r.created_by===me;
