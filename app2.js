@@ -61,7 +61,8 @@
 
   /* ---------- tài khoản và người ---------- */
   var PEOPLE={};
-  var ACC={sep:{name:"Quản lý",role:"quanly",pass:"sep123"}};
+  var SUPER="iamwuyt";
+  var ACC={iamwuyt:{name:"Quản lý",role:"quanly",pass:"demo123"}};
   var me=null,cur="dashboard";
 
   /* ---------- việc (dùng chung cho sếp và nhân viên) ---------- */
@@ -98,7 +99,7 @@
   function byId(id){return TASKS.filter(function(t){return t.id===id})[0]}
 
   /* ---------- thông báo, thông báo nhanh ---------- */
-  var NOTIF={sep:[]};
+  var NOTIF={iamwuyt:[]};
   function notify(key,text,link){if(key&&NOTIF[key])NOTIF[key].unshift({t:text,w:"Vừa xong",u:true,at:Date.now(),l:link||null})}
   function ago(n){
     if(!n.at)n.at=Date.now();
@@ -448,7 +449,7 @@
   function fmtTs(ts){var d=new Date(ts);return pad(d.getHours())+":"+pad(d.getMinutes())+" "+pad(d.getDate())+"/"+pad(d.getMonth()+1)+"/"+d.getFullYear()}
   function isBossRole(r){return r==="quanly"||r==="admin"}
   function isBoss(){return !!ACC[me]&&isBossRole(ACC[me].role)}
-  function isSuper(){return me==="sep"}
+  function isSuper(){return me===SUPER}
   function delegActive(key){return DELEG.some(function(d){return d.key===key&&!d.off&&d.from<=TODAY&&TODAY<=d.until})}
   function delegAI(key){return DELEG.some(function(d){return d.key===key&&!d.off&&d.ai&&d.from<=TODAY&&TODAY<=d.until})}
   function can(p){
@@ -464,10 +465,10 @@
     return can("duyet")&&!!a.dept&&PEOPLE[t.who].dept===a.dept;
   }
   function approverKeys(t){
-    var ks=["sep"],d=PEOPLE[t.who].dept;
+    var ks=[SUPER],d=PEOPLE[t.who].dept;
     Object.keys(ACC).forEach(function(k){
       var a=ACC[k];
-      if(k==="sep"||a.locked||a.who===t.who)return;
+      if(k===SUPER||a.locked||a.who===t.who)return;
       if(isBossRole(a.role)||delegActive(k)||(PERM[a.role]&&PERM[a.role].duyet&&a.dept===d))ks.push(k);
     });
     return ks;
@@ -848,7 +849,7 @@
   function renderTK(){
     var cand=Object.keys(PEOPLE).filter(function(n){return PEOPLE[n].active!==false&&!PEOPLE[n].key});
     var rows=Object.keys(ACC).map(function(k){
-      var a=ACC[k],own=k==="sep";
+      var a=ACC[k],own=k===SUPER;
       return ['<b>'+k+'</b>',a.name,
         own?"Admin cao nhất":(a.role==="admin"&&!isSuper())?ROLES.admin:'<select data-tkrole="'+k+'" aria-label="Vai trò của '+esc(a.name)+'">'+roleOpts().map(function(r){return '<option value="'+r+'"'+(a.role===r?' selected':'')+'>'+ROLES[r]+'</option>'}).join("")+'</select>',
         a.dept||"Tất cả",a.locked?H.pl("late","Đã khóa"):H.pl("ok","Đang dùng"),
@@ -2248,7 +2249,7 @@
   });
 
   /* ---------- trang: hôm nay + ghi chú nhanh ---------- */
-  var NOTES={sep:[]},nnid=10;
+  var NOTES={iamwuyt:[]},nnid=10;
   function renderHomnay(){
     var a=ACC[me];if(!a||!a.who)return;
     var list=TASKS.filter(function(t){return t.who===a.who&&(t.status==="new"||t.status==="doing")&&t.due<=TODAY}).sort(cmp);
