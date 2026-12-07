@@ -4267,7 +4267,7 @@ html .pill{display:inline-flex;align-items:center;gap:6px}
       if(!t||!x){toast("Nhập tiêu đề và nội dung.");return}
       var kind=$("bt-kind").value;
       NOTICES.unshift({id:ntid++,kind:kind,title:t,text:x,pin:$("bt-pin").checked,by:ACC[me].name,date:TODAY,read:[]});
-      Object.keys(ACC).forEach(function(a){if(a!==me)notify(a,kind+" mới: "+t,{p:"bangtin"})});
+      Object.keys(ACC).forEach(function(a){if(a!==me)notify(a,ACC[me].name+" đã cập nhật "+kind.toLowerCase()+": "+t,{p:"bangtin"})});
       log("Đăng "+kind.toLowerCase()+": "+t);toast("Đã đăng "+kind.toLowerCase()+".");
     }else if(!n)return;
     else if(k==="read"){if((n.read=n.read||[]).indexOf(me)<0)n.read.push(me);toast("Đã đánh dấu đã đọc.")}
@@ -4697,7 +4697,7 @@ html .pill{display:inline-flex;align-items:center;gap:6px}
     else if(cur==="caidat"){renderCDat();if(sec()&&isSuper())aiKeysLoad().then(function(){if(cur==="caidat"){var ae=document.activeElement;if(!(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)))renderCDat()}});aiLoadShared().then(function(ch){var ae=document.activeElement;if(ch&&cur==="caidat"&&!(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)))renderCDat()})}
     else if(cur==="uyquyen")renderUQ();
     else if(cur==="ungdung")renderUD();
-    else if(cur==="bathongbao")renderBT();
+    else if(cur==="bathongbao")renderNTB();
     else if(cur==="tinnhan")renderTN();
     else if(cur==="saoluu")renderSL();
     else if(cur==="datlai")renderDL();
@@ -4994,7 +4994,7 @@ html .pill{display:inline-flex;align-items:center;gap:6px}
   }
   function ntfDevice(){var u=navigator.userAgent;return pwaIOS()?"iPhone / iPad":/android/i.test(u)?"Điện thoại Android":/windows/i.test(u)?"Máy tính Windows":/mac/i.test(u)?"Máy Mac":""}
   function ntfOff(){try{return localStorage.getItem("qlct-ntf-off")==="1"}catch(e){return false}}
-  function renderBT(){
+  function renderNTB(){
     var st=ntfState(),off=ntfOff();
     var lab=st==="granted"?H.pl("ok","Đang bật"):st==="denied"?H.pl("late","Đang bị chặn"):st==="default"?H.pl("wait","Chưa bật"):H.pl("wait","Không hỗ trợ");
     var hint=st==="granted"?'Trình duyệt đã cho phép. Có việc hoặc bình luận mới liên quan đến bạn, thông báo sẽ hiện ra ngoài màn hình.':st==="denied"?'Trình duyệt đang chặn thông báo của trang này. Làm theo hướng dẫn bên dưới để bật lại, sau đó tải lại trang.':st==="default"?'Bấm nút bên dưới và chọn <b>Cho phép</b> khi trình duyệt hỏi.':'Trình duyệt này không hỗ trợ thông báo. Trên iPhone hãy cài app ra màn hình chính rồi mở từ biểu tượng QL (iOS 16.4 trở lên).';
@@ -5012,7 +5012,7 @@ html .pill{display:inline-flex;align-items:center;gap:6px}
     var k=b.getAttribute("data-bt");
     if(k==="on"){
       if(ntfState()==="none"){toast("Trình duyệt này chưa hỗ trợ thông báo.");return}
-      Notification.requestPermission().then(function(){if(cur==="bathongbao")renderBT()});
+      Notification.requestPermission().then(function(){if(cur==="bathongbao")renderNTB()});
     }else if(k==="test"){
       var o=$("bt-out");
       ntfSend("Quản lý công ty","Thông báo thử: máy này nhận được thông báo.","qlct-test");if(o)o.textContent="Đã gửi thông báo thử. Nếu không thấy gì, kiểm tra lại cài đặt thông báo của máy theo hướng dẫn bên dưới."
