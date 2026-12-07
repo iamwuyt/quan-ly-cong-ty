@@ -153,7 +153,7 @@
       {id:"kpi",l:"Mục tiêu và KPI",i:"target",ph:4,s:"Chỉ tiêu tháng, so kết quả"},
       {id:"bangtin",l:"Nội quy và thông báo",i:"megaphone",s:"Thông báo, quy định chung"}]},
     congcu:{l:"Công cụ",i:"template",d:"Báo giá, hợp đồng, bảng giá và các công cụ làm việc.",items:[
-      {id:"baogia",l:"Báo giá",i:"quote",s:""},
+      {id:"baogia",l:"Báo giá",i:"quote",s:"Tự điền theo form mẫu"},
       {id:"hopdong",l:"Hợp đồng",i:"contract",ph:5,s:"Soạn và theo dõi"},
       {id:"sanpham",l:"Sản phẩm và bảng giá",i:"box",ph:3,s:"Nguồn dữ liệu chung"},
       {id:"mau",l:"Mẫu văn bản",i:"template",ph:5,s:"Báo giá, hợp đồng, biên bản"},
@@ -214,7 +214,7 @@
       return '<button type="button" class="nav'+(soon?' soon':'')+'" data-go="'+it.id+'" title="'+it.l+(soon?' (Sắp có)':'')+'">'+ico(it.i)+'<span class="t">'+it.l+'</span>'+(soon?'<span class="tg">Sắp có</span>':bd)+'</button>';
     }).join("");
   }
-  var LIVE={dashboard:1,giaoviec:1,choduyet:1,mytasks:1,lich:1,homnay:1,anuong:1,quytrinh:1,bangtin:1,serial:1,hientruong:1,baogia:1,matkhau:1,nhanvien:1,taikhoan:1,phanquyen:1,nhatkyhd:1,caidat:1,uyquyen:1};
+  var LIVE={dashboard:1,giaoviec:1,choduyet:1,mytasks:1,lich:1,homnay:1,anuong:1,quytrinh:1,bangtin:1,serial:1,hientruong:1,baogia:1,matkhau:1,nhanvien:1,taikhoan:1,phanquyen:1,nhatkyhd:1,caidat:1,uyquyen:1,tailieu:1};
   function renderGroup(k){
     var g=GROUPS[k],soon=g.items.some(function(it){return !LIVE[it.id]});
     $("p-group").innerHTML='<header class="top"><div><h1>'+g.l+'</h1><p>'+g.d+'</p></div></header>'+
@@ -578,7 +578,7 @@
 
   /* ---------- lưu tạm trên trình duyệt ---------- */
   var SKEY="qlct-v3";
-  function snap(){return {TASKS:TASKS,nid:nid,NOTIF:NOTIF,NOTES:NOTES,nnid:nnid,POSTS:POSTS,pid:pid,LUNCH:LUNCH,PEOPLE:PEOPLE,ACC:ACC,PERM:PERM,EVENTS:EVENTS,QT:QT,qid:qid,NOTICES:NOTICES,ntid:ntid,DELEG:DELEG,dgid:dgid,LOG:LOG,PWLOG:PWLOG,PRIO:PRIO_SET,DEPTS:DEPTS,SET:SET,DRAFTS:DRAFTS,tmpN:tmpN,BASE:BASE,ONT0:ONT0}}
+  function snap(){return {TASKS:TASKS,nid:nid,NOTIF:NOTIF,NOTES:NOTES,nnid:nnid,POSTS:POSTS,pid:pid,LUNCH:LUNCH,PEOPLE:PEOPLE,ACC:ACC,PERM:PERM,EVENTS:EVENTS,QT:QT,qid:qid,NOTICES:NOTICES,ntid:ntid,DELEG:DELEG,dgid:dgid,LOG:LOG,PWLOG:PWLOG,DOCP:DOCP,PRIO:PRIO_SET,DEPTS:DEPTS,SET:SET,DRAFTS:DRAFTS,tmpN:tmpN,BASE:BASE,ONT0:ONT0}}
   var BKEY="qlct-v3-big",bigWarned=false;
   function persist(){
     pushRemote();
@@ -596,7 +596,7 @@
     try{s=JSON.parse(localStorage.getItem(SKEY)||"null")}catch(e){}
     if(!s||!s.TASKS)return false;
     swap(TASKS,s.TASKS);swap(NOTIF,s.NOTIF);swap(NOTES,s.NOTES);swap(POSTS,s.POSTS);swap(LUNCH,s.LUNCH);swap(PEOPLE,s.PEOPLE);swap(ACC,s.ACC);
-    swap(PERM,s.PERM);swap(DELEG,s.DELEG);swap(LOG,s.LOG);swap(PWLOG,s.PWLOG);swap(PRIO_SET,s.PRIO);swap(DEPTS,s.DEPTS);swap(SET,s.SET);swap(DRAFTS,s.DRAFTS);
+    swap(PERM,s.PERM);swap(DELEG,s.DELEG);swap(LOG,s.LOG);swap(PWLOG,s.PWLOG);swap(DOCP,s.DOCP);swap(PRIO_SET,s.PRIO);swap(DEPTS,s.DEPTS);swap(SET,s.SET);swap(DRAFTS,s.DRAFTS);
     swap(EVENTS,s.EVENTS);swap(QT,s.QT);swap(NOTICES,s.NOTICES);qid=s.qid||1;ntid=s.ntid||1;
     Object.keys(DEFPERM).forEach(function(r){PERM[r]=PERM[r]||{};Object.keys(DEFPERM[r]).forEach(function(p){if(PERM[r][p]===undefined)PERM[r][p]=DEFPERM[r][p]})});
     try{var bg=JSON.parse(localStorage.getItem(BKEY)||"null");if(bg){swap(HAND,bg.HAND);swap(FIELD,bg.FIELD);hdid=bg.hdid||1;fid=bg.fid||1}}catch(e){}
@@ -676,7 +676,7 @@
     }).catch(function(){});
   }
   /* tự cập nhật dữ liệu người khác vừa sửa, không cần đăng nhập lại */
-  var NOREPAINT={hientruong:1,serial:1,taikhoan:1,matkhau:1,caidat:1,quytrinh:1};
+  var NOREPAINT={tailieu:1,hientruong:1,serial:1,taikhoan:1,matkhau:1,caidat:1,quytrinh:1};
   function repaint(){
     if(!ACC[me]||ACC[me].locked){$("logout").click();return}
     $("nav").innerHTML=navHtml(navFor());
@@ -827,6 +827,219 @@
     }
     refresh();
   });
+
+  /* ---------- tài liệu: thư mục phòng ban và thư mục cá nhân, file lưu trên Supabase ---------- */
+  var DOCP={};
+  var DOCCATS=["Hợp đồng","Báo giá","Kỹ thuật","Kế toán, hóa đơn","Hình ảnh, video","Biểu mẫu","Khác"];
+  var DOCS_DB=[],tlLoaded=false,tlErr=false,tlAt=0,tlF="",tlCat="Tất cả",tlQ="",tlRen=0,tlDel=0,tlBusy=false;
+  (function(){
+    var b=$("p-baogia");
+    if(b&&!$("p-tailieu")){var d=b.cloneNode(false);d.id="p-tailieu";d.hidden=true;b.parentNode.insertBefore(d,b.nextSibling)}
+  })();
+  function dpGet(u){var p=DOCP[u]||{};return {v:p.v||[],e:p.e||[]}}
+  function fOK(f,edit){
+    var a=ACC[me];if(!a||!f)return false;
+    if(isBoss())return true;
+    if(f.indexOf("u:")===0)return f.slice(2)===me;
+    var d=f.slice(2),p=dpGet(me);
+    if(edit)return p.e.indexOf(d)>=0;
+    return a.dept===d||p.v.indexOf(d)>=0||p.e.indexOf(d)>=0;
+  }
+  function rowF(r){return r.scope==="dept"?"d:"+r.dept:"u:"+r.owner}
+  function uName(k){return ACC[k]?ACC[k].name:(k||"")}
+  function fName(f){
+    if(f.indexOf("d:")===0)return "Phòng "+f.slice(2);
+    var k=f.slice(2);
+    if(k===me)return "Thư mục của tôi";
+    return "Cá nhân: "+uName(k)+(!ACC[k]?" (đã xóa)":ACC[k].locked?" (đã ngừng)":"");
+  }
+  function tlFolders(){
+    var l=[];
+    DEPTS.forEach(function(d){if(fOK("d:"+d))l.push("d:"+d)});
+    l.push("u:"+me);
+    if(isBoss()){
+      var o={};Object.keys(ACC).forEach(function(k){o[k]=1});
+      DOCS_DB.forEach(function(r){if(r.scope==="personal"&&r.owner)o[r.owner]=1});
+      Object.keys(o).filter(function(k){return k!==me}).sort(function(a,b){return uName(a).localeCompare(uName(b),"vi")}).forEach(function(k){l.push("u:"+k)});
+    }
+    return l;
+  }
+  function fmtSize(n){n=+n||0;return n>=1048576?(n/1048576).toFixed(1)+" MB":n>=1024?Math.round(n/1024)+" KB":n+" B"}
+  function tlNorm(s){return String(s||"").replace(/[đĐ]/g,"d").normalize("NFD").replace(/[̀-ͯ]/g,"")}
+  function safeName(n){
+    var m=/\.([A-Za-z0-9]{1,8})$/.exec(n),ext=m?"."+m[1].toLowerCase():"";
+    var b=tlNorm(n.replace(/\.[^.]*$/,"")).replace(/[^A-Za-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60)||"file";
+    return b+ext;
+  }
+  function guessCat(f){
+    var n=tlNorm(f.name).toLowerCase(),t=f.type||"";
+    if(/^(image|video)\//.test(t))return "Hình ảnh, video";
+    if(/hop ?dong/.test(n))return "Hợp đồng";
+    if(/bao ?gia/.test(n))return "Báo giá";
+    if(/hoa ?don|invoice|ke ?toan/.test(n))return "Kế toán, hóa đơn";
+    if(/bieu ?mau|mau /.test(n))return "Biểu mẫu";
+    if(/\.(dwg|dxf|step|stp)$/.test(n)||/ky ?thuat|ban ?ve/.test(n))return "Kỹ thuật";
+    return "Khác";
+  }
+  function loadDocs(quiet){
+    if(typeof fetch!=="function")return Promise.resolve();
+    return fetch(SB_URL+"/rest/v1/docs?removed=eq.false&scope=in.(dept,personal)&order=created_at.desc&limit=2000&select=*",{headers:sbh()}).then(function(r){return r.json()}).then(function(rows){
+      if(!Array.isArray(rows))throw new Error("net");
+      var sig=function(a){return a.map(function(r){return r.id+":"+r.name+":"+r.cat}).join("|")},ch=sig(rows)!==sig(DOCS_DB)||tlErr||!tlLoaded;
+      DOCS_DB=rows;tlLoaded=true;tlErr=false;tlAt=Date.now();
+      if(ch&&cur==="tailieu"&&me){var ae=document.activeElement,fi=$("tl-file");if(!(ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))&&!(fi&&fi.files&&fi.files.length))renderTL()}
+    }).catch(function(){tlErr=true;if(!quiet&&cur==="tailieu"&&me)renderTL()});
+  }
+  function tlRows(){
+    return DOCS_DB.filter(function(r){
+      if(rowF(r)!==tlF)return false;
+      if(tlCat!=="Tất cả"&&r.cat!==tlCat)return false;
+      if(tlQ&&tlNorm(r.name).toLowerCase().indexOf(tlNorm(tlQ).toLowerCase())<0)return false;
+      return true;
+    });
+  }
+  function tlListHtml(){
+    var rows=tlRows(),canE=fOK(tlF,true);
+    if(tlErr)return '<p class="m">Chưa tải được danh sách tài liệu, kiểm tra mạng rồi bấm Làm mới.</p>';
+    if(!tlLoaded)return '<p class="m">Đang tải danh sách...</p>';
+    if(!rows.length)return '<p class="m">'+(tlQ||tlCat!=="Tất cả"?'Không có tài liệu phù hợp.':'Thư mục này chưa có tài liệu.')+'</p>';
+    var groups={},order=[];
+    rows.forEach(function(r){var k=String(r.created_at||"").slice(0,7);if(!groups[k]){groups[k]=[];order.push(k)}groups[k].push(r)});
+    return order.map(function(k){
+      var p=k.split("-"),title="Tháng "+(p[1]||"?")+"/"+p[0]+" ("+groups[k].length+")";
+      var body=groups[k].map(function(r){
+        var nameCell=tlRen===r.id?'<input type="text" id="tl-ren" value="'+esc(r.name)+'" maxlength="120" aria-label="Tên mới">':esc(r.name);
+        var acts='';
+        if(tlRen===r.id)acts='<button type="button" class="btn pri" data-tl="rensave" data-id="'+r.id+'">Lưu</button> <button type="button" class="btn" data-tl="cancel">Hủy</button>';
+        else if(tlDel===r.id)acts='<button type="button" class="btn pri" data-tl="delok" data-id="'+r.id+'">Xác nhận xóa</button> <button type="button" class="btn" data-tl="cancel">Hủy</button>';
+        else{
+          if(/^(image\/|application\/pdf|text\/)/.test(r.mime||""))acts+='<button type="button" class="btn" data-tl="view" data-id="'+r.id+'">Xem</button> ';
+          acts+='<button type="button" class="btn" data-tl="dl" data-id="'+r.id+'">Tải xuống</button>';
+          if(canE)acts+=' <button type="button" class="btn" data-tl="ren" data-id="'+r.id+'">Đổi tên</button> <button type="button" class="btn" data-tl="del" data-id="'+r.id+'">Xóa</button>';
+        }
+        return [nameCell,esc(r.cat||"Khác"),fmtTs(r.created_at),fmtSize(r.size),esc(uName(r.uploader)),acts];
+      });
+      return '<h3 style="font-size:13.5px;margin:6px 0">'+title+'</h3>'+H.T(["Tên tệp","Loại","Ngày tải","Dung lượng","Người tải",""],body);
+    }).join("");
+  }
+  function renderTL(){
+    var fs=tlFolders();
+    if(fs.indexOf(tlF)<0){
+      var own=ACC[me]&&ACC[me].dept&&"d:"+ACC[me].dept;
+      tlF=(own&&fs.indexOf(own)>=0)?own:fs[0];
+    }
+    var cnt={};DOCS_DB.forEach(function(r){var f=rowF(r);cnt[f]=(cnt[f]||0)+1});
+    var fb=function(f){return '<button type="button" class="btn'+(f===tlF?' pri':'')+'" data-tl="open" data-f="'+esc(f)+'">'+esc(fName(f))+(cnt[f]?' ('+cnt[f]+')':'')+'</button>'};
+    var deptF=fs.filter(function(f){return f.indexOf("d:")===0}),perF=fs.filter(function(f){return f.indexOf("u:")===0});
+    var fold='<div style="display:flex;flex-wrap:wrap;gap:8px">'+deptF.map(fb).join("")+'</div>'+
+      '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">'+perF.map(fb).join("")+'</div>';
+    var canE=fOK(tlF,true),isDept=tlF.indexOf("d:")===0;
+    var editers=isDept?Object.keys(ACC).filter(function(k){return !isBossRole(ACC[k].role)&&dpGet(k).e.indexOf(tlF.slice(2))>=0}).map(uName):[];
+    var info=isDept?('Ai xem được: quản lý và người thuộc phòng này'+(Object.keys(ACC).some(function(k){return !isBossRole(ACC[k].role)&&ACC[k].dept!==tlF.slice(2)&&dpGet(k).v.indexOf(tlF.slice(2))>=0})?', cùng người được cấp thêm quyền xem':'')+'. Người được sửa, tải lên: quản lý'+(editers.length?', '+editers.join(", "):'')+'.'):('Chỉ quản lý và '+(tlF.slice(2)===me?'bạn':esc(uName(tlF.slice(2))))+' truy cập được thư mục này.');
+    var up=canE?('<div class="formgrid"><div class="fld"><label for="tl-cat">Loại tài liệu</label><select id="tl-cat"><option value="auto">Tự nhận theo tên, loại file</option>'+DOCCATS.map(function(c){return '<option>'+c+'</option>'}).join("")+'</select></div><div class="fld"><label for="tl-file">Chọn file (tối đa 50 MB mỗi file)</label><input type="file" id="tl-file" multiple></div></div><div><button type="button" class="btn pri" data-tl="up"'+(tlBusy?' disabled':'')+'>Tải lên</button></div>'):'<p class="m">Bạn chỉ được xem và tải xuống thư mục này. Muốn tải lên hoặc chỉnh sửa, nhờ quản lý cấp quyền chỉnh sửa.</p>';
+    var filt='<div class="formgrid"><div class="fld"><label for="tl-fc">Lọc theo loại</label><select id="tl-fc"><option>Tất cả</option>'+DOCCATS.map(function(c){return '<option'+(c===tlCat?' selected':'')+'>'+c+'</option>'}).join("")+'</select></div><div class="fld"><label for="tl-q">Tìm theo tên</label><input type="search" id="tl-q" value="'+esc(tlQ)+'" placeholder="Nhập tên tệp"></div></div><div><button type="button" class="btn" data-tl="reload">Làm mới</button></div>';
+    var perm="";
+    if(isBoss()){
+      var us=Object.keys(ACC).filter(function(k){return !isBossRole(ACC[k].role)});
+      var head=["Người"].concat(DEPTS.map(function(d){return esc(d)}));
+      var prow=us.map(function(k){
+        var p=dpGet(k);
+        return [esc(ACC[k].name)+'<span class="m"> · '+esc(ACC[k].dept||"")+'</span>'].concat(DEPTS.map(function(d){
+          var own=ACC[k].dept===d;
+          return '<label style="white-space:nowrap"><input type="checkbox" class="cb" data-dp="v" data-u="'+esc(k)+'" data-d="'+esc(d)+'"'+((own||p.v.indexOf(d)>=0||p.e.indexOf(d)>=0)?' checked':'')+((own||p.e.indexOf(d)>=0)?' disabled':'')+'> Xem</label> <label style="white-space:nowrap"><input type="checkbox" class="cb" data-dp="e" data-u="'+esc(k)+'" data-d="'+esc(d)+'"'+(p.e.indexOf(d)>=0?' checked':'')+'> Sửa</label>';
+        }));
+      });
+      perm=H.P("Cấp quyền tài liệu",us.length?H.T(head,prow):'<p class="m">Chưa có tài khoản nhân viên.</p>','Mặc định mỗi người xem được tài liệu phòng mình. Tích Xem để cho xem phòng khác. Tích Sửa để cho tải lên, đổi tên, xóa trong phòng đó (đã gồm quyền xem).');
+    }
+    pg("tailieu","Tài liệu","Tài liệu chia theo phòng ban và thư mục cá nhân. Mỗi tài khoản có một thư mục riêng.",
+      H.P("Thư mục",fold)+
+      H.P(esc(fName(tlF)),'<p class="m">'+info+'</p>'+up+filt+'<div id="tl-list">'+tlListHtml()+'</div>')+perm);
+  }
+  function tlById(id){return DOCS_DB.filter(function(r){return r.id===+id})[0]}
+  function tlPatch(r,body){
+    var h=sbh();h["Prefer"]="return=minimal";
+    return fetch(SB_URL+"/rest/v1/docs?id=eq."+r.id,{method:"PATCH",headers:h,body:JSON.stringify(body)}).then(function(x){if(!x.ok)throw new Error("net")});
+  }
+  function tlGet(r,open){
+    if(!fOK(rowF(r))){toast("Bạn không có quyền mở tài liệu này.");return}
+    var w=open?window.open("","_blank"):null;
+    fetch(SB_URL+"/storage/v1/object/tailieu/"+encodeURI(r.path),{headers:{apikey:SB_KEY}}).then(function(x){if(!x.ok)throw new Error("net");return x.blob()}).then(function(b){
+      var u=URL.createObjectURL(b);
+      if(open&&w)w.location.href=u;
+      else{var a=document.createElement("a");a.href=u;a.download=r.name;document.body.appendChild(a);a.click();a.remove()}
+      setTimeout(function(){URL.revokeObjectURL(u)},60000);
+    }).catch(function(){if(w)w.close();toast("Chưa tải được file, thử lại sau ít phút.")});
+  }
+  function tlUpload(){
+    var inp=$("tl-file"),fl=inp?[].slice.call(inp.files||[]):[];
+    if(tlBusy)return;
+    if(!fl.length){toast("Chưa chọn file nào.");return}
+    if(!fOK(tlF,true)){toast("Bạn chưa có quyền tải lên thư mục này.");return}
+    var big=fl.filter(function(f){return f.size>52428800});
+    if(big.length){toast("File "+big[0].name+" lớn hơn 50 MB, chưa tải lên được.");return}
+    tlBusy=true;
+    var folder=tlF,isD=folder.indexOf("d:")===0,catSel=$("tl-cat").value,ok=0,fail=0,now=new Date();
+    var ym=now.getFullYear()+"-"+pad(now.getMonth()+1);
+    var base=isD?"dept/"+slug(folder.slice(2)):"user/"+folder.slice(2);
+    fl.reduce(function(p,f,i){
+      return p.then(function(){
+        softToast("Đang tải lên "+(i+1)+"/"+fl.length+": "+f.name);
+        var path=base+"/"+ym+"/"+Date.now()+"-"+i+"-"+safeName(f.name);
+        return fetch(SB_URL+"/storage/v1/object/tailieu/"+path,{method:"POST",headers:{apikey:SB_KEY,"Content-Type":f.type||"application/octet-stream"},body:f}).then(function(r){
+          if(!r.ok)throw new Error("up");
+          var h=sbh();h["Prefer"]="return=minimal";
+          return fetch(SB_URL+"/rest/v1/docs",{method:"POST",headers:h,body:JSON.stringify({scope:isD?"dept":"personal",owner:isD?null:folder.slice(2),dept:isD?folder.slice(2):null,name:f.name,path:path,size:f.size,mime:f.type||"",cat:catSel==="auto"?guessCat(f):catSel,uploader:me})});
+        }).then(function(r){if(!r.ok)throw new Error("row");ok++}).catch(function(){fail++});
+      });
+    },Promise.resolve()).then(function(){
+      tlBusy=false;
+      if(ok){log("Tải lên "+ok+" tài liệu vào "+fName(folder));persist()}
+      return loadDocs(true);
+    }).then(function(){
+      if(cur==="tailieu")renderTL();
+      toast(fail?("Đã tải lên "+ok+" file, "+fail+" file lỗi."):("Đã tải lên "+ok+" file."));
+    });
+  }
+  $("p-tailieu").addEventListener("click",function(e){
+    var b=e.target.closest("button[data-tl]");if(!b)return;
+    var k=b.getAttribute("data-tl"),r=tlById(b.getAttribute("data-id"));
+    if(k==="open"){tlF=b.getAttribute("data-f");if(!fOK(tlF)){toast("Bạn không có quyền xem thư mục này.");tlF="";}tlCat="Tất cả";tlQ="";tlRen=0;tlDel=0;renderTL();return}
+    if(k==="up"){tlUpload();return}
+    if(k==="reload"){loadDocs(false).then(function(){if(cur==="tailieu")renderTL()});return}
+    if(k==="cancel"){tlRen=0;tlDel=0;$("tl-list").innerHTML=tlListHtml();return}
+    if(!r)return;
+    if(k==="dl"){tlGet(r,false);return}
+    if(k==="view"){tlGet(r,true);return}
+    if(!fOK(rowF(r),true)){toast("Bạn chưa có quyền chỉnh sửa thư mục này.");return}
+    if(k==="ren"){tlRen=r.id;tlDel=0;$("tl-list").innerHTML=tlListHtml();var i=$("tl-ren");if(i)i.focus();return}
+    if(k==="del"){tlDel=r.id;tlRen=0;$("tl-list").innerHTML=tlListHtml();return}
+    if(k==="rensave"){
+      var nn=($("tl-ren").value||"").trim();
+      if(!nn){toast("Tên tệp không được để trống.");return}
+      tlPatch(r,{name:nn}).then(function(){log("Đổi tên tài liệu "+r.name+" thành "+nn);r.name=nn;tlRen=0;persist();$("tl-list").innerHTML=tlListHtml()}).catch(function(){toast("Chưa lưu được, thử lại sau ít phút.")});
+      return;
+    }
+    if(k==="delok"){
+      tlPatch(r,{removed:true}).then(function(){log("Xóa tài liệu "+r.name+" khỏi "+fName(rowF(r)));DOCS_DB=DOCS_DB.filter(function(x){return x.id!==r.id});tlDel=0;persist();renderTL();toast("Đã xóa "+r.name+".")}).catch(function(){toast("Chưa xóa được, thử lại sau ít phút.")});
+    }
+  });
+  $("p-tailieu").addEventListener("input",function(e){
+    if(e.target.id==="tl-q"){tlQ=e.target.value;$("tl-list").innerHTML=tlListHtml()}
+  });
+  $("p-tailieu").addEventListener("change",function(e){
+    var t=e.target;
+    if(t.id==="tl-fc"){tlCat=t.value;$("tl-list").innerHTML=tlListHtml();return}
+    var dp=t.getAttribute&&t.getAttribute("data-dp");
+    if(!dp||!isBoss())return;
+    var u=t.getAttribute("data-u"),d=t.getAttribute("data-d"),p=DOCP[u]=DOCP[u]||{v:[],e:[]};
+    p.v=p.v||[];p.e=p.e||[];
+    var add=function(a,x){if(a.indexOf(x)<0)a.push(x)},del=function(a,x){var i=a.indexOf(x);if(i>=0)a.splice(i,1)};
+    if(dp==="v"){if(t.checked)add(p.v,d);else del(p.v,d)}
+    else{if(t.checked){add(p.e,d);add(p.v,d)}else del(p.e,d)}
+    log("Quyền tài liệu của "+uName(u)+" ở phòng "+d+": "+(p.e.indexOf(d)>=0?"được sửa":(p.v.indexOf(d)>=0||ACC[u].dept===d)?"chỉ xem":"không có"));
+    persist();renderTL();
+  });
+  setInterval(function(){if(me&&cur==="tailieu"&&!tlBusy&&!document.hidden)loadDocs(true)},15000);
 
   /* đổi mật khẩu của chính mình (mọi tài khoản) */
   (function(){
@@ -1694,6 +1907,7 @@
     else if(cur==="baogia")renderBG();
     else if(cur==="nhanvien")renderNV();
     else if(cur==="matkhau")renderPW();
+    else if(cur==="tailieu"){renderTL();if(!tlLoaded||Date.now()-tlAt>10000)loadDocs(true)}
     else if(cur==="taikhoan")renderTK();
     else if(cur==="phanquyen")renderPQ();
     else if(cur==="nhatkyhd")renderNK();
@@ -1711,7 +1925,7 @@
   function go(id){
     if(!allowed(id)){toast("Bạn không có quyền mở mục này.");return}
     if(id.indexOf("g:")!==0&&!LIVE[id]){toast("Mục này sắp có, chưa dùng được.");return}
-    cur=id;
+    cur=id;sesSave();
     var isGroup=id.indexOf("g:")===0,boss=isBoss();
     document.querySelectorAll(".page").forEach(function(p){p.hidden=true});
     $(isGroup?"p-group":LIVE[id]?"p-"+id:"p-stub").hidden=false;
@@ -1832,12 +2046,25 @@
     $("lock").hidden=false;$("submit").disabled=true;tick();
     timer=setInterval(tick,1000);
   }
-  function enter(key){
+  /* giữ đăng nhập trên từng máy: tải lại trang vẫn ở đúng mục, không phải đăng nhập lại */
+  var SESKEY="qlct-session";
+  function pwStamp(x){var h=5381,i;x=String(x||"");for(i=0;i<x.length;i++)h=((h<<5)+h+x.charCodeAt(i))|0;return String(h)}
+  function sesSave(){try{if(me&&ACC[me])localStorage.setItem(SESKEY,JSON.stringify({u:me,s:pwStamp(ACC[me].pass),c:cur}))}catch(e){}}
+  function sesClear(){try{localStorage.removeItem(SESKEY)}catch(e){}}
+  function sesResume(){
+    var o=null;try{o=JSON.parse(localStorage.getItem(SESKEY)||"null")}catch(e){}
+    if(!o||!o.u||me)return;
+    var a=ACC[o.u];
+    if(!a||a.locked||pwStamp(a.pass)!==o.s){sesClear();return}
+    enter(o.u,true);
+    if(o.c&&o.c!==cur&&allowed(o.c)&&(o.c.indexOf("g:")===0||LIVE[o.c]))go(o.c);
+  }
+  function enter(key,resume){
     me=key;
     var a=ACC[key],parts=a.name.split(" ");
     $("u-ava").textContent=parts[parts.length-1].charAt(0).toUpperCase();
     $("u-name").textContent=a.name;$("u-role").textContent=isBossRole(a.role)?(a.role==="admin"?"Quản trị viên, xem tất cả":"Quản lý, xem tất cả"):ROLES[a.role]+" · "+a.dept;
-    $("nav").innerHTML=navHtml(navFor());fillWho();log("Đăng nhập",true,a.name,"login");persist();
+    $("nav").innerHTML=navHtml(navFor());fillWho();if(!resume){log("Đăng nhập",true,a.name,"login");persist()}
     $("login-view").hidden=true;$("dash-view").hidden=false;
     $("dash-view").classList.remove("open");
     state.period="week";state.dept=(!isBossRole(a.role)&&a.dept)?a.dept:"Tất cả";
@@ -1871,12 +2098,12 @@
     closePops();closeForm();
     $("dash-view").hidden=true;$("login-view").hidden=false;
     $("pass").value="";$("user").value="";clearErr();$("user").focus();
-    log("Đăng xuất");persist();me=null;
+    log("Đăng xuất");persist();sesClear();me=null;
     window.scrollTo(0,0);
   });
 
   /* ---------- khởi tạo ---------- */
-  computeBase();restore();pullRemote();
+  computeBase();restore();pullRemote();afterSync(sesResume);
   setInterval(pollRemote,5000);
   window.addEventListener("focus",pollRemote);
 })();

@@ -55,7 +55,7 @@ table.ed td{padding:3px;vertical-align:top;border-top:1px solid var(--line)}tabl
 <div class="app">
 <nav><b>Quản lý công ty</b>
 <button data-v="quote" class="on">Tạo báo giá</button><button data-v="drafts">Báo giá nháp <span class="tag" id="dcount" style="margin:0" hidden></span></button><button data-v="history">Báo giá đã lưu</button><button data-v="cust">Khách hàng</button><button data-v="prices">Bảng giá</button><button data-v="company">Thông tin công ty</button>
-<button data-v="backup">Lưu vào máy tính</button><button disabled>Kế toán (sắp có)</button><button disabled>Đơn hàng (sắp có)</button><button disabled>Công nợ (sắp có)</button></nav>
+</nav>
 <main><div id="fbar"><span id="fdot" aria-hidden="true"></span><span id="ftext" role="status"></span><button class="btn" id="fact" hidden></button><button class="btn pri" id="fclose">Lưu &amp; đóng app <span id="fbadge" hidden></span></button></div>
 
 <section id="v-quote">
@@ -624,14 +624,27 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 <script>
 (()=>{let P;const open=()=>P||(P=new Promise((ok,no)=>{const r=indexedDB.open("baogia-vishiko",1);r.onupgradeneeded=()=>r.result.createObjectStore("docs");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}));
 const run=async(mode,fn)=>{const d=await open();return new Promise((ok,no)=>{const t=d.transaction("docs",mode),out=fn(t.objectStore("docs"));t.oncomplete=()=>ok(out&&out.result);t.onerror=t.onabort=()=>no(t.error)})};
-const subs=[],range=c=>IDBKeyRange.bound(c+"/",c+"/￿");
-const list=c=>run("readonly",s=>s.getAll(range(c))).then(a=>({docs:a.map(v=>({data:()=>v}))}));
-const emit=p=>{for(const [c,f] of subs)if(p.startsWith(c+"/"))list(c).then(f)};
-const db={doc:p=>({get:async()=>{const v=await run("readonly",s=>s.get(p));return{data:()=>v}},set:async v=>{const had=await run("readonly",s=>s.getKey(p));await run("readwrite",s=>{s.put(JSON.parse(JSON.stringify(v)),p)});window.bgHooks?.change(p,v,null,had===undefined);emit(p)},delete:async()=>{const old=await run("readonly",s=>s.get(p));await run("readwrite",s=>{s.delete(p)});window.bgHooks?.change(p,null,old);emit(p)}}),
- collection:c=>({onSnapshot:(f,e)=>{subs.push([c,f]);list(c).then(f,e)}})};
+const SBU="https://okrzlpuefgsdpmlprkpv.supabase.co",SBK="sb_publishable_6cPizELGJnQsR91kF6jx_A__AMpQaeB";
+const rest=(q,o={})=>fetch(SBU+"/rest/v1/bgdocs"+q,{...o,headers:{apikey:SBK,"Content-Type":"application/json",...(o.headers||{})}}).then(r=>{if(!r.ok)throw new Error("http "+r.status);return r});
+const listR=c=>rest("?coll=eq."+encodeURIComponent(c)+"&select=path,value,updated_at&limit=5000").then(r=>r.json()).then(a=>({sig:a.map(x=>x.path+"@"+x.updated_at).sort().join("|"),docs:a.map(x=>({data:()=>x.value}))}));
+const subs=[];
+const pushList=s=>listR(s.c).then(r=>{if(r.sig!==s.sig){s.sig=r.sig;s.f({docs:r.docs})}});
+const emit=p=>{for(const s of subs)if(p.startsWith(s.c+"/"))pushList(s).catch(()=>{})};
+setInterval(()=>{if(!document.hidden)for(const s of subs)pushList(s).catch(()=>{})},6000);
+/* dữ liệu báo giá lưu thẳng trên Supabase (bảng bgdocs) */
+const db={doc:p=>({get:async()=>{const a=await rest("?path=eq."+encodeURIComponent(p)+"&select=value").then(r=>r.json());return{data:()=>a[0]?a[0].value:undefined}},
+ set:async v=>{const row={path:p,coll:p.split("/")[0],value:JSON.parse(JSON.stringify(v)),updated_at:new Date().toISOString()};await rest("?on_conflict=path",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify([row])});emit(p)},
+ delete:async()=>{await rest("?path=eq."+encodeURIComponent(p),{method:"DELETE"});emit(p)}}),
+ collection:c=>({onSnapshot:(f,e)=>{const s={c,f,sig:null};subs.push(s);pushList(s).catch(e||(()=>{}))}})};
+/* lần đầu: nếu Supabase còn trống mà máy này có dữ liệu cũ thì chuyển lên */
+const migrate=async()=>{const r=await rest("?select=path&limit=1").then(x=>x.json());if(r.length)return;
+ let all={};try{await open();all=await window.backup.dump()||{}}catch(e){}
+ let batch=[],size=0;const flush=async()=>{if(!batch.length)return;await rest("?on_conflict=path",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=minimal"},body:JSON.stringify(batch)});batch=[];size=0};
+ for(const [k,v] of Object.entries(all)){const row={path:k,coll:k.split("/")[0],value:v,updated_at:new Date().toISOString()},n=JSON.stringify(row).length;if(batch.length&&(size+n>1500000||batch.length>=40))await flush();batch.push(row);size+=n}
+ await flush()};
 const down=(filename,data)=>{const a=document.createElement("a");a.href=URL.createObjectURL(data);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)};
 const dl={save:async({filename,data})=>{window.bgWhere="thư mục Tải xuống / Downloads";down(filename,data)}};
-window.claude={use:async n=>{if(n==="downloads")return dl;if(n==="db"){try{await open();navigator.storage?.persist?.();return db}catch(e){return null}}return null}};
+window.claude={use:async n=>{if(n==="downloads")return dl;if(n==="db"){try{await migrate();return db}catch(e){console.error(e);return null}}return null}};
 window.backup={down,dump:()=>run("readonly",s=>{const o={},r=s.openCursor();r.onsuccess=()=>{const c=r.result;if(c){o[c.key]=c.value;c.continue()}};return{get result(){return o}}}),
  restore:docs=>run("readwrite",s=>{s.clear();for(const [k,v] of Object.entries(docs))s.put(v,k)})};
 })();
