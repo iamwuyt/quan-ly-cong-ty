@@ -98,4 +98,48 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
 .aict{display:grid;gap:6px;min-width:240px}
 .aict .formacts{margin-top:4px}
 .nt.lk{cursor:pointer}.nt.lk:hover,.nt.lk:focus-visible{background:var(--bg)}
+
+/* ===== Tối ưu cho điện thoại ===== */
+html{-webkit-text-size-adjust:100%}
+body{overscroll-behavior-y:none}
+@media (max-width:640px){
+  .topbar{padding:8px 10px;gap:6px;padding-top:max(8px,env(safe-area-inset-top))}
+  .topbar .icon-btn{width:40px;height:40px}
+  .search{flex:1 1 0;min-width:0;max-width:none}
+  .search input{padding:9px 8px 9px 32px;font-size:16px}
+  .bellwrap{margin-left:0;position:static}
+  .topbar .out{padding:9px 11px;font-size:13px;white-space:nowrap}
+  .pop,.bellpop{position:fixed;left:8px;right:8px;top:62px;width:auto;max-width:none;max-height:calc(100vh - 80px);max-height:calc(100dvh - 80px);z-index:60}
+  .nt,.sr{padding:12px 10px;font-size:14.5px}
+  .wrap,main.wrap{padding-left:12px;padding-right:12px;padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+  .page{gap:16px}
+  .top{gap:8px 12px}
+  .top h1{font-size:22px}
+  .top .actions{width:100%}
+  .top .actions>*{flex:1 1 auto}
+  .panel{padding:14px 14px}
+  .kpis,#kpis,#e-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .kpi{padding:12px}
+  .kpi .val{font-size:26px}
+  .formgrid{grid-template-columns:1fr}
+  .btn,.go.sm,.fsel,select,button.out{min-height:40px}
+  input,select,textarea{font-size:16px}
+  .formacts .btn,.formacts .go{flex:1 1 auto}
+  .filters{gap:8px}
+  .filters .fsel{flex:1 1 140px;min-width:0}
+  .board{grid-template-columns:1fr}
+  .drawer{width:100%;border-left:0}
+  .drawer .cmrow{flex-wrap:wrap}
+  .tw table{font-size:13px}
+  .tw th,.tw td{padding:8px 8px}
+  .tools{flex-direction:column;align-items:stretch}
+  .tools>*{width:100%}
+  .calgrid{font-size:11px}
+  #pwa-modal{align-items:flex-end}
+  #login-view main .card{padding:22px 18px;border-radius:16px}
+}
+@media (max-width:380px){
+  .topbar .out{padding:9px 8px;font-size:12px}
+  .kpis,#kpis,#e-kpis{grid-template-columns:1fr}
+}
 </style>

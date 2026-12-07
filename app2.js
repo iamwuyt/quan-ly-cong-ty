@@ -195,7 +195,7 @@
   };
   var PARENT={},ITEM={};
   Object.keys(GROUPS).forEach(function(k){GROUPS[k].items.forEach(function(it){PARENT[it.id]=k;ITEM[it.id]=it})});
-  ["nhanvien","taikhoan","phanquyen","nhatkyhd","caidat","uyquyen"].forEach(function(id){delete ITEM[id].ph});
+  ["nhanvien","taikhoan","phanquyen","nhatkyhd","caidat","uyquyen","ungdung"].forEach(function(id){delete ITEM[id].ph});
   var NAV_BOSS=[
     {id:"dashboard",l:"Dashboard",i:"dashboard"},
     {id:"g:quanly",l:"Quản lý",i:"tasks",badge:"quanly"},
@@ -225,7 +225,7 @@
       return '<button type="button" class="nav'+(soon?' soon':'')+'" data-go="'+it.id+'" title="'+it.l+(soon?' (Sắp có)':'')+'">'+ico(it.i)+'<span class="t">'+it.l+'</span>'+(soon?'<span class="tg">Sắp có</span>':bd)+'</button>';
     }).join("");
   }
-  var LIVE={dashboard:1,giaoviec:1,choduyet:1,mytasks:1,lich:1,homnay:1,anuong:1,quytrinh:1,bangtin:1,serial:1,hientruong:1,baogia:1,matkhau:1,nhanvien:1,taikhoan:1,phanquyen:1,nhatkyhd:1,caidat:1,uyquyen:1,tailieu:1,dontu:1,trolyai:1,tomtat:1,baocaotuan:1,timkiem:1,canhbao:1,nhactre:1,nhatkyai:1,quytacai:1};
+  var LIVE={dashboard:1,giaoviec:1,choduyet:1,mytasks:1,lich:1,homnay:1,anuong:1,quytrinh:1,bangtin:1,serial:1,hientruong:1,baogia:1,matkhau:1,nhanvien:1,taikhoan:1,phanquyen:1,nhatkyhd:1,caidat:1,uyquyen:1,tailieu:1,dontu:1,trolyai:1,tomtat:1,baocaotuan:1,timkiem:1,canhbao:1,nhactre:1,nhatkyai:1,quytacai:1,ungdung:1};
   function renderGroup(k){
     var g=GROUPS[k],staff=!isBoss(),items=(staff&&k==="ai")?g.items.filter(function(it){return AISTAFF[it.id]}):g.items,soon=items.some(function(it){return !LIVE[it.id]}),locked=false;
     $("p-group").innerHTML='<header class="top"><div><h1>'+g.l+'</h1><p>'+g.d+'</p></div></header>'+
@@ -2102,7 +2102,7 @@
     if(can("khachhang"))n.push({id:"khachhang",l:"Khách hàng",i:"customers"});
     if(can("chamcong"))n.push({id:"chamcong",l:"Chấm công",i:"clock"});
     if(can("taikhoan"))n.push({id:"nhanvien",l:"Nhân viên",i:"staff"},{id:"taikhoan",l:"Tạo tài khoản",i:"userplus"},{id:"phanquyen",l:"Phân quyền",i:"key"},{id:"nhatkyhd",l:"Nhật ký",i:"activity"},{id:"caidat",l:"Cài đặt chung",i:"cog"});
-    n.push({id:"bantin",l:"Bảng tin chung",i:"megaphone"},{id:"anuong",l:"Đặt lịch ăn trưa",i:"coffee"},{id:"tailieu",l:"Tài liệu",i:"folder"},{id:"g:ai",l:"Trợ lý AI",i:"spark"},{id:"matkhau",l:"Đổi mật khẩu",i:"key"});
+    n.push({id:"bantin",l:"Bảng tin chung",i:"megaphone"},{id:"anuong",l:"Đặt lịch ăn trưa",i:"coffee"},{id:"tailieu",l:"Tài liệu",i:"folder"},{id:"g:ai",l:"Trợ lý AI",i:"spark"},{id:"ungdung",l:"Cài lên điện thoại",i:"phone"},{id:"matkhau",l:"Đổi mật khẩu",i:"key"});
     return n;
   }
   function grpNav(id){return isBoss()||PARENT[id]==="congcu"||PARENT[id]==="tuvan"||PARENT[id]==="ai"}
@@ -2856,6 +2856,7 @@
     else if(cur==="nhatkyhd")renderNK();
     else if(cur==="caidat"){renderCDat();if(sec()&&isSuper())aiKeysLoad().then(function(){if(cur==="caidat"){var ae=document.activeElement;if(!(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)))renderCDat()}});aiLoadShared().then(function(ch){var ae=document.activeElement;if(ch&&cur==="caidat"&&!(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)))renderCDat()})}
     else if(cur==="uyquyen")renderUQ();
+    else if(cur==="ungdung")renderUD();
     else if(cur==="homnay")renderHomnay();
     else if(cur==="bantin")renderFeed();
     else if(cur==="anuong")renderLunch();
@@ -3104,40 +3105,40 @@
   var pwaEv=null;
   function pwaStandalone(){return (window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||window.navigator.standalone===true}
   function pwaIOS(){return /iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)}
-  function pwaGuide(){
-    var old=document.getElementById("pwa-modal");if(old)old.remove();
-    var ios=pwaIOS(),m=document.createElement("div");m.id="pwa-modal";m.setAttribute("role","dialog");m.setAttribute("aria-modal","true");m.setAttribute("aria-label","Cài ứng dụng trên điện thoại");
-    m.style.cssText="position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;padding:0";
-    var box='<div style="background:var(--surface);color:var(--ink);width:100%;max-width:520px;max-height:90vh;overflow:auto;border-radius:16px 16px 0 0;padding:20px 20px 24px;box-shadow:0 -8px 30px rgba(0,0,0,.25)">'+
-      '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 style="margin:0;font-size:18px">Cài ứng dụng lên điện thoại</h2><button type="button" class="btn" id="pwa-x" aria-label="Đóng">Đóng</button></div>'+
-      '<p class="m" style="margin:8px 0 12px">Cài xong sẽ có biểu tượng “QL” trên màn hình chính, bấm vào là mở toàn màn hình như một app, không cần gõ địa chỉ web. Dữ liệu vẫn là bản chung của công ty.</p>'+
+  function pwaBody(){
+    var ios=pwaIOS();
+    return '<p class="m" style="margin:8px 0 12px">Cài xong sẽ có biểu tượng “QL” trên màn hình chính, bấm vào là mở toàn màn hình như một app, không cần gõ địa chỉ web. Dữ liệu vẫn là bản chung của công ty.</p>'+
       (pwaStandalone()?'<p><b>Bạn đang mở bằng app đã cài rồi.</b></p>':'')+
-      (pwaEv&&!ios?'<p><button type="button" class="btn pri" id="pwa-go">Cài ngay</button></p>':'')+
+      (pwaEv&&!ios?'<p><button type="button" class="btn pri" data-pwa="go">Cài ngay</button></p>':'')+
       '<h3 style="margin:14px 0 6px;font-size:15px">'+(ios?'iPhone / iPad (dùng Safari)':'Điện thoại Android (dùng Chrome)')+'</h3>'+
       (ios?
         '<ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px"><li>Mở trang web này bằng <b>Safari</b> (không phải Chrome hay Zalo).</li><li>Bấm nút <b>Chia sẻ</b> (ô vuông có mũi tên hướng lên) ở thanh dưới.</li><li>Kéo xuống, chọn <b>Thêm vào MH chính</b> (Add to Home Screen).</li><li>Bấm <b>Thêm</b> ở góc trên phải.</li><li>Ra màn hình chính, bấm biểu tượng <b>QL</b> để mở.</li></ol>':
-        '<ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px"><li>Mở trang web này bằng <b>Chrome</b> (không phải trình duyệt trong Zalo hay Facebook).</li><li>Bấm nút <b>Cài ứng dụng</b> ở trên, hoặc bấm dấu <b>⋮</b> (3 chấm) góc trên phải.</li><li>Chọn <b>Cài đặt ứng dụng</b> hoặc <b>Thêm vào màn hình chính</b>.</li><li>Bấm <b>Cài đặt</b> để xác nhận.</li><li>Ra màn hình chính, bấm biểu tượng <b>QL</b> để mở.</li></ol>')+
+        '<ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px"><li>Mở trang web này bằng <b>Chrome</b> (không phải trình duyệt trong Zalo hay Facebook).</li><li>Bấm nút <b>Cài ngay</b> ở trên (nếu có), hoặc bấm dấu <b>⋮</b> (3 chấm) góc trên phải.</li><li>Chọn <b>Cài đặt ứng dụng</b> hoặc <b>Thêm vào màn hình chính</b>.</li><li>Bấm <b>Cài đặt</b> để xác nhận.</li><li>Ra màn hình chính, bấm biểu tượng <b>QL</b> để mở.</li></ol>')+
       '<h3 style="margin:14px 0 6px;font-size:15px">Ghi chú</h3>'+
-      '<ul style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px"><li>Lần đầu đăng nhập bằng tên đăng nhập và mật khẩu như trên máy tính. Nếu đã có mật khẩu tạm thì vào mục <b>Đổi mật khẩu</b> để đặt mật khẩu của riêng bạn.</li><li>App tự cập nhật khi công ty có bản mới, bạn không cần cài lại. Nếu thấy chưa đổi, đóng app hẳn rồi mở lại.</li><li>Cần có mạng để xem và lưu dữ liệu. Mất mạng chỉ mở được khung trang, chưa thao tác được.</li><li>Bấm thông báo trong app để vào thẳng việc cần xử lý. File đính kèm bấm vào tên file là mở.</li><li>Muốn gỡ: ấn giữ biểu tượng QL rồi chọn Gỡ / Xóa như app bình thường.</li><li>Cần đặt thêm ở máy khác: mở lại hướng dẫn này bằng nút <b>Cài app</b> trên thanh trên cùng hoặc dòng “Cài ứng dụng” ở màn hình đăng nhập.</li></ul>'+
-      '</div>';
-    m.innerHTML=box;document.body.appendChild(m);
+      '<ul style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px"><li>Lần đầu đăng nhập bằng tên đăng nhập và mật khẩu như trên máy tính. Nếu đang dùng mật khẩu tạm thì vào mục <b>Đổi mật khẩu</b> để đặt mật khẩu của riêng bạn.</li><li>App tự cập nhật khi công ty có bản mới, bạn không cần cài lại. Nếu thấy chưa đổi, đóng app hẳn rồi mở lại.</li><li>Cần có mạng để xem và lưu dữ liệu. Mất mạng chỉ mở được khung trang, chưa thao tác được.</li><li>Bấm thông báo trong app để vào thẳng việc cần xử lý. File đính kèm bấm vào tên file là mở.</li><li>Muốn gỡ: ấn giữ biểu tượng QL rồi chọn Gỡ hoặc Xóa như app bình thường.</li><li>Cài thêm ở máy khác: mở mục <b>Hệ thống → Cài lên điện thoại</b> (nhân viên: mục <b>Cài lên điện thoại</b> trong menu), hoặc dòng “Cài ứng dụng” ở màn hình đăng nhập.</li></ul>';
+  }
+  function pwaInstall(done){if(!pwaEv)return;pwaEv.prompt();pwaEv.userChoice.then(function(){pwaEv=null;if(done)done();pwaBtns()}).catch(function(){})}
+  function renderUD(){pg("ungdung","Cài lên điện thoại","Mở hệ thống như một ứng dụng trên màn hình chính điện thoại.",H.P("Hướng dẫn cài",pwaBody()))}
+  $("p-ungdung").addEventListener("click",function(e){if(e.target.closest("[data-pwa=go]"))pwaInstall()});
+  function pwaGuide(){
+    var old=document.getElementById("pwa-modal");if(old)old.remove();
+    var m=document.createElement("div");m.id="pwa-modal";m.setAttribute("role","dialog");m.setAttribute("aria-modal","true");m.setAttribute("aria-label","Cài ứng dụng trên điện thoại");
+    m.style.cssText="position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;padding:0";
+    m.innerHTML='<div style="background:var(--surface);color:var(--ink);width:100%;max-width:520px;max-height:90vh;overflow:auto;border-radius:16px 16px 0 0;padding:20px 20px 24px;box-shadow:0 -8px 30px rgba(0,0,0,.25)"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 style="margin:0;font-size:18px">Cài ứng dụng lên điện thoại</h2><button type="button" class="btn" id="pwa-x" aria-label="Đóng">Đóng</button></div>'+pwaBody()+'</div>';
+    document.body.appendChild(m);
     var close=function(){m.remove();document.removeEventListener("keydown",esc2)};
     var esc2=function(e){if(e.key==="Escape")close()};
     document.addEventListener("keydown",esc2);
-    m.addEventListener("click",function(e){if(e.target===m)close()});
+    m.addEventListener("click",function(e){if(e.target===m)close();if(e.target.closest("[data-pwa=go]"))pwaInstall(close)});
     m.querySelector("#pwa-x").addEventListener("click",close);
-    var go=m.querySelector("#pwa-go");
-    if(go)go.addEventListener("click",function(){if(!pwaEv)return;pwaEv.prompt();pwaEv.userChoice.then(function(){pwaEv=null;close();pwaBtns()}).catch(function(){})});
     m.querySelector("#pwa-x").focus();
   }
   function pwaBtns(){
-    var b=$("install-btn");if(b)b.hidden=pwaStandalone();
     var l=$("pwa-login");if(l)l.hidden=pwaStandalone();
   }
-  window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();pwaEv=e;pwaBtns()});
+  window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();pwaEv=e;pwaBtns();if(cur==="ungdung")renderUD()});
   window.addEventListener("appinstalled",function(){pwaEv=null;pwaBtns();toast("Đã cài app lên màn hình chính.")});
   (function(){
-    var b=$("install-btn");if(b)b.addEventListener("click",pwaGuide);
     var f=$("form");
     if(f&&f.parentNode&&!$("pwa-login")){var p=document.createElement("p");p.id="pwa-login";p.style.cssText="text-align:center;margin:14px 0 0";p.innerHTML='<button type="button" class="btn" id="pwa-login-btn">Cài ứng dụng trên điện thoại</button>';f.parentNode.insertBefore(p,f.nextSibling);$("pwa-login-btn").addEventListener("click",pwaGuide)}
     pwaBtns();

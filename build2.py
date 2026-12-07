@@ -5,6 +5,7 @@ js=open('app2.js',encoding='utf-8').read()
 
 head=dash[dash.index('<head>')+6:dash.index('</head>')]
 head=head.replace('<title>Tổng quan hiệu suất</title>','<title>Hệ thống quản lý công ty</title>')
+head=head.replace('<meta name="viewport" content="width=device-width, initial-scale=1">','<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">')
 head=head.replace('</title>','</title>\n<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#18506f"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Quản lý CT"><meta name="apple-mobile-web-app-status-bar-style" content="default">',1)
 extra='''
 [hidden]{display:none!important}
@@ -314,6 +315,7 @@ giaoviec='''
 <div class="page stack" id="p-nhatkyhd" hidden></div>
 <div class="page stack" id="p-caidat" hidden></div>
 <div class="page stack" id="p-uyquyen" hidden></div>
+<div class="page stack" id="p-ungdung" hidden></div>
 <div class="page stack" id="p-quytrinh" hidden></div>
 <div class="page stack" id="p-bangtin" hidden></div>
 <div class="page stack" id="p-serial" hidden></div>
@@ -367,7 +369,6 @@ shell='''<div id="dash-view" class="app" hidden>
       <button type="button" class="icon-btn collapse-btn" id="collapse-btn" aria-label="Thu gọn menu" aria-pressed="false"></button>
       <div class="search"><span id="search-ico"></span><input id="q" type="search" placeholder="Tìm việc, nhân viên (nhấn /)" autocomplete="off" aria-label="Tìm kiếm"><div class="pop" id="search-pop" hidden></div></div>
       <div class="bellwrap"><button type="button" class="icon-btn" id="bell" aria-label="Thông báo" aria-expanded="false"></button><div class="pop bellpop" id="bell-pop" hidden></div></div>
-      <button type="button" class="out" id="install-btn" hidden>Cài app</button>
       <button type="button" class="out" id="logout">Đăng xuất</button>
     </header>
     <main class="wrap" id="page">
