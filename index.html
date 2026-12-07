@@ -1313,7 +1313,7 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
   function snap(){return {TASKS:TASKS,nid:nid,NOTIF:NOTIF,NOTES:NOTES,nnid:nnid,POSTS:POSTS,pid:pid,LUNCH:LUNCH,PEOPLE:PEOPLE,ACC:ACC,PERM:PERM,EVENTS:EVENTS,QT:QT,qid:qid,NOTICES:NOTICES,ntid:ntid,DELEG:DELEG,dgid:dgid,LOG:LOG,PWLOG:PWLOG,DOCP:DOCP,TOOLP:TOOLP,REQS:REQS,rqid:rqid,AIRULES:AIRULES,AILOGS:AILOGS,AISUM:AISUM,WREP:WREP,wrid:wrid,NUDGE:NUDGE,AIUSE:AIUSE,PRIO:PRIO_SET,DEPTS:DEPTS,SET:SET,DRAFTS:DRAFTS,tmpN:tmpN,BASE:BASE,ONT0:ONT0}}
   var BKEY="qlct-v3-big",bigWarned=false;
   function persist(){
-    pushRemote();
+    pushRemote();msQueue();
     try{localStorage.setItem(SKEY,JSON.stringify(snap()))}catch(e){}
     try{localStorage.setItem(BKEY,JSON.stringify({HAND:HAND,hdid:hdid,FIELD:FIELD,fid:fid}))}
     catch(e){if(!bigWarned){bigWarned=true;var t=document.getElementById("toast");if(t){t.textContent="Bộ nhớ trình duyệt đầy, ảnh và biên bản mới có thể không được lưu. Hãy xóa bớt báo cáo cũ.";t.hidden=false}}}
@@ -1333,12 +1333,74 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
     Object.keys(DEFPERM).forEach(function(r){PERM[r]=PERM[r]||{};Object.keys(DEFPERM[r]).forEach(function(p){if(PERM[r][p]===undefined)PERM[r][p]=DEFPERM[r][p]})});
     try{var bg=JSON.parse(localStorage.getItem(BKEY)||"null");if(bg){swap(HAND,bg.HAND);swap(FIELD,bg.FIELD);hdid=bg.hdid||1;fid=bg.fid||1}}catch(e){}
     nid=s.nid;nnid=s.nnid;pid=s.pid;dgid=s.dgid;tmpN=s.tmpN;BASE=s.BASE||BASE;ONT0=s.ONT0||ONT0;
+    if(sec())stripPass();
     return true;
   }
 
   /* ---------- đồng bộ lên Supabase (bảng kv) ---------- */
   var SB_URL="https://okrzlpuefgsdpmlprkpv.supabase.co",SB_KEY="sb_publishable_6cPizELGJnQsR91kF6jx_A__AMpQaeB",TSKEY="qlct-sync-ts",pushT=null,dirty=false,polling=false;
-  function sbh(){return {"apikey":SB_KEY,"Content-Type":"application/json"}}
+  /* ---------- đăng nhập bảo mật (Supabase Auth) ---------- */
+  var AKEY="qlct-auth",AUTH=null;
+  try{AUTH=JSON.parse(localStorage.getItem(AKEY)||"null")}catch(e){AUTH=null}
+  function sec(){return !!(AUTH&&AUTH.at)}
+  function authSave(){try{if(AUTH)localStorage.setItem(AKEY,JSON.stringify(AUTH));else localStorage.removeItem(AKEY)}catch(e){}}
+  function sbh(){var h={"apikey":SB_KEY,"Content-Type":"application/json"};if(AUTH&&AUTH.at)h["Authorization"]="Bearer "+AUTH.at;return h}
+  function sbk(extra){var h={"apikey":SB_KEY};if(AUTH&&AUTH.at)h["Authorization"]="Bearer "+AUTH.at;if(extra)Object.keys(extra).forEach(function(k){h[k]=extra[k]});return h}
+  function authReq(path,body,method,tok){
+    var h={"apikey":SB_KEY,"Content-Type":"application/json"};if(tok)h["Authorization"]="Bearer "+tok;
+    return fetch(SB_URL+"/auth/v1/"+path,{method:method||"POST",headers:h,body:body?JSON.stringify(body):undefined}).then(function(r){return r.json().catch(function(){return {}}).then(function(j){if(!r.ok){var e=new Error(j.msg||j.error_description||j.message||("lỗi "+r.status));e.status=r.status;e.code=j.error_code||j.error||"";throw e}return j})});
+  }
+  function authSet(j,u){AUTH={at:j.access_token,rt:j.refresh_token,exp:Date.now()+(Number(j.expires_in)||3600)*1000-90000,u:u||(AUTH&&AUTH.u)||""};authSave()}
+  function authRefresh(){
+    if(!AUTH||!AUTH.rt)return Promise.resolve(false);
+    return authReq("token?grant_type=refresh_token",{refresh_token:AUTH.rt}).then(function(j){authSet(j);return true}).catch(function(e){
+      if(e.status===400||e.status===401||e.status===403){AUTH=null;authSave();if(me)forceOut("Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.")}
+      return false;
+    });
+  }
+  function authEnsure(){return (AUTH&&Date.now()>AUTH.exp)?authRefresh():Promise.resolve(true)}
+  function authLogin(u,p){
+    if(typeof fetch!=="function"){var e1=new Error("no fetch");e1.status=0;return Promise.reject(e1)}
+    return authReq("token?grant_type=password",{email:u+"@qlct.app",password:p}).then(function(j){
+      if(!j||!j.access_token||!j.user){var e0=new Error("no token");e0.status=400;throw e0}
+      authSet(j,u);
+      return fetch(SB_URL+"/rest/v1/members?select=username,locked&uid=eq."+encodeURIComponent(j.user.id),{headers:sbh()}).then(function(r){return r.json()}).then(function(rows){
+        if(!Array.isArray(rows)||!rows[0]||rows[0].locked){AUTH=null;authSave();var e=new Error("Tài khoản đã bị khóa hoặc chưa được cấp quyền.");e.status=403;e.code="locked";throw e}
+        AUTH.u=rows[0].username;authSave();return rows[0].username;
+      });
+    });
+  }
+  function authOut(){
+    var t=AUTH&&AUTH.at;AUTH=null;authSave();
+    if(t)fetch(SB_URL+"/auth/v1/logout",{method:"POST",headers:{"apikey":SB_KEY,"Authorization":"Bearer "+t}}).catch(function(){});
+    try{[SKEY,BKEY,TSKEY,SESKEY,GKEY].forEach(function(k){localStorage.removeItem(k)})}catch(e){}
+  }
+  function fnCall(action,payload){
+    var go=function(){
+      var h={"apikey":SB_KEY,"Content-Type":"application/json"};if(AUTH&&AUTH.at)h["Authorization"]="Bearer "+AUTH.at;
+      return fetch(SB_URL+"/functions/v1/qlct",{method:"POST",headers:h,body:JSON.stringify(Object.assign({action:action},payload||{}))}).then(function(r){return r.json().catch(function(){return {}}).then(function(j){if(!r.ok||j.error)throw new Error(j.error||j.message||("lỗi "+r.status));return j})});
+    };
+    return action==="bootstrap"?go():authEnsure().then(go);
+  }
+  setInterval(function(){if(AUTH&&Date.now()>AUTH.exp)authRefresh()},30000);
+  function stripPass(){Object.keys(ACC).forEach(function(k){delete ACC[k].pass})}
+  function randPw(){var c="abcdefghjkmnpqrstuvwxyz23456789",a=new Uint8Array(10),i,r="";(window.crypto||{getRandomValues:function(x){for(var j=0;j<x.length;j++)x[j]=Math.floor(Math.random()*256)}}).getRandomValues(a);for(i=0;i<a.length;i++)r+=c[a[i]%c.length];return r}
+  /* đồng bộ quyền của từng người sang bảng members (để cơ sở dữ liệu tự chặn đúng người) */
+  var msSig="",msT=null;
+  function msList(){
+    return Object.keys(ACC).map(function(k){
+      var a=ACC[k],d=(DOCP[k]||{}),perm=PERM[a.role]||{},tools=(perm.baogia||(TOOLP[k]||[]).indexOf("baogia")>=0)?["baogia"]:[];
+      return {username:k,name:a.name,role:a.role,dept:a.dept||"",docv:d.v||[],doce:d.e||[],tools:tools};
+    });
+  }
+  function msQueue(){
+    if(!sec()||!me||!isBoss())return;
+    var l=msList(),sg=JSON.stringify(l);
+    if(sg===msSig)return;
+    clearTimeout(msT);
+    msT=setTimeout(function(){fnCall("sync_members",{members:l}).then(function(){msSig=sg}).catch(function(){})},1500);
+  }
+  function secLock(k,lk){if(sec()&&isBoss())fnCall("user_lock",{username:k,locked:!!lk}).catch(function(e){softToast("Chưa cập nhật được khóa tài khoản trên máy chủ: "+e.message)})}
   function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
   function softToast(msg){var el=$("toast");el.textContent=msg;el.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(function(){el.hidden=true},8000)}
   function fetchRows(){return fetch(SB_URL+"/rest/v1/kv?select=key,value,updated_at&key=in.(main,big)",{headers:sbh()}).then(function(r){return r.json()})}
@@ -1403,7 +1465,7 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
     try{if(sessionStorage.getItem("qlct-sync")){sessionStorage.removeItem("qlct-sync");return}}catch(e){}
     fetchRows().then(function(all){
       if(!Array.isArray(all))return;
-      if(!all.some(function(r){return r.key==="main"})){pushRemote();return}
+      if(!all.some(function(r){return r.key==="main"})){if(!sec())return;pushRemote();return}
       if(applyRows(all,false)){try{sessionStorage.setItem("qlct-sync","1")}catch(e){return}location.reload()}
     }).catch(function(){});
   }
@@ -1490,10 +1552,10 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
         open.forEach(function(t){t.who=rv.value;hist(t,a.name,"Chuyển từ "+n+" sang "+rv.value+" vì "+n+" ngừng làm việc")});
         notify(PEOPLE[rv.value].key,a.name+" giao lại cho "+rv.value+" "+open.length+" việc của "+n);
       }
-      PEOPLE[n].active=false;if(PEOPLE[n].key&&ACC[PEOPLE[n].key])ACC[PEOPLE[n].key].locked=true;
+      PEOPLE[n].active=false;if(PEOPLE[n].key&&ACC[PEOPLE[n].key]){ACC[PEOPLE[n].key].locked=true;secLock(PEOPLE[n].key,true)}
       log("Cho "+n+" ngừng làm việc"+(open.length?", giao lại "+open.length+" việc":""));nvStop="";fillWho();toast(n+" đã ngừng làm việc."+(open.length?" Đã giao lại "+open.length+" việc cho "+rv.value+".":""));
     }else if(k==="back"){
-      PEOPLE[n].active=true;if(PEOPLE[n].key&&ACC[PEOPLE[n].key])ACC[PEOPLE[n].key].locked=false;
+      PEOPLE[n].active=true;if(PEOPLE[n].key&&ACC[PEOPLE[n].key]){ACC[PEOPLE[n].key].locked=false;secLock(PEOPLE[n].key,false)}
       log("Cho "+n+" làm việc lại");fillWho();toast(n+" đã làm việc lại.");
     }
     refresh();
@@ -1510,7 +1572,7 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
       return ['<b>'+k+'</b>',a.name,
         own?"Admin cao nhất":(a.role==="admin"&&!isSuper())?ROLES.admin:'<select data-tkrole="'+k+'" aria-label="Vai trò của '+esc(a.name)+'">'+roleOpts().map(function(r){return '<option value="'+r+'"'+(a.role===r?' selected':'')+'>'+ROLES[r]+'</option>'}).join("")+'</select>',
         a.dept||"Tất cả",a.locked?H.pl("late","Đã khóa"):H.pl("ok","Đang dùng"),
-        (k!==me&&(a.role==="admin"||own)&&!isSuper())?'<span class="m">Ẩn</span>':'<code>'+esc(a.pass)+'</code>',
+        sec()?'<span class="m">Đã mã hóa, không ai xem được</span>':((k!==me&&(a.role==="admin"||own)&&!isSuper())?'<span class="m">Ẩn</span>':'<code>'+esc(a.pass)+'</code>'),
         (own||(a.role==="admin"&&!isSuper()))?'<span class="m">'+(own?"Tự đổi ở mục Đổi mật khẩu":"Chỉ admin cao nhất sửa")+'</span>':'<input type="text" data-pwin="'+k+'" maxlength="30" placeholder="Mật khẩu mới" aria-label="Mật khẩu mới cho '+esc(a.name)+'" style="width:130px"> <button type="button" class="btn pri" data-tk="setpw" data-k="'+k+'">Đặt</button> <button type="button" class="btn" data-tk="reset" data-k="'+k+'">Ngẫu nhiên</button> <button type="button" class="btn" data-tk="lock" data-k="'+k+'">'+(a.locked?"Mở khóa":"Khóa")+'</button>'];
     });
     var hist=PWLOG.slice(0,60).map(function(x){return [fmtTs(x.ts),'<b>'+esc(x.k)+'</b>',esc(x.act),esc(x.by||"")]});
@@ -1526,10 +1588,48 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
     if(k&&(!isSuper()&&(e.target.value==="admin"||ACC[k].role==="admin"))){toast("Chỉ admin cao nhất đổi được vai trò quản trị viên.");renderTK();return}
     if(k){ACC[k].role=e.target.value;log("Đổi vai trò của "+ACC[k].name+" thành "+ROLES[e.target.value]);toast("Đã đổi vai trò của "+ACC[k].name+" thành "+ROLES[e.target.value]+". Có hiệu lực ở lần đăng nhập sau.");persist()}
   });
+  var tkBusy=false;
+  function secTk(act,k){
+    if(tkBusy)return;
+    var done=function(){tkBusy=false;refresh()},fail=function(er){tkBusy=false;toast("Chưa làm được: "+er.message)};
+    if(act==="create"){
+      var who=$("tk-who").value,u=$("tk-user").value.trim().toLowerCase(),role=$("tk-role").value,cpw=$("tk-pass").value.trim();
+      if(!/^[a-z0-9]{2,20}$/.test(u)){toast("Tên đăng nhập gồm 2 đến 20 chữ thường hoặc số, không dấu.");return}
+      if(ACC[u]){toast("Tên đăng nhập "+u+" đã có người dùng.");return}
+      if(role==="admin"&&!isSuper()){toast("Chỉ admin cao nhất tạo được tài khoản quản trị viên.");return}
+      if(cpw&&cpw.length<6){toast("Mật khẩu cần ít nhất 6 ký tự.");return}
+      var pw=cpw||randPw();tkBusy=true;
+      fnCall("user_create",{username:u,password:pw,name:who,role:role,dept:PEOPLE[who].dept}).then(function(){
+        ACC[u]={name:who,role:role,who:who,dept:PEOPLE[who].dept};
+        PEOPLE[who].key=u;NOTIF[u]=[];
+        tkMsg="Đã tạo tài khoản "+u+" cho "+who+". Mật khẩu: "+pw+". Chép gửi cho nhân viên ngay, hệ thống không lưu lại để xem.";
+        pwLog(u,cpw?"Tạo tài khoản, quản trị đặt mật khẩu":"Tạo tài khoản, mật khẩu ngẫu nhiên");
+        log("Tạo tài khoản "+u+" cho "+who+" ("+ROLES[role]+")");toast("Đã tạo tài khoản "+u+".");
+        msSig="";done();
+      }).catch(fail);
+    }else if(act==="setpw"||act==="reset"){
+      var np;
+      if(act==="setpw"){var inp=document.querySelector('#p-taikhoan [data-pwin="'+k+'"]');np=inp?inp.value.trim():"";if(np.length<6){toast("Mật khẩu cần ít nhất 6 ký tự.");return}}
+      else np=randPw();
+      tkBusy=true;
+      fnCall("user_password",{username:k,password:np}).then(function(){
+        if(act==="reset"&&ACC[k].locked){ACC[k].locked=false;return fnCall("user_lock",{username:k,locked:false})}
+      }).then(function(){
+        tkMsg=act==="setpw"?"Đã đặt mật khẩu mới cho "+k+": "+np+".":"Mật khẩu mới của "+k+": "+np+". Gửi cho "+ACC[k].name+".";
+        pwLog(k,act==="setpw"?"Quản trị đặt mật khẩu mới":"Đặt lại mật khẩu ngẫu nhiên");log("Đặt mật khẩu tài khoản "+k);toast("Đã đặt mật khẩu cho "+k+".");done();
+      }).catch(fail);
+    }else if(act==="lock"){
+      var lk=!ACC[k].locked;tkBusy=true;
+      fnCall("user_lock",{username:k,locked:lk}).then(function(){
+        ACC[k].locked=lk;tkMsg="";log((lk?"Khóa":"Mở khóa")+" tài khoản "+k);toast((lk?"Đã khóa ":"Đã mở khóa ")+"tài khoản "+k+".");done();
+      }).catch(fail);
+    }
+  }
   $("p-taikhoan").addEventListener("click",function(e){
     var b=e.target.closest("button[data-tk]");if(!b)return;
     var act=b.getAttribute("data-tk"),k=b.getAttribute("data-k");
     if(k&&ACC[k]&&ACC[k].role==="admin"&&!isSuper()){toast("Chỉ admin cao nhất sửa được tài khoản quản trị viên.");return}
+    if(sec()){secTk(act,k);return}
     if(act==="create"){
       var who=$("tk-who").value,u=$("tk-user").value.trim().toLowerCase();
       if(!/^[a-z0-9]{2,20}$/.test(u)){toast("Tên đăng nhập gồm 2 đến 20 chữ thường hoặc số, không dấu.");return}
@@ -1657,6 +1757,7 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
   var AIMSG=[],AIBUSY=false,AISHARED=null,AIBOX="";
   function aiLoadShared(){
     if(typeof fetch!=="function")return Promise.resolve(false);
+    if(sec())return fnCall("ai_status").then(function(j){var n=j.enabled?j:null,ch=!!n!==!!AISERVER;AISERVER=n;return ch}).catch(function(){return false});
     return fetch(SB_URL+"/rest/v1/kv?select=value&key=eq.aikey",{headers:sbh()}).then(function(r){return r.json()}).then(function(rows){
       var v=(Array.isArray(rows)&&rows[0]&&rows[0].value)||null,n=(v&&v.key)?v:null,ch=!!n!==!!AISHARED;
       AISHARED=n;return ch;
@@ -1666,7 +1767,8 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
     var h=sbh();h["Prefer"]="resolution=merge-duplicates,return=minimal";
     return fetch(SB_URL+"/rest/v1/kv?on_conflict=key",{method:"POST",headers:h,body:JSON.stringify([{key:"aikey",value:on?{key:key,model:model}:{key:"",model:model},updated_at:new Date().toISOString()}])}).then(function(r){if(!r.ok)throw new Error("net");AISHARED=on?{key:key,model:model}:null});
   }
-  function aiCfg(){var g=gemGet();return g.key?g:(AISHARED&&AISHARED.key?AISHARED:null)}
+  var AISERVER=null,AIKEYS=null;
+  function aiCfg(){if(sec())return AISERVER?{key:"server",model:""}:null;var g=gemGet();return g.key?g:(AISHARED&&AISHARED.key?AISHARED:null)}
   function aiWords(q){return tlNorm(q).toLowerCase().split(/[^a-z0-9]+/).filter(function(w){return w.length>=3})}
   function b64(blob){return new Promise(function(ok,no){var r=new FileReader();r.onload=function(){ok(String(r.result).split(",")[1]||"")};r.onerror=no;r.readAsDataURL(blob)})}
   function aiStatus(t){return t.status==="done"?"Hoàn thành":t.status==="review"?"Chờ duyệt":isLate(t)?"Trễ hạn":t.status==="doing"?"Đang làm":"Mới"}
@@ -1706,7 +1808,7 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
       if(!isText&&!isBin)return;
       if((isText&&r.size>200000)||(isBin&&r.size>4000000))return;
       sub=sub.then(function(){
-        return fetch(SB_URL+"/storage/v1/object/tailieu/"+encodeURI(r.path),{headers:{apikey:SB_KEY}}).then(function(x){if(!x.ok)throw new Error("net");return x.blob()}).then(function(bl){
+        return fetch(SB_URL+"/storage/v1/object/tailieu/"+encodeURI(r.path),{headers:sbk()}).then(function(x){if(!x.ok)throw new Error("net");return x.blob()}).then(function(bl){
           if(isText)return bl.text().then(function(t){L.push("\nNỘI DUNG TỆP "+r.name+":\n"+t.slice(0,20000))});
           return b64(bl).then(function(d){L.push("\n(Tệp đính kèm bên dưới: "+r.name+")");parts.push({inlineData:{mimeType:mime,data:d}})});
         }).catch(function(){});
@@ -1897,6 +1999,13 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
       sys+="\n\nDỮ LIỆU:\n"+ctx.text;
       var hist=o.nohist?[]:AIMSG.filter(function(m){return m.r==="u"||m.r==="a"}).slice(-12).map(function(m){return {role:m.r==="u"?"user":"model",parts:[{text:m.t}]}});
       if(!o.nohist)hist.pop();
+      if(sec()){
+        var msgs=hist.map(function(h){return {role:h.role==="user"?"user":"model",text:h.parts[0].text}}).concat([{role:"user",text:q,files:ctx.parts.map(function(pp){return {mime:pp.inlineData.mimeType,data:pp.inlineData.data}})}]);
+        return fnCall("ai",{system:sys,messages:msgs,tools:decl}).then(function(j){
+          var calls=[];(j.calls||[]).forEach(function(c){if(AIFN[c.name]&&calls.length<3)calls.push({k:AIFN[c.name],args:c.args||{}})});
+          aiCount();return {text:j.text||"",calls:calls};
+        });
+      }
       var contents=hist.concat([{role:"user",parts:[{text:q}].concat(ctx.parts)}]);
       var body={systemInstruction:{parts:[{text:sys}]},contents:contents};
       if(decl.length)body.tools=[{functionDeclarations:decl}];
@@ -2350,7 +2459,7 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
   function tlGet(r,open){
     if(!fOK(rowF(r))){toast("Bạn không có quyền mở tài liệu này.");return}
     var w=open?window.open("","_blank"):null;
-    fetch(SB_URL+"/storage/v1/object/tailieu/"+encodeURI(r.path),{headers:{apikey:SB_KEY}}).then(function(x){if(!x.ok)throw new Error("net");return x.blob()}).then(function(b){
+    fetch(SB_URL+"/storage/v1/object/tailieu/"+encodeURI(r.path),{headers:sbk()}).then(function(x){if(!x.ok)throw new Error("net");return x.blob()}).then(function(b){
       var u=URL.createObjectURL(b);
       if(open&&w)w.location.href=u;
       else{var a=document.createElement("a");a.href=u;a.download=r.name;document.body.appendChild(a);a.click();a.remove()}
@@ -2372,7 +2481,7 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
       return p.then(function(){
         softToast("Đang tải lên "+(i+1)+"/"+fl.length+": "+f.name);
         var path=base+"/"+ym+"/"+Date.now()+"-"+i+"-"+safeName(f.name);
-        return fetch(SB_URL+"/storage/v1/object/tailieu/"+path,{method:"POST",headers:{apikey:SB_KEY,"Content-Type":f.type||"application/octet-stream"},body:f}).then(function(r){
+        return fetch(SB_URL+"/storage/v1/object/tailieu/"+path,{method:"POST",headers:sbk({"Content-Type":f.type||"application/octet-stream"}),body:f}).then(function(r){
           if(!r.ok)throw new Error("up");
           var h=sbh();h["Prefer"]="return=minimal";
           return fetch(SB_URL+"/rest/v1/docs",{method:"POST",headers:h,body:JSON.stringify({scope:isD?"dept":"personal",owner:isD?null:folder.slice(2),dept:isD?folder.slice(2):null,name:f.name,path:path,size:f.size,mime:f.type||"",cat:catSel==="auto"?guessCat(f):catSel,uploader:me})});
@@ -2445,6 +2554,17 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
   $("p-matkhau").addEventListener("click",function(e){
     var b=e.target.closest("button[data-pw]");if(!b)return;
     var o=$("pw-old").value,n1=$("pw-new").value,n2=$("pw-new2").value,a=ACC[me];
+    if(sec()){
+      if(n1.length<6){toast("Mật khẩu mới cần ít nhất 6 ký tự.");return}
+      if(n1!==n2){toast("Hai lần nhập mật khẩu mới chưa giống nhau.");return}
+      if(n1===o){toast("Mật khẩu mới trùng mật khẩu hiện tại.");return}
+      authReq("token?grant_type=password",{email:me+"@qlct.app",password:o}).then(function(){
+        return authReq("user",{password:n1},"PUT",AUTH.at);
+      }).then(function(){
+        pwMsg="Đã đổi mật khẩu. Lần đăng nhập sau dùng mật khẩu mới.";pwLog(me,"Tự đổi mật khẩu");log("Tự đổi mật khẩu");refresh();
+      }).catch(function(er){toast(er.status===400||er.status===401?"Mật khẩu hiện tại chưa đúng.":"Chưa đổi được mật khẩu: "+er.message)});
+      return;
+    }
     if(o!==a.pass){toast("Mật khẩu hiện tại chưa đúng.");return}
     if(n1.length<4){toast("Mật khẩu mới cần ít nhất 4 ký tự.");return}
     if(n1!==n2){toast("Hai lần nhập mật khẩu mới chưa giống nhau.");return}
@@ -2532,6 +2652,24 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
 
   /* cài đặt chung */
   var DAYN=["T2","T3","T4","T5","T6","T7","CN"];
+  var secMsg="",secBusy=false;
+  function old0(){return H.P("Kết nối AI (Gemini)",'<p class="sub">Nhập key Gemini API miễn phí để thử các chức năng AI sau này. Mặc định key chỉ lưu trên trình duyệt này. Muốn nhân viên dùng được trợ lý AI thì tích ô bên dưới, khi đó key được lưu trên Supabase và ai biết cách đều đọc được, nên chỉ dùng key miễn phí để thử. Lấy key ở aistudio.google.com.</p><div class="formgrid"><div class="fld"><label for="ai-model">Model</label><input type="text" id="ai-model" maxlength="60" value="'+esc(gemGet().model||"gemini-4-hydrogen")+'"></div><div class="fld"><label for="ai-key">Gemini API key</label><input type="password" id="ai-key" autocomplete="off" maxlength="120" placeholder="'+(gemGet().key?'Đã lưu key kết thúc …'+esc(gemGet().key.slice(-4))+', nhập key mới để thay':'Dán key vào đây')+'"></div></div><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" class="cb" id="ai-share"'+(AISHARED&&AISHARED.key?' checked':'')+'> Cho nhân viên dùng chung key này (AI chỉ đọc dữ liệu theo quyền từng tài khoản)</label><div class="formacts"><button type="button" class="btn pri" data-st="aisave">Lưu</button> <button type="button" class="btn" data-st="aitest">Thử kết nối</button> <button type="button" class="btn" data-st="aiclear">Xóa key</button></div><p class="m" id="ai-out" role="status"></p>')}
+  function secPanel(legacy){
+    var sup=isSuper();
+    var head=sup?H.P("Bảo mật tài khoản và dữ liệu",(secMsg?'<p class="okmsg" role="status"><b>'+esc(secMsg)+'</b></p>':'')+'<p class="sub">Chuyển sang đăng nhập bảo mật: mật khẩu được mã hóa trên máy chủ, key AI chỉ nằm trên máy chủ và chỉ bạn (quản lý cao nhất) xem được. Làm một lần. Nhập lại mật khẩu quản lý để xác nhận.</p><div class="fld"><label for="sec-pw">Mật khẩu của tài khoản quản lý cao nhất</label><input type="password" id="sec-pw" autocomplete="current-password" maxlength="60"></div><div class="formacts"><button type="button" class="btn pri" data-st="secgo"'+(secBusy?' disabled':'')+'>'+(secBusy?'Đang chuyển...':'Chuyển sang đăng nhập bảo mật')+'</button></div>'):H.P("Bảo mật tài khoản và dữ liệu",'<p class="m">Chỉ quản lý cao nhất bật được chế độ bảo mật.</p>');
+    return head+legacy;
+  }
+  function aiKeysLoad(){return fnCall("ai_keys").then(function(j){AIKEYS=j;return j}).catch(function(){AIKEYS=null})}
+  function aiKeysPanel(){
+    if(!isSuper())return H.P("Kết nối AI",'<p class="m">Key AI nằm trên máy chủ và chỉ quản lý cao nhất xem hoặc đổi được. '+(AISERVER?'Hiện AI đang bật: '+esc(AISERVER.name||"")+'.':'Hiện AI chưa được bật.')+'</p>');
+    var okm=secMsg&&/^AI/.test(secMsg)?secMsg:"";
+    var rows=AIKEYS?AIKEYS.list.map(function(x){
+      return [esc(x.name)+(AIKEYS.provider===x.id?' '+H.pl("ok","Đang dùng"):''),x.has?'Đã lưu …'+esc(x.last4)+' <span id="ak-out-'+x.id+'" class="m"></span>':H.pl("wait","Chưa có"),
+        '<input type="text" data-akm="'+x.id+'" value="'+esc(x.model)+'" maxlength="80" aria-label="Model '+esc(x.name)+'" style="width:170px"><br><input type="password" data-akk="'+x.id+'" autocomplete="off" maxlength="400" placeholder="'+(x.has?'Dán key mới để thay':'Dán key vào đây')+'" aria-label="Key '+esc(x.name)+'" style="width:170px">',
+        '<button type="button" class="btn pri" data-ak="save" data-p="'+x.id+'">Lưu</button> '+(x.has?'<button type="button" class="btn" data-ak="show" data-p="'+x.id+'">Hiện key</button> <button type="button" class="btn" data-ak="def" data-p="'+x.id+'">Dùng cái này</button> <button type="button" class="btn" data-ak="del" data-p="'+x.id+'">Xóa</button>':'')];
+    }):[];
+    return H.P("Kết nối AI (key lưu trên máy chủ, chỉ bạn xem được)",'<p class="sub">Key được lưu trong cơ sở dữ liệu ở bảng bí mật, nhân viên và trình duyệt không đọc được. Nhân viên dùng AI qua máy chủ. Chọn nền tảng muốn dùng bằng nút “Dùng cái này”. Claude Opus 5.5: model claude-opus-5-5.</p>'+(AIKEYS?H.T(["Nền tảng","Key","Model và key mới",""],rows):'<p class="m">Đang tải...</p>')+'<div class="formacts"><button type="button" class="btn" data-ak="test">Thử kết nối nền tảng đang dùng</button></div><p class="m" id="ak-test" role="status"></p>');
+  }
   function renderCDat(){
     pg("caidat","Cài đặt chung","Thông tin công ty, bộ phận, ngày làm việc và cách tính mức ưu tiên.",
       H.P("Thông tin công ty",'<div class="formgrid"><div class="fld"><label for="st-company">Tên công ty</label><input type="text" id="st-company" value="'+esc(SET.company)+'"></div><div class="fld"><label for="st-hours">Giờ làm việc</label><input type="text" id="st-hours" value="'+esc(SET.hours)+'"></div></div><h3>Ngày làm việc</h3><div class="chips2">'+
@@ -2542,7 +2680,7 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
       }).join("")+'</div><div class="tools" style="margin-top:10px"><input type="text" id="st-newdept" placeholder="Tên bộ phận mới" maxlength="30"><button type="button" class="btn pri" data-st="adddept">Thêm bộ phận</button></div>')+
       H.P("Mức ưu tiên tính theo hạn công việc",'<p class="sub">Không cần chọn tay. Hệ thống tự tính từ ngày hạn, việc gần hạn thì ưu tiên cao.</p><div class="formgrid"><div class="fld"><label for="st-khan">Khẩn: còn tối đa (ngày)</label><input type="number" id="st-khan" min="0" max="3" value="'+PRIO_SET.khan+'"></div><div class="fld"><label for="st-cao">Cao: còn tối đa (ngày)</label><input type="number" id="st-cao" min="1" max="7" value="'+PRIO_SET.cao+'"></div><div class="fld"><label for="st-thuong">Thường: còn tối đa (ngày)</label><input type="number" id="st-thuong" min="2" max="30" value="'+PRIO_SET.thuong+'"></div></div><p class="m">Hạn xa hơn mức Thường là mức Thấp. Việc quá hạn tự thành Trễ hạn.</p><div class="formacts"><button type="button" class="btn pri" data-st="saveprio">Lưu mức ưu tiên</button></div>'+
         '<h3>Trạng thái việc</h3><div class="chips2">'+H.pl("wait","Mới")+H.pl("doing","Đang làm")+H.pl("soon","Chờ duyệt")+H.pl("ok","Hoàn thành")+H.pl("late","Trễ hạn")+'</div><p class="m">Trễ hạn là trạng thái tự động khi việc chưa xong mà đã quá hạn.</p>')+
-      H.P("Kết nối AI (Gemini)",'<p class="sub">Nhập key Gemini API miễn phí để thử các chức năng AI sau này. Mặc định key chỉ lưu trên trình duyệt này. Muốn nhân viên dùng được trợ lý AI thì tích ô bên dưới, khi đó key được lưu trên Supabase và ai biết cách đều đọc được, nên chỉ dùng key miễn phí để thử. Lấy key ở aistudio.google.com.</p><div class="formgrid"><div class="fld"><label for="ai-model">Model</label><input type="text" id="ai-model" maxlength="60" value="'+esc(gemGet().model||"gemini-4-hydrogen")+'"></div><div class="fld"><label for="ai-key">Gemini API key</label><input type="password" id="ai-key" autocomplete="off" maxlength="120" placeholder="'+(gemGet().key?'Đã lưu key kết thúc …'+esc(gemGet().key.slice(-4))+', nhập key mới để thay':'Dán key vào đây')+'"></div></div><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" class="cb" id="ai-share"'+(AISHARED&&AISHARED.key?' checked':'')+'> Cho nhân viên dùng chung key này (AI chỉ đọc dữ liệu theo quyền từng tài khoản)</label><div class="formacts"><button type="button" class="btn pri" data-st="aisave">Lưu</button> <button type="button" class="btn" data-st="aitest">Thử kết nối</button> <button type="button" class="btn" data-st="aiclear">Xóa key</button></div><p class="m" id="ai-out" role="status"></p>')+
+      (sec()?aiKeysPanel():secPanel(old0()))+
       H.P("Dữ liệu trên trình duyệt này",'<p>Dữ liệu được lưu tạm trên trình duyệt này, tải lại trang không mất.</p><div class="formacts"><button type="button" class="btn" data-st="reset">Xóa hết dữ liệu và bắt đầu lại</button></div>'));
   }
   $("p-caidat").addEventListener("click",function(e){
@@ -2578,8 +2716,36 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
       o.textContent="Đang thử kết nối…";
       gemAsk("Trả lời đúng một câu ngắn bằng tiếng Việt: kết nối thành công.").then(function(t){o.textContent="Kết nối được. AI trả lời: "+t.trim().slice(0,200)}).catch(function(er){o.textContent="Chưa kết nối được: "+er.message});
       return;
+    }else if(k==="secgo"){
+      var spw=($("sec-pw")||{}).value||"";
+      if(!spw){toast("Nhập mật khẩu quản lý cao nhất.");return}
+      if(secBusy)return;secBusy=true;renderCDat();
+      fnCall("bootstrap",{username:me,password:spw}).then(function(j){
+        secMsg="Đã chuyển "+j.count+" tài khoản sang đăng nhập bảo mật."+(Object.keys(j.temp||{}).length?" Mật khẩu tạm (mật khẩu cũ quá ngắn), hãy chép gửi cho từng người: "+Object.keys(j.temp).map(function(u){return u+": "+j.temp[u]}).join(", ")+".":"")+((j.fails||[]).length?" Chưa chuyển được: "+j.fails.join("; ")+".":"");
+        return authLogin(me,spw);
+      }).then(function(){return pullForce()}).then(function(){stripPass();msSig="";msQueue();log("Bật chế độ đăng nhập bảo mật");persist();AIKEYS=null;aiKeysLoad().then(function(){if(cur==="caidat")renderCDat()})}).catch(function(er){secMsg="";toast("Chưa chuyển được: "+er.message)}).then(function(){secBusy=false;if(cur==="caidat")renderCDat()});
+      return;
     }else if(k==="reset"){resetDemo();return}
     refresh();
+  });
+  $("p-caidat").addEventListener("click",function(e){
+    var b=e.target.closest("button[data-ak]");if(!b||!isSuper())return;
+    var k=b.getAttribute("data-ak"),pv=b.getAttribute("data-p"),reload=function(){return aiKeysLoad().then(function(){return aiLoadShared()}).then(function(){if(cur==="caidat")renderCDat()})};
+    if(k==="save"){
+      var kin=document.querySelector('[data-akk="'+pv+'"]'),min=document.querySelector('[data-akm="'+pv+'"]'),key=kin?kin.value.trim():"",model=min?min.value.trim():"";
+      var pl={provider:pv,model:model};
+      if(key)pl.key=key;else{toast("Dán key vào ô trước khi lưu.");return}
+      fnCall("ai_key_set",pl).then(function(){log("Lưu key AI "+pv);aiLog("Cấu hình AI","Lưu key "+pv,true);toast("Đã lưu key trên máy chủ.");return reload()}).catch(function(er){toast("Chưa lưu được: "+er.message)});
+    }else if(k==="show"){
+      fnCall("ai_key_get",{provider:pv}).then(function(j){var o=$("ak-out-"+pv);if(o)o.textContent=j.key||"(trống)";aiLog("Cấu hình AI","Xem key "+pv,true);persist()}).catch(function(er){toast(er.message)});
+    }else if(k==="def"){
+      fnCall("ai_default",{provider:pv}).then(function(){toast("Đã chọn nền tảng này cho trợ lý AI.");return reload()}).catch(function(er){toast(er.message)});
+    }else if(k==="del"){
+      fnCall("ai_key_set",{provider:pv,key:""}).then(function(){log("Xóa key AI "+pv);toast("Đã xóa key.");return reload()}).catch(function(er){toast(er.message)});
+    }else if(k==="test"){
+      var o=$("ak-test");if(o)o.textContent="Đang thử kết nối…";
+      fnCall("ai",{system:"Trả lời bằng tiếng Việt.",messages:[{role:"user",text:"Trả lời đúng một câu ngắn: kết nối thành công."}],tools:[]}).then(function(j){if(o)o.textContent="Kết nối được. AI trả lời: "+String(j.text||"").trim().slice(0,200)}).catch(function(er){if(o)o.textContent="Chưa kết nối được: "+er.message});
+    }
   });
 
   /* ủy quyền duyệt */
@@ -3344,7 +3510,7 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
     else if(cur==="taikhoan")renderTK();
     else if(cur==="phanquyen")renderPQ();
     else if(cur==="nhatkyhd")renderNK();
-    else if(cur==="caidat"){renderCDat();aiLoadShared().then(function(ch){var ae=document.activeElement;if(ch&&cur==="caidat"&&!(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)))renderCDat()})}
+    else if(cur==="caidat"){renderCDat();if(sec()&&isSuper())aiKeysLoad().then(function(){if(cur==="caidat"){var ae=document.activeElement;if(!(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)))renderCDat()}});aiLoadShared().then(function(ch){var ae=document.activeElement;if(ch&&cur==="caidat"&&!(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)))renderCDat()})}
     else if(cur==="uyquyen")renderUQ();
     else if(cur==="homnay")renderHomnay();
     else if(cur==="bantin")renderFeed();
@@ -3496,15 +3662,33 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
   /* giữ đăng nhập trên từng máy: tải lại trang vẫn ở đúng mục, không phải đăng nhập lại */
   var SESKEY="qlct-session";
   function pwStamp(x){var h=5381,i;x=String(x||"");for(i=0;i<x.length;i++)h=((h<<5)+h+x.charCodeAt(i))|0;return String(h)}
-  function sesSave(){try{if(me&&ACC[me])localStorage.setItem(SESKEY,JSON.stringify({u:me,s:pwStamp(ACC[me].pass),c:cur}))}catch(e){}}
+  function sesSave(){try{if(me&&ACC[me])localStorage.setItem(SESKEY,JSON.stringify({u:me,s:pwStamp(ACC[me].pass||""),c:cur}))}catch(e){}}
   function sesClear(){try{localStorage.removeItem(SESKEY)}catch(e){}}
   function sesResume(){
     var o=null;try{o=JSON.parse(localStorage.getItem(SESKEY)||"null")}catch(e){}
+    if(AUTH&&AUTH.rt){
+      if(me)return;
+      authEnsure().then(function(){
+        if(!AUTH||me)return;
+        return pullForce().catch(function(){}).then(function(){
+          var a=ACC[AUTH&&AUTH.u];
+          if(!a||a.locked){authOut();return}
+          enter(AUTH.u,true);
+          if(o&&o.c&&o.c!==cur&&allowed(o.c)&&(o.c.indexOf("g:")===0||LIVE[o.c]))go(o.c);
+        });
+      });
+      return;
+    }
     if(!o||!o.u||me)return;
     var a=ACC[o.u];
     if(!a||a.locked||pwStamp(a.pass)!==o.s){sesClear();return}
     enter(o.u,true);
     if(o.c&&o.c!==cur&&allowed(o.c)&&(o.c.indexOf("g:")===0||LIVE[o.c]))go(o.c);
+  }
+  function forceOut(msg){
+    if(!me)return;
+    $("dash-view").hidden=true;$("login-view").hidden=false;me=null;sesClear();
+    showErr(msg||"Bạn đã bị đăng xuất.");
   }
   function enter(key,resume){
     me=key;
@@ -3530,23 +3714,45 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
     if(!u){$("userbox").classList.add("bad");showErr("Nhập tên đăng nhập.");$("user").focus();return}
     if(!p){$("passbox").classList.add("bad");showErr("Nhập mật khẩu.");$("pass").focus();return}
     $("submit").disabled=true;
-    afterSync(function(){
-    $("submit").disabled=false;
-    if(ACC[u]&&ACC[u].locked&&p===ACC[u].pass){log("Đăng nhập bị từ chối, tài khoản đã khóa",false,u,"fail");showErr("Tài khoản đã bị khóa. Liên hệ Quản lý.");return}
-    if(ACC[u]&&p===ACC[u].pass&&!ACC[u].locked){fails=0;enter(u);return}
-    log("Đăng nhập sai mật khẩu",false,u,"fail");
-    fails++;
-    $("passbox").classList.add("bad");$("userbox").classList.add("bad");
-    if(fails>=5){lock();showErr("Sai tên đăng nhập hoặc mật khẩu.");return}
-    showErr("Sai tên đăng nhập hoặc mật khẩu. Còn "+(5-fails)+" lần thử.");
-    $("pass").select();
+    var bad=function(msg){
+      $("submit").disabled=false;
+      log("Đăng nhập sai mật khẩu",false,u,"fail");
+      fails++;
+      $("passbox").classList.add("bad");$("userbox").classList.add("bad");
+      if(fails>=5){lock();showErr("Sai tên đăng nhập hoặc mật khẩu.");return}
+      showErr(msg||("Sai tên đăng nhập hoặc mật khẩu. Còn "+(5-fails)+" lần thử."));
+      $("pass").select();
+    };
+    var legacy=function(){
+      afterSync(function(){
+        $("submit").disabled=false;
+        if(ACC[u]&&ACC[u].pass&&ACC[u].locked&&p===ACC[u].pass){log("Đăng nhập bị từ chối, tài khoản đã khóa",false,u,"fail");showErr("Tài khoản đã bị khóa. Liên hệ Quản lý.");return}
+        if(ACC[u]&&ACC[u].pass&&p===ACC[u].pass&&!ACC[u].locked){fails=0;enter(u);return}
+        bad();
+      });
+    };
+    if(typeof fetch!=="function"){legacy();return}
+    authLogin(u,p).then(function(user){
+      return pullForce().catch(function(){}).then(function(){
+        $("submit").disabled=false;
+        stripPass();
+        if(!ACC[user]||ACC[user].locked){authOut();showErr("Tài khoản chưa có hồ sơ hoặc đã bị khóa. Liên hệ Quản lý.");return}
+        try{localStorage.removeItem(GKEY)}catch(e){}
+        fails=0;enter(user);
+      });
+    }).catch(function(err){
+      if(err&&err.code==="locked"){$("submit").disabled=false;showErr("Tài khoản đã bị khóa hoặc chưa được cấp quyền. Liên hệ Quản lý.");return}
+      if(err&&(err.status===400||err.status===401||err.status===422)){legacy();return}
+      if(ACC[u]&&ACC[u].pass){legacy();return}
+      $("submit").disabled=false;showErr("Chưa kết nối được máy chủ. Kiểm tra mạng rồi thử lại.");
     });
   });
   $("logout").addEventListener("click",function(){
     closePops();closeForm();
     $("dash-view").hidden=true;$("login-view").hidden=false;
     $("pass").value="";$("user").value="";clearErr();$("user").focus();
-    log("Đăng xuất");persist();sesClear();me=null;
+    log("Đăng xuất");persist();sesClear();var wasSec=sec();me=null;AIKEYS=null;AISERVER=null;var pcd=$("p-caidat");if(pcd)pcd.innerHTML="";
+    if(wasSec)setTimeout(function(){if(!me)authOut()},1800);
     window.scrollTo(0,0);
   });
 
