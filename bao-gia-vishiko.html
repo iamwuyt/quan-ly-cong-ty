@@ -637,11 +637,11 @@ const db={doc:p=>({get:async()=>{const a=await rest("?path=eq."+encodeURICompone
  delete:async()=>{await rest("?path=eq."+encodeURIComponent(p),{method:"DELETE"});emit(p)}}),
  collection:c=>({onSnapshot:(f,e)=>{const s={c,f,sig:null};subs.push(s);pushList(s).catch(e||(()=>{}))}})};
 /* lần đầu: nếu Supabase còn trống mà máy này có dữ liệu cũ thì chuyển lên */
-const migrate=async()=>{const r=await rest("?select=path&limit=1").then(x=>x.json());if(r.length)return;
+const migrate=async()=>{await rest("?select=path&limit=1");try{if(localStorage.getItem("bg-migrated"))return}catch(e){}
  let all={};try{await open();all=await window.backup.dump()||{}}catch(e){}
  let batch=[],size=0;const flush=async()=>{if(!batch.length)return;await rest("?on_conflict=path",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=minimal"},body:JSON.stringify(batch)});batch=[];size=0};
  for(const [k,v] of Object.entries(all)){const row={path:k,coll:k.split("/")[0],value:v,updated_at:new Date().toISOString()},n=JSON.stringify(row).length;if(batch.length&&(size+n>1500000||batch.length>=40))await flush();batch.push(row);size+=n}
- await flush()};
+ await flush();try{localStorage.setItem("bg-migrated","1")}catch(e){}};
 const down=(filename,data)=>{const a=document.createElement("a");a.href=URL.createObjectURL(data);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)};
 const dl={save:async({filename,data})=>{window.bgWhere="thư mục Tải xuống / Downloads";down(filename,data)}};
 window.claude={use:async n=>{if(n==="downloads")return dl;if(n==="db"){try{await migrate();return db}catch(e){console.error(e);return null}}return null}};
