@@ -1135,4 +1135,41 @@ window.addEventListener("beforeunload",e=>{if(closing)return;if(Object.keys(meta
 (async()=>{if(FS)try{dir=await hrun("readonly",s=>s.get("dir"))||null}catch(e){}
  if(dir){try{if(await dir.queryPermission({mode:"readwrite"})==="granted")await resolve_();else fstate="ask"}catch(e){fail(e)}}paint()})();
 paint();
-</script></body></html>
+</script><script>
+/* AI tự lập báo giá: trang cha gọi window.aiQuote(spec), trả về file Word + dữ liệu đã lưu */
+window.aiQuote=async function(spec){
+ const t0=Date.now(),wait=ms=>new Promise(r=>setTimeout(r,ms));
+ while(!db&&Date.now()-t0<25000)await wait(250);const t1=Date.now();while(!hasPrices&&Date.now()-t1<4000)await wait(250);
+ if(!window.JSZip)throw new Error("Chưa tải được thư viện Word, hãy thử lại.");
+ const sp=spec||{},c=sp.cust||{},x=blankQuote();
+ x.date=today();x.cust={name:String(c.name||""),org:String(c.org||""),phone:String(c.phone||""),email:String(c.email||""),addr:String(c.addr||"")};
+ x.disc=Math.min(Math.max(num(sp.disc),0),100);x.vat=sp.vat===undefined||sp.vat===null||sp.vat===""?8:Math.max(num(sp.vat),0);x.ship=Math.round(num(sp.ship));
+ x.valid=num(sp.valid)||15;x.note=String(sp.note||"");x.title=String(sp.title||"");
+ const d=new Date(),ymd=d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0"),stem="BG-"+ymd+"-";
+ let no=String(sp.no||"").trim();
+ if(!no){let n=1;const used=new Set(quotes.map(v=>String(v.no||"").trim().toLowerCase()));while(used.has((stem+String(n).padStart(2,"0")).toLowerCase()))n++;no=stem+String(n).padStart(2,"0")}
+ x.no=no;
+ const notFound=[],noPrice=[],added=[];
+ for(const it of (sp.items||[])){
+  const qty=num(it.qty)||1,key=plain(String(it.query||it.code||it.name||"")).trim();
+  if(!key){continue}
+  let p=prices.find(p=>plain(p.code)===key);
+  if(!p){const w=key.split(/\s+/).filter(Boolean);const sc=prices.map(p=>{const t=plain(p.code+" "+p.name+" "+p.desc+" "+p.title);return[p,w.filter(z=>t.includes(z)).length,plain(p.code)&&key.includes(plain(p.code))?5:0]}).filter(a=>a[1]>0||a[2]>0).sort((a,b)=>(b[2]+b[1])-(a[2]+a[1]));if(sc.length&&(sc[0][2]||sc[0][1]===w.length||sc[0][1]>=Math.ceil(w.length*0.6)))p=sc[0][0]}
+  const price=it.price!==undefined&&it.price!==null&&it.price!==""?parsePrice(it.price):0;
+  if(!p){
+   if(it.name&&price){x.items.push({code:"",name:String(it.name),detail:String(it.detail||""),imgId:"",unit:String(it.unit||"chiếc"),qty,price});added.push(String(it.name))}
+   else notFound.push(String(it.query||it.code||it.name));
+   continue}
+  if(!x.items.length&&p.title&&!x.title)x.title=p.title;
+  const same=x.items.find(i=>i.code===p.code&&i.name===p.name);
+  const use=price||p.price||0;
+  if(same)same.qty=num(same.qty)+qty;else x.items.push({code:p.code,name:p.name,detail:p.specs||"",imgId:p.imgId||"",unit:p.unit||"chiếc",qty,price:use});
+  if(!use)noPrice.push(p.code||String(p.name).split("\n")[0]);
+  added.push(p.code||String(p.name).split("\n")[0])}
+ if(!x.items.length)throw new Error("Không tìm thấy sản phẩm nào trong bảng giá"+(notFound.length?": "+notFound.join(", "):"")+".");
+ x.status="exported";
+ await persist(x);
+ const blob=await wordBlob(x),t=totals(x);
+ return{blob,filename:fname(x)+".docx",no:x.no,total:t.total,items:x.items.map(i=>({code:i.code,qty:num(i.qty),price:num(i.price)})),notFound,noPrice,lack:problems(x).concat(missing(x)).filter((v,k,a)=>a.indexOf(v)===k)}};
+</script>
+</body></html>
