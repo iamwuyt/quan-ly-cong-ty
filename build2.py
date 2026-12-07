@@ -329,10 +329,27 @@ giaoviec='''
 
 <div class="page stack" id="p-homnay" hidden>
   <header class="top"><div><h1>Hôm nay</h1><p id="hn-sub"></p></div></header>
-  <section class="panel"><h2>Việc cần làm hôm nay</h2><ul class="cdlist" id="hn-list"></ul></section>
-  <section class="panel"><h2>Ghi chú nhanh</h2><p class="sub">Ghi việc vặt trước, cần thì chuyển thành việc chính thức.</p>
-    <form id="hn-form" class="cmrow"><input type="text" id="hn-text" placeholder="Ví dụ: gọi khách hỏi lịch lắp..." aria-label="Ghi chú nhanh" maxlength="200" style="flex:1"><button type="submit" class="btn pri">Thêm</button></form>
-    <ul class="cdlist" id="hn-notes"></ul></section>
+  <div class="hnwrap">
+    <div class="hnside">
+      <section class="hnclock" aria-label="Đồng hồ"><div class="hnc-hello" id="hnc-hello"></div><div class="hnc-time"><span id="hnc-hm">--:--</span><small id="hnc-s">00</small></div><div class="hnc-date" id="hnc-date"></div></section>
+      <section class="hncal" aria-label="Lịch">
+        <div class="hncal-top"><button type="button" class="icon-btn" data-hn="prev" aria-label="Tháng trước">&#8249;</button><b id="hn-ctitle"></b><button type="button" class="icon-btn" data-hn="next" aria-label="Tháng sau">&#8250;</button><button type="button" class="btn" data-hn="today">Hôm nay</button></div>
+        <div class="hncal-grid" id="hn-cal"></div>
+        <div class="hnlegend"><span><b class="dp"></b>Lịch làm việc</span><span><b class="dt"></b>Việc được giao</span><span><b class="dd"></b>Đến hạn</span></div>
+      </section>
+    </div>
+    <div class="hnmain">
+      <section class="panel hnnotes"><div class="hnhead"><div><h2>Ghi chú nhanh</h2><p class="sub">Ghi việc vặt trước, cần thì để AI xếp lịch hoặc chuyển thành việc chính thức. Ghi chú được lưu lại, chỉ mất khi bạn bấm làm mới.</p></div><span class="m" id="hn-nc"></span></div>
+        <form id="hn-form" class="hnform"><input type="text" id="hn-text" placeholder="Ví dụ: gửi báo giá cho anh Nam trước thứ Sáu, gọi khách hỏi lịch lắp 9h mai..." aria-label="Ghi chú nhanh" maxlength="200"><button type="submit" class="btn pri">Thêm</button></form>
+        <div class="hnbtns"><button type="button" class="btn pri hnai" data-hn="ai">AI tạo lịch làm việc</button><button type="button" class="btn" data-hn="reset">Làm mới ghi chú</button></div>
+        <p class="m hnmsg" id="hn-msg" role="status"></p>
+        <ul class="hnnl" id="hn-notes"></ul></section>
+      <section class="panel hnday"><div class="hnhead"><h2 id="hn-dtitle">Lịch</h2></div>
+        <ul class="hnpl" id="hn-day"></ul>
+        <div class="hnadd"><input type="text" id="hn-pt" placeholder="Thêm việc vào lịch ngày này" aria-label="Tên việc thêm vào lịch" maxlength="120"><input type="time" id="hn-ps" value="09:00" aria-label="Giờ bắt đầu"><input type="time" id="hn-pe" aria-label="Giờ kết thúc"><button type="button" class="btn" data-hn="addplan">Thêm</button></div></section>
+      <section class="panel"><h2>Việc cần làm hôm nay</h2><ul class="cdlist" id="hn-list"></ul></section>
+    </div>
+  </div>
 </div>
 
 <div class="page stack" id="p-bantin" hidden>
@@ -371,7 +388,7 @@ shell='''<div id="dash-view" class="app" hidden>
     <header class="topbar">
       <button type="button" class="icon-btn menu-btn" id="menu-btn" aria-label="Mở menu"></button>
       <button type="button" class="icon-btn collapse-btn" id="collapse-btn" aria-label="Thu gọn menu" aria-pressed="false"></button>
-      <div class="search"><span id="search-ico"></span><input id="q" type="search" placeholder="Tìm việc, nhân viên (nhấn /)" autocomplete="off" aria-label="Tìm kiếm"><div class="pop" id="search-pop" hidden></div></div>
+      <div class="search"><span id="search-ico"></span><input id="q" type="search" placeholder="Tìm việc, nhân viên, tính năng (nhấn /)" autocomplete="off" aria-label="Tìm kiếm"><div class="pop" id="search-pop" hidden></div></div>
       <div class="bellwrap"><button type="button" class="icon-btn" id="bell" aria-label="Thông báo" aria-expanded="false"></button><div class="pop bellpop" id="bell-pop" hidden></div></div>
       <button type="button" class="out" id="logout">Đăng xuất</button>
     </header>
