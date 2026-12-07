@@ -574,6 +574,7 @@
   function snap(){return {TASKS:TASKS,nid:nid,NOTIF:NOTIF,NOTES:NOTES,nnid:nnid,POSTS:POSTS,pid:pid,LUNCH:LUNCH,PEOPLE:PEOPLE,ACC:ACC,PERM:PERM,EVENTS:EVENTS,QT:QT,qid:qid,NOTICES:NOTICES,ntid:ntid,DELEG:DELEG,dgid:dgid,LOG:LOG,PRIO:PRIO_SET,DEPTS:DEPTS,SET:SET,DRAFTS:DRAFTS,tmpN:tmpN,BASE:BASE,ONT0:ONT0}}
   var BKEY="qlct-v3-big",bigWarned=false;
   function persist(){
+    pushRemote();
     try{localStorage.setItem(SKEY,JSON.stringify(snap()))}catch(e){}
     try{localStorage.setItem(BKEY,JSON.stringify({HAND:HAND,hdid:hdid,FIELD:FIELD,fid:fid}))}
     catch(e){if(!bigWarned){bigWarned=true;var t=document.getElementById("toast");if(t){t.textContent="Bộ nhớ trình duyệt đầy, ảnh và biên bản mới có thể không được lưu. Hãy xóa bớt báo cáo cũ.";t.hidden=false}}}
@@ -594,6 +595,38 @@
     try{var bg=JSON.parse(localStorage.getItem(BKEY)||"null");if(bg){swap(HAND,bg.HAND);swap(FIELD,bg.FIELD);hdid=bg.hdid||1;fid=bg.fid||1}}catch(e){}
     nid=s.nid;nnid=s.nnid;pid=s.pid;dgid=s.dgid;tmpN=s.tmpN;BASE=s.BASE||BASE;ONT0=s.ONT0||ONT0;
     return true;
+  }
+
+  /* ---------- đồng bộ lên Supabase (bảng kv) ---------- */
+  var SB_URL="https://okrzlpuefgsdpmlprkpv.supabase.co",SB_KEY="sb_publishable_6cPizELGJnQsR91kF6jx_A__AMpQaeB",TSKEY="qlct-sync-ts",pushT=null;
+  function sbh(){return {"apikey":SB_KEY,"Content-Type":"application/json"}}
+  function pushRemote(){
+    if(typeof fetch!=="function")return;
+    clearTimeout(pushT);
+    pushT=setTimeout(function(){
+      var ts=new Date().toISOString(),h=sbh();h["Prefer"]="resolution=merge-duplicates,return=minimal";
+      var rows=[{key:"main",value:snap(),updated_at:ts},{key:"big",value:{HAND:HAND,hdid:hdid,FIELD:FIELD,fid:fid},updated_at:ts}];
+      fetch(SB_URL+"/rest/v1/kv?on_conflict=key",{method:"POST",headers:h,body:JSON.stringify(rows)})
+        .then(function(r){if(r.ok){try{localStorage.setItem(TSKEY,ts)}catch(e){}}}).catch(function(){});
+    },1500);
+  }
+  function pullRemote(){
+    if(typeof fetch!=="function")return;
+    try{if(sessionStorage.getItem("qlct-sync")){sessionStorage.removeItem("qlct-sync");return}}catch(e){}
+    fetch(SB_URL+"/rest/v1/kv?select=key,value,updated_at",{headers:sbh()}).then(function(r){return r.json()}).then(function(rows){
+      if(!Array.isArray(rows))return;
+      var m={};rows.forEach(function(r){m[r.key]=r});
+      if(!m.main){pushRemote();return}
+      var lts=null;try{lts=localStorage.getItem(TSKEY)}catch(e){}
+      if(lts&&new Date(lts)>=new Date(m.main.updated_at))return;
+      try{
+        localStorage.setItem(SKEY,JSON.stringify(m.main.value));
+        if(m.big)localStorage.setItem(BKEY,JSON.stringify(m.big.value));
+        localStorage.setItem(TSKEY,m.main.updated_at);
+        sessionStorage.setItem("qlct-sync","1");
+      }catch(e){return}
+      location.reload();
+    }).catch(function(){});
   }
   function resetDemo(){try{localStorage.removeItem(SKEY)}catch(e){}location.reload()}
 
@@ -1692,5 +1725,5 @@
   });
 
   /* ---------- khởi tạo ---------- */
-  computeBase();restore();
+  computeBase();restore();pullRemote();
 })();
