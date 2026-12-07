@@ -320,4 +320,60 @@ body{overscroll-behavior-y:none}
 .fdaH h2{margin:0;font-size:18px}
 @media(max-width:600px){.fdmed.n2,.fdmed.n3,.fdmed.n4{grid-template-columns:1fr}.fdc.rep{margin-left:14px}}
 .wkbar{background:var(--bg);border-radius:6px;height:10px;min-width:90px;overflow:hidden}.wkbar span{display:block;height:100%;border-radius:6px;background:#3b82f6}.wkbar .over{background:#e0245e}.wkbar .free{background:#2fa36b}
+
+/* bảng tin kiểu mạng xã hội */
+#p-bantin{max-width:640px;margin-left:auto;margin-right:auto;width:100%}
+.fdtabs{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px;display:flex;gap:4px}
+.fdtabs .btn{flex:1;border:0;background:none;border-radius:9px}
+.fdtabs .btn.pri{background:var(--bg);box-shadow:0 0 0 1px var(--line) inset}
+.fdav{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;color:#fff;font-weight:700;font-size:14px;flex:none}
+.fdav.big{width:42px;height:42px;font-size:16px}
+.fdcomp{padding:14px 16px}
+.fdtop{display:flex;gap:10px;align-items:flex-start}
+.fdtop textarea{flex:1;border-radius:22px;background:var(--bg);border:0;padding:11px 16px;min-height:44px;resize:none;font:inherit}
+.fdbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px solid var(--line);padding-top:10px}
+.fdtool{font:inherit;font-size:13.5px;background:var(--bg);color:var(--ink);border:0;border-radius:999px;padding:7px 12px;cursor:pointer;max-width:170px}
+.fdbar input[type=text]{font:inherit;font-size:13.5px;border:1px solid var(--line);border-radius:999px;padding:7px 12px;background:var(--bg);color:var(--ink)}
+.fdgo{margin-left:auto;border-radius:999px;padding:8px 22px}
+.fdp{padding:14px 0 6px;gap:10px;overflow:hidden}
+.fdp>*{margin-left:16px;margin-right:16px}
+.fdp>.fdmed{margin-left:0;margin-right:0}
+.fdwho{line-height:1.3}
+.fdbody{font-size:15px}
+.fdmed{display:grid;gap:2px;grid-template-columns:1fr}
+.fdmed.n2{grid-template-columns:1fr 1fr}
+.fdmed.n3{grid-template-columns:1fr 1fr}.fdmed.n3 .fdmi:first-child{grid-column:1/3}
+.fdmed.n4{grid-template-columns:1fr 1fr}
+.fdmi{position:relative;display:flex}
+.fdmi>*{width:100%}
+.fdmed .fdimg,.fdmed .fdvid{border-radius:0;max-height:520px;height:100%;aspect-ratio:auto}
+.fdmed.n2 .fdimg,.fdmed.n2 .fdvid,.fdmed.n3 .fdmi:not(:first-child) .fdimg,.fdmed.n4 .fdimg,.fdmed.n4 .fdvid{height:240px}
+.fdmore{position:absolute;inset:0;border:0;background:rgba(0,0,0,.5);color:#fff;font-size:30px;cursor:pointer;width:100%}
+.fdsum{display:flex;justify-content:space-between;font-size:13.5px;color:var(--muted,#777);padding-bottom:6px;border-bottom:1px solid var(--line)}
+.fdacts{display:flex;border-bottom:1px solid var(--line);padding:2px 0 6px;gap:4px}
+.fdact{flex:1;border:0;background:none;border-radius:8px;padding:8px;font:inherit;font-size:14px;font-weight:600;color:var(--muted,#666);cursor:pointer}
+.fdact:hover{background:var(--bg)}
+.fdact.on{color:#e0245e}
+.fdc{display:flex;flex-direction:row;gap:8px;background:none;padding:0;align-items:flex-start}
+.fdc.rep{margin-left:46px}
+.fdcm{min-width:0}
+.fdbub{background:var(--bg);border-radius:16px;padding:8px 12px;display:inline-block;max-width:100%;word-break:break-word}
+.fdbub b{display:block;font-size:13px}
+.fdcb{display:flex;gap:10px;align-items:center;padding:2px 10px;font-size:12px}
+.fdlnk{font-weight:600;text-decoration:none}
+.fdlnk.liked{color:#e0245e}
+.fdcl{gap:10px}
+.fdcr{display:flex;gap:8px;align-items:center}
+.fdpill{flex:1;display:flex;align-items:center;gap:2px;background:var(--bg);border-radius:999px;padding:2px 6px 2px 14px}
+.fdpill input{flex:1;border:0;background:none;padding:8px 0;min-width:0}
+.fdpill .fdcin:focus{outline:none}
+.fdib{border:0;background:none;cursor:pointer;font-size:17px;padding:4px 6px;border-radius:50%}
+.fdsend{border:0;background:none;color:#2a7da3;cursor:pointer;font-size:16px;padding:4px 8px}
+.fdp .m{font-size:12.5px}
+.fdcimg img{max-width:220px}
+.fdac{border-radius:14px;overflow:hidden;padding:0}
+.fdac>b,.fdac>.m{padding:0 10px}
+.fdac>.m{padding-bottom:8px}
+.fdcv{border-radius:0;height:140px}
+@media(max-width:600px){.fdmed.n2 .fdimg,.fdmed.n2 .fdvid,.fdmed.n3 .fdmi:not(:first-child) .fdimg,.fdmed.n4 .fdimg,.fdmed.n4 .fdvid{height:170px}.fdc.rep{margin-left:30px}}
 </style>

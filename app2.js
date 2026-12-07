@@ -2720,42 +2720,52 @@
     return '<img class="fdimg" loading="lazy" data-fdbig="'+esc(u)+'" src="'+esc(u)+'" alt="'+esc(m.name||"Ảnh")+'">';
   }
   function fdTxt(t){return esc(t||"").replace(/\n/g,"<br>")}
+  var FD_COL=["#e0245e","#2a7da3","#2e9e6a","#c98a0b","#8b4fd0","#14a3ab","#d9534f","#5b6ee1"];
+  function fdAv(u,big){var n=chName(u),h=0;for(var i=0;i<u.length;i++)h=(h*31+u.charCodeAt(i))%997;return '<span class="fdav'+(big?' big':'')+'" style="background:'+FD_COL[h%FD_COL.length]+'" aria-hidden="true">'+esc(chInit(n))+'</span>'}
+  function fdAgo(ts){
+    var s=Math.max(0,(Date.now()-new Date(ts).getTime())/1000);
+    if(s<60)return "Vừa xong";if(s<3600)return Math.floor(s/60)+" phút trước";if(s<86400)return Math.floor(s/3600)+" giờ trước";
+    if(s<604800)return Math.floor(s/86400)+" ngày trước";return fmtTs(ts);
+  }
   function fdHeart(k,id,arr){
-    var on=fdIn({x:arr},"x",me),n=arr.length;
-    var names=arr.map(chName).join(", ");
-    return '<button type="button" class="fdheart'+(on?' on':'')+'" data-fd="lk" data-k="'+k+'" data-id="'+id+'" aria-pressed="'+on+'" title="'+esc(names)+'">'+(on?'❤️':'🤍')+(n?' '+n:'')+'</button>';
+    var on=fdIn({x:arr},"x",me),n=arr.length,names=arr.map(chName).join(", ");
+    if(k==="c")return '<button type="button" class="fdlnk'+(on?' liked':'')+'" data-fd="lk" data-k="c" data-id="'+id+'" aria-pressed="'+on+'" title="'+esc(names)+'">'+(on?'❤️ ':'')+'Thích'+(n?' · '+n:'')+'</button>';
+    return '<button type="button" class="fdact'+(on?' on':'')+'" data-fd="lk" data-k="p" data-id="'+id+'" aria-pressed="'+on+'" title="'+esc(names)+'"><span aria-hidden="true">'+(on?'❤️':'🤍')+'</span> Thích'+(n?' '+n:'')+'</button>';
   }
   function fdCmHtml(c,post){
-    var mine=c.author===me,own=mine||isBoss();
-    var h='<div class="fdc'+(c.parent_id?' rep':'')+'" id="fdc'+c.id+'"><div class="fdch"><b>'+esc(chName(c.author))+'</b> <span class="m">'+fmtTs(c.created_at)+'</span></div>'+
-      (c.body?'<div>'+fdTxt(c.body)+'</div>':'')+
-      (c.img?'<div class="fdcimg">'+fdMedia({path:c.img,mime:"image/",name:"Ảnh bình luận"})+'</div>':'')+
-      '<div class="fdcb">'+fdHeart("c",c.id,FD.lk.c[c.id]||[])+
-      '<button type="button" class="fdlnk" data-fd="rep" data-id="'+c.id+'" data-post="'+post+'">Trả lời</button>'+
-      (own?'<button type="button" class="fdlnk" data-fd="delc" data-id="'+c.id+'">'+(FD.arm==="c"+c.id?'Bấm lại để xóa':'Xóa')+'</button>':'')+'</div></div>';
-    return h;
+    var own=c.author===me||isBoss();
+    return '<div class="fdc'+(c.parent_id?' rep':'')+'" id="fdc'+c.id+'">'+fdAv(c.author)+'<div class="fdcm"><div class="fdbub"><b>'+esc(chName(c.author))+'</b>'+(c.body?'<div>'+fdTxt(c.body)+'</div>':'')+
+      (c.img?'<div class="fdcimg">'+fdMedia({path:c.img,mime:"image/",name:"Ảnh bình luận"})+'</div>':'')+'</div>'+
+      '<div class="fdcb">'+fdHeart("c",c.id,FD.lk.c[c.id]||[])+'<button type="button" class="fdlnk" data-fd="rep" data-id="'+c.id+'" data-post="'+post+'">Trả lời</button><span class="m">'+fdAgo(c.created_at)+'</span>'+
+      (own?'<button type="button" class="fdlnk" data-fd="delc" data-id="'+c.id+'">'+(FD.arm==="c"+c.id?'Bấm lại để xóa':'Xóa')+'</button>':'')+'</div></div></div>';
+  }
+  function fdMediaGrid(p){
+    var md=p.media||[];if(!md.length)return "";
+    var ex=FD.exp&&FD.exp[p.id],shown=ex?md:md.slice(0,4),more=ex?0:md.length-shown.length;
+    return '<div class="fdmed n'+Math.min(shown.length,4)+'">'+shown.map(function(m,i){
+      return '<div class="fdmi">'+fdMedia(m)+((more>0&&i===3)?'<button type="button" class="fdmore" data-fd="exp" data-id="'+p.id+'">+'+more+'</button>':'')+'</div>';
+    }).join("")+'</div>';
   }
   function fdPostHtml(p){
     var cs=FD.cm[p.id]||[],top=cs.filter(function(c){return !c.parent_id}),own=p.author===me||isBoss();
-    var md=(p.media||[]),al=p.album_id?FD.albums.filter(function(a){return a.id===p.album_id})[0]:null;
+    var al=p.album_id?FD.albums.filter(function(a){return a.id===p.album_id})[0]:null,lk=FD.lk.p[p.id]||[];
     var tags=(p.tags||[]).length?' <span class="m">cùng với '+(p.tags||[]).map(function(t){return '<b>'+esc(chName(t))+'</b>'}).join(", ")+'</span>':'';
     var cmh=top.map(function(c){
       return fdCmHtml(c,p.id)+cs.filter(function(r){return r.parent_id===c.id}).map(function(r){return fdCmHtml(r,p.id)}).join("");
     }).join("");
     var rp=FD.reply&&FD.replyPost===p.id?cs.filter(function(c){return c.id===FD.reply})[0]:null;
     var emo=FD.emo===p.id?'<div class="chemo fdemo">'+CH_EMO.map(function(e){return '<button type="button" data-fd="emo" data-e="'+e+'" aria-label="Chèn '+e+'">'+e+'</button>'}).join("")+'</div>':'';
-    return '<li class="post fdp" id="fdp'+p.id+'"><div class="fdh"><span class="chav">'+esc(chInit(chName(p.author)))+'</span><div><b>'+esc(chName(p.author))+'</b>'+tags+'<div class="m">'+fmtTs(p.created_at)+'</div></div>'+
+    return '<li class="post fdp" id="fdp'+p.id+'"><div class="fdh">'+fdAv(p.author,true)+'<div class="fdwho"><b>'+esc(chName(p.author))+'</b>'+tags+'<div class="m" title="'+fmtTs(p.created_at)+'">'+fdAgo(p.created_at)+(al?' · 📷 <button type="button" class="fdlnk" data-fd="goalb" data-id="'+al.id+'">'+esc(al.name)+'</button>':'')+'</div></div>'+
       (own?'<button type="button" class="fdlnk fdx" data-fd="delp" data-id="'+p.id+'">'+(FD.arm==="p"+p.id?'Bấm lại để xóa':'Xóa bài')+'</button>':'')+'</div>'+
-      (p.body?'<div class="fdbody">'+fdTxt(p.body)+'</div>':'')+
-      (md.length?'<div class="fdmed n'+Math.min(md.length,4)+'">'+md.map(function(m){return fdMedia(m)}).join("")+'</div>':'')+
-      (al?'<button type="button" class="fdalb" data-fd="goalb" data-id="'+al.id+'">📷 Album sự kiện: '+esc(al.name)+'</button>':'')+
-      '<div class="pbar">'+fdHeart("p",p.id,FD.lk.p[p.id]||[])+'<span class="m">'+cs.length+' bình luận</span></div>'+
+      (p.body?'<div class="fdbody">'+fdTxt(p.body)+'</div>':'')+fdMediaGrid(p)+
+      '<div class="fdsum"><span>'+(lk.length?'❤️ '+lk.length:'')+'</span><span>'+cs.length+' bình luận</span></div>'+
+      '<div class="fdacts">'+fdHeart("p",p.id,lk)+'<button type="button" class="fdact" data-fd="cfocus" data-post="'+p.id+'"><span aria-hidden="true">💬</span> Bình luận</button></div>'+
       (cmh?'<div class="fdcl">'+cmh+'</div>':'')+
       '<form class="fdcf" data-post="'+p.id+'">'+(rp?'<div class="m">Đang trả lời '+esc(chName(rp.author))+' <button type="button" class="fdlnk" data-fd="repx">Hủy</button></div>':'')+
-      '<div class="fdcr"><input type="text" class="fdcin" maxlength="500" placeholder="'+(rp?'Viết trả lời...':'Viết bình luận...')+'" aria-label="Bình luận">'+
-      '<button type="button" class="btn fdib" data-fd="emot" data-post="'+p.id+'" aria-label="Chọn icon">😊</button>'+
-      '<label class="btn fdib" aria-label="Đính kèm ảnh">🖼<input type="file" accept="image/*" class="fdcfile" hidden></label>'+
-      '<button type="submit" class="btn pri">Gửi</button></div><div class="m fdcfn">'+(FD.cfiles[p.id]?esc(FD.cfiles[p.id].name):"")+'</div>'+emo+'</form></li>';
+      '<div class="fdcr">'+fdAv(me)+'<div class="fdpill"><input type="text" class="fdcin" maxlength="500" placeholder="'+(rp?'Viết trả lời...':'Viết bình luận...')+'" aria-label="Bình luận">'+
+      '<button type="button" class="fdib" data-fd="emot" data-post="'+p.id+'" aria-label="Chọn icon">😊</button>'+
+      '<label class="fdib" aria-label="Đính kèm ảnh">🖼<input type="file" accept="image/*" class="fdcfile" hidden></label>'+
+      '<button type="submit" class="fdsend" aria-label="Gửi">➤</button></div></div><div class="m fdcfn">'+(FD.cfiles[p.id]?esc(FD.cfiles[p.id].name):"")+'</div>'+emo+'</form></li>';
   }
   function fdAlbumHtml(){
     var a=FD.album?FD.albums.filter(function(x){return x.id===FD.album})[0]:null;
@@ -2774,10 +2784,11 @@
   function fdRender(){
     if(!$("fd-list"))return;
     var cv={};[].forEach.call(document.querySelectorAll("#fd-list .fdcin"),function(i){var f=i.closest("form");if(f&&i.value)cv[f.getAttribute("data-post")]=i.value});
+    if($("fd-me")&&me&&ACC[me]){$("fd-me").innerHTML=fdAv(me,true);var fn=(chName(me).trim().split(/\s+/).pop()||"bạn");$("fd-text").placeholder=fn+" ơi, hôm nay bạn đang nghĩ gì? Hãy chia sẻ nhé..."}
     var tabs=document.querySelectorAll("[data-fdt]");[].forEach.call(tabs,function(b){var on=b.getAttribute("data-fdt")===FD.tab;b.classList.toggle("pri",on);b.setAttribute("aria-pressed",on)});
     $("fd-comp").hidden=FD.tab!=="posts";$("fd-list").hidden=FD.tab!=="posts";$("fd-albums").hidden=FD.tab!=="albums";
-    var sel=$("fd-album");if(sel){var cvv=sel.value;sel.innerHTML='<option value="">Không thêm vào album</option><option value="new">Tạo album mới...</option>'+FD.albums.map(function(a){return '<option value="'+a.id+'">'+esc(a.name)+'</option>'}).join("");sel.value=cvv&&[].some.call(sel.options,function(o){return o.value===cvv})?cvv:"";$("fd-anew").hidden=sel.value!=="new"}
-    var ts=$("fd-tagsel");if(ts&&ts.options.length<2){var pp=chPeople();ts.innerHTML='<option value="">Gắn tên người liên quan...</option>'+Object.keys(pp).filter(function(k){return k!==me}).sort(function(a,b){return pp[a].name.localeCompare(pp[b].name,"vi")}).map(function(k){return '<option value="'+esc(k)+'">'+esc(pp[k].name)+'</option>'}).join("")}
+    var sel=$("fd-album");if(sel){var cvv=sel.value;sel.innerHTML='<option value="">📷 Album sự kiện</option><option value="new">+ Tạo album mới...</option>'+FD.albums.map(function(a){return '<option value="'+a.id+'">'+esc(a.name)+'</option>'}).join("");sel.value=cvv&&[].some.call(sel.options,function(o){return o.value===cvv})?cvv:"";$("fd-anew").hidden=sel.value!=="new"}
+    var ts=$("fd-tagsel");if(ts&&ts.options.length<2){var pp=chPeople();ts.innerHTML='<option value="">🏷 Gắn tên</option>'+Object.keys(pp).filter(function(k){return k!==me}).sort(function(a,b){return pp[a].name.localeCompare(pp[b].name,"vi")}).map(function(k){return '<option value="'+esc(k)+'">'+esc(pp[k].name)+'</option>'}).join("")}
     $("fd-tags").innerHTML=FD.tags.map(function(t){return '<span class="fdchip">'+esc(chName(t))+' <button type="button" data-fd="untag" data-u="'+esc(t)+'" aria-label="Bỏ gắn">×</button></span>'}).join("");
     $("fd-fname").textContent=FD.files.length?FD.files.map(function(f){return f.name}).join(", "):"";
     var paths=[];
@@ -2900,6 +2911,8 @@
       if(k==="delp")fdSoft("feed_posts",id,{deleted:true});else if(k==="delc")fdSoft("feed_comments",id,{deleted:true});else fdSoft("feed_album_items",id,{removed:true});
       return;
     }
+    if(k==="exp"){(FD.exp=FD.exp||{})[id]=1;fdRender();return}
+    if(k==="cfocus"){var ci=document.querySelector('#fdp'+b.getAttribute("data-post")+' .fdcin');if(ci)ci.focus();return}
     if(k==="goalb"||k==="opal"){FD.tab="albums";FD.album=id;fdRender();window.scrollTo(0,0);return}
     if(k==="albback"){FD.album=0;fdRender();return}
   });
