@@ -94,7 +94,7 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
 .tabs2 .btn[disabled]{opacity:.6}
 .bgframe{width:100%;height:calc(100vh - 230px);min-height:560px;border:1px solid var(--line);border-radius:12px;background:#fff}
 @media print{body.pr *{visibility:hidden}body.pr .printable,body.pr .printable *{visibility:visible}body.pr .printable{position:absolute;left:0;top:0;width:100%;box-shadow:none;border:0}}
-</style>
 .aisum{background:var(--soft,#f4f6f8);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:6px 0 10px;line-height:1.55;font-size:14px}
 .aict{display:grid;gap:6px;min-width:240px}
 .aict .formacts{margin-top:4px}
+</style>
