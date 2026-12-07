@@ -3254,7 +3254,7 @@
   function chLoad(first){
     if(!chOk()||CH.loading)return Promise.resolve();
     if(CH.me!==me)chReset();
-    CH.loading=true;
+    CH.loading=true;CH.err="";
     return chSb("chat_members?select=room_id,chat_rooms(id,kind,name,created_at)&username=eq."+encodeURIComponent(me)).then(function(rows){
       CH.rooms=(rows||[]).map(function(r){return r.chat_rooms}).filter(Boolean);
       var ids=CH.rooms.map(function(r){return r.id});
@@ -3332,7 +3332,7 @@
         var l=chLast(r.id),n=chUnread(r.id),nm=chRoomName(r);
         var sn=l?((l.sender===me?"Bạn: ":(r.kind==="group"&&l.sender!=="AI"?chName(l.sender).split(" ").pop()+": ":l.sender==="AI"?"AI: ":""))+(l.img&&!l.body?"[Hình ảnh]":l.body)):"Chưa có tin nhắn";
         return '<button type="button" class="chrow'+(CH.open===r.id?' on':'')+'" data-ch="open" data-r="'+r.id+'"><span class="ava2">'+(r.kind==="group"?'👥':esc(chInit(nm)))+'</span><span class="chtx"><b>'+esc(nm)+'</b><span class="m">'+esc(sn.slice(0,60))+'</span></span><span class="chmeta"><span class="m">'+(l?chTime(l.created_at):"")+'</span>'+(n?'<span class="chbd">'+n+'</span>':'')+'</span></button>';
-      }).join(""):'<p class="m" style="padding:10px">'+(CH.ready?'Chưa có đoạn chat nào. Vào Danh bạ và bấm vào một người để nhắn tin, hoặc bấm + Nhóm.':'Đang tải...')+'</p>')+'</div>';
+      }).join(""):'<p class="m" style="padding:10px">'+(CH.ready?'Chưa có đoạn chat nào. Vào Danh bạ và bấm vào một người để nhắn tin, hoặc bấm + Nhóm.':CH.err?'Chưa tải được tin nhắn: '+esc(CH.err)+'<br><button type="button" class="btn" data-ch="retry" style="margin-top:8px">Thử lại</button>':'Đang tải...')+'</p>')+'</div>';
     }else{
       var pp=chPeople(),ks=Object.keys(pp).filter(function(k){return k!==me&&(!q||pp[k].name.toLowerCase().indexOf(q)>=0||(pp[k].phone||"").indexOf(q)>=0)}).sort(function(a,b){return pp[a].name.localeCompare(pp[b].name,"vi")});
       h+='<div class="chrooms">'+(ks.length?ks.map(function(k){
@@ -3531,6 +3531,7 @@
     var b=e.target.closest("[data-ch]");
     if(!b){var im=e.target.closest("img.chimg");if(im&&im.src)window.open(im.src,"_blank");return}
     var k=b.getAttribute("data-ch"),rid=CH.open;
+    if(k==="retry"){CH.err="";CH.ready=false;chLoad();chPaintSide();return}
     if(k==="tab"){CH.tab=b.getAttribute("data-v");CH.q="";chPaintSide()}
     else if(k==="newg"){CH.panel=CH.panel==="newg"?"":"newg";chPaintSide()}
     else if(k==="closep"){CH.panel="";chPaintSide();chPaintMain()}
