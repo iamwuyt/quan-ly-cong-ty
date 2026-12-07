@@ -914,7 +914,8 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
     {id:"tailieu",l:"Tài liệu",i:"folder"},
     {id:"g:tuvan",l:"Tư vấn khách hàng",i:"msg"},
     {id:"g:ai",l:"Trợ lý AI",i:"spark"},
-    {id:"g:hethong",l:"Hệ thống",i:"cog"}
+    {id:"g:hethong",l:"Hệ thống",i:"cog"},
+    {id:"matkhau",l:"Đổi mật khẩu",i:"key"}
   ];
   var NAV_EMP=[
     {id:"homnay",l:"Hôm nay",i:"note"},
@@ -931,7 +932,7 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
       return '<button type="button" class="nav'+(soon?' soon':'')+'" data-go="'+it.id+'" title="'+it.l+(soon?' (Sắp có)':'')+'">'+ico(it.i)+'<span class="t">'+it.l+'</span>'+(soon?'<span class="tg">Sắp có</span>':bd)+'</button>';
     }).join("");
   }
-  var LIVE={dashboard:1,giaoviec:1,choduyet:1,mytasks:1,lich:1,homnay:1,anuong:1,quytrinh:1,bangtin:1,serial:1,hientruong:1,baogia:1,nhanvien:1,taikhoan:1,phanquyen:1,nhatkyhd:1,caidat:1,uyquyen:1};
+  var LIVE={dashboard:1,giaoviec:1,choduyet:1,mytasks:1,lich:1,homnay:1,anuong:1,quytrinh:1,bangtin:1,serial:1,hientruong:1,baogia:1,matkhau:1,nhanvien:1,taikhoan:1,phanquyen:1,nhatkyhd:1,caidat:1,uyquyen:1};
   function renderGroup(k){
     var g=GROUPS[k],soon=g.items.some(function(it){return !LIVE[it.id]});
     $("p-group").innerHTML='<header class="top"><div><h1>'+g.l+'</h1><p>'+g.d+'</p></div></header>'+
@@ -1145,6 +1146,12 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
   var SET={company:"Công ty (tên đầy đủ)",hours:"08:00 đến 17:30",days:[1,1,1,1,1,1,0]};
   var PRIO_SET={khan:0,cao:2,thuong:7};
   var LOG=[];
+  var PWLOG=[];
+  function pwLog(k,act){
+    PWLOG.unshift({ts:new Date().toISOString(),k:k,by:ACC[me]?ACC[me].name:"",act:act});
+    if(PWLOG.length>500)PWLOG.length=500;
+  }
+  function fmtTs(ts){var d=new Date(ts);return pad(d.getHours())+":"+pad(d.getMinutes())+" "+pad(d.getDate())+"/"+pad(d.getMonth()+1)+"/"+d.getFullYear()}
   function isBossRole(r){return r==="quanly"||r==="admin"}
   function isBoss(){return !!ACC[me]&&isBossRole(ACC[me].role)}
   function isSuper(){return me==="sep"}
@@ -1289,7 +1296,7 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
 
   /* ---------- lưu tạm trên trình duyệt ---------- */
   var SKEY="qlct-v3";
-  function snap(){return {TASKS:TASKS,nid:nid,NOTIF:NOTIF,NOTES:NOTES,nnid:nnid,POSTS:POSTS,pid:pid,LUNCH:LUNCH,PEOPLE:PEOPLE,ACC:ACC,PERM:PERM,EVENTS:EVENTS,QT:QT,qid:qid,NOTICES:NOTICES,ntid:ntid,DELEG:DELEG,dgid:dgid,LOG:LOG,PRIO:PRIO_SET,DEPTS:DEPTS,SET:SET,DRAFTS:DRAFTS,tmpN:tmpN,BASE:BASE,ONT0:ONT0}}
+  function snap(){return {TASKS:TASKS,nid:nid,NOTIF:NOTIF,NOTES:NOTES,nnid:nnid,POSTS:POSTS,pid:pid,LUNCH:LUNCH,PEOPLE:PEOPLE,ACC:ACC,PERM:PERM,EVENTS:EVENTS,QT:QT,qid:qid,NOTICES:NOTICES,ntid:ntid,DELEG:DELEG,dgid:dgid,LOG:LOG,PWLOG:PWLOG,PRIO:PRIO_SET,DEPTS:DEPTS,SET:SET,DRAFTS:DRAFTS,tmpN:tmpN,BASE:BASE,ONT0:ONT0}}
   var BKEY="qlct-v3-big",bigWarned=false;
   function persist(){
     pushRemote();
@@ -1307,7 +1314,7 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
     try{s=JSON.parse(localStorage.getItem(SKEY)||"null")}catch(e){}
     if(!s||!s.TASKS)return false;
     swap(TASKS,s.TASKS);swap(NOTIF,s.NOTIF);swap(NOTES,s.NOTES);swap(POSTS,s.POSTS);swap(LUNCH,s.LUNCH);swap(PEOPLE,s.PEOPLE);swap(ACC,s.ACC);
-    swap(PERM,s.PERM);swap(DELEG,s.DELEG);swap(LOG,s.LOG);swap(PRIO_SET,s.PRIO);swap(DEPTS,s.DEPTS);swap(SET,s.SET);swap(DRAFTS,s.DRAFTS);
+    swap(PERM,s.PERM);swap(DELEG,s.DELEG);swap(LOG,s.LOG);swap(PWLOG,s.PWLOG);swap(PRIO_SET,s.PRIO);swap(DEPTS,s.DEPTS);swap(SET,s.SET);swap(DRAFTS,s.DRAFTS);
     swap(EVENTS,s.EVENTS);swap(QT,s.QT);swap(NOTICES,s.NOTICES);qid=s.qid||1;ntid=s.ntid||1;
     Object.keys(DEFPERM).forEach(function(r){PERM[r]=PERM[r]||{};Object.keys(DEFPERM[r]).forEach(function(p){if(PERM[r][p]===undefined)PERM[r][p]=DEFPERM[r][p]})});
     try{var bg=JSON.parse(localStorage.getItem(BKEY)||"null");if(bg){swap(HAND,bg.HAND);swap(FIELD,bg.FIELD);hdid=bg.hdid||1;fid=bg.fid||1}}catch(e){}
@@ -1422,12 +1429,15 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
       return ['<b>'+k+'</b>',a.name,
         own?"Admin cao nhất":(a.role==="admin"&&!isSuper())?ROLES.admin:'<select data-tkrole="'+k+'" aria-label="Vai trò của '+esc(a.name)+'">'+roleOpts().map(function(r){return '<option value="'+r+'"'+(a.role===r?' selected':'')+'>'+ROLES[r]+'</option>'}).join("")+'</select>',
         a.dept||"Tất cả",a.locked?H.pl("late","Đã khóa"):H.pl("ok","Đang dùng"),
-        (own||(a.role==="admin"&&!isSuper()))?'<span class="m">'+(own?"Không đổi được":"Chỉ admin cao nhất sửa")+'</span>':'<button type="button" class="btn" data-tk="lock" data-k="'+k+'">'+(a.locked?"Mở khóa":"Khóa")+'</button> <button type="button" class="btn" data-tk="reset" data-k="'+k+'">Đặt lại mật khẩu</button>'];
+        (k!==me&&(a.role==="admin"||own)&&!isSuper())?'<span class="m">Ẩn</span>':'<code>'+esc(a.pass)+'</code>',
+        (own||(a.role==="admin"&&!isSuper()))?'<span class="m">'+(own?"Tự đổi ở mục Đổi mật khẩu":"Chỉ admin cao nhất sửa")+'</span>':'<input type="text" data-pwin="'+k+'" maxlength="30" placeholder="Mật khẩu mới" aria-label="Mật khẩu mới cho '+esc(a.name)+'" style="width:130px"> <button type="button" class="btn pri" data-tk="setpw" data-k="'+k+'">Đặt</button> <button type="button" class="btn" data-tk="reset" data-k="'+k+'">Ngẫu nhiên</button> <button type="button" class="btn" data-tk="lock" data-k="'+k+'">'+(a.locked?"Mở khóa":"Khóa")+'</button>'];
     });
+    var hist=PWLOG.slice(0,60).map(function(x){return [fmtTs(x.ts),'<b>'+esc(x.k)+'</b>',esc(x.act),esc(x.by||"")]});
     pg("taikhoan","Tạo tài khoản","Cấp tài khoản cho nhân viên. Tài khoản tạo xong đăng nhập được ngay.",
       (tkMsg?'<section class="panel okmsg" role="status"><b>'+esc(tkMsg)+'</b></section>':"")+
-      H.P("Tài khoản mới",cand.length?'<div class="formgrid"><div class="fld"><label for="tk-who">Nhân viên</label><select id="tk-who">'+cand.map(function(n){return '<option>'+n+'</option>'}).join("")+'</select></div><div class="fld"><label for="tk-user">Tên đăng nhập</label><input type="text" id="tk-user" maxlength="20" value="'+slug(cand[0])+'"></div><div class="fld"><label for="tk-role">Vai trò</label><select id="tk-role">'+roleOpts().slice().sort(function(a,b){return a==="admin"?1:b==="admin"?-1:0}).map(function(r){return '<option value="'+r+'">'+ROLES[r]+'</option>'}).join("")+'</select></div></div><div class="formacts"><button type="button" class="btn pri" data-tk="create">Tạo tài khoản</button></div><p class="m">Hệ thống tạo mật khẩu tạm. Nhân viên đăng nhập bằng mật khẩu đó.</p>'+(isSuper()?'<p class="m">Admin cao nhất tạo được tài khoản Quản trị viên: có đủ quyền như Quản lý nhưng không tạo hoặc sửa được tài khoản Quản trị viên khác.</p>':''):'<p class="m">Mọi nhân viên đang làm việc đều đã có tài khoản. Thêm nhân viên mới ở mục Nhân viên.</p>')+
-      H.P("Tài khoản hiện có",H.T(["Tên đăng nhập","Họ tên","Vai trò","Bộ phận","Trạng thái","Thao tác"],rows)));
+      H.P("Tài khoản mới",cand.length?'<div class="formgrid"><div class="fld"><label for="tk-who">Nhân viên</label><select id="tk-who">'+cand.map(function(n){return '<option>'+n+'</option>'}).join("")+'</select></div><div class="fld"><label for="tk-user">Tên đăng nhập</label><input type="text" id="tk-user" maxlength="20" value="'+slug(cand[0])+'"></div><div class="fld"><label for="tk-pass">Mật khẩu (để trống thì hệ thống tạo mật khẩu tạm)</label><input type="text" id="tk-pass" maxlength="30"></div><div class="fld"><label for="tk-role">Vai trò</label><select id="tk-role">'+roleOpts().slice().sort(function(a,b){return a==="admin"?1:b==="admin"?-1:0}).map(function(r){return '<option value="'+r+'">'+ROLES[r]+'</option>'}).join("")+'</select></div></div><div class="formacts"><button type="button" class="btn pri" data-tk="create">Tạo tài khoản</button></div><p class="m">Nhân viên đăng nhập bằng mật khẩu này và tự đổi được ở mục Đổi mật khẩu.</p>'+(isSuper()?'<p class="m">Admin cao nhất tạo được tài khoản Quản trị viên: có đủ quyền như Quản lý nhưng không tạo hoặc sửa được tài khoản Quản trị viên khác.</p>':''):'<p class="m">Mọi nhân viên đang làm việc đều đã có tài khoản. Thêm nhân viên mới ở mục Nhân viên.</p>')+
+      H.P("Tài khoản hiện có",H.T(["Tên đăng nhập","Họ tên","Vai trò","Bộ phận","Trạng thái","Mật khẩu","Thao tác"],rows))+
+      H.P("Lịch sử mật khẩu",hist.length?H.T(["Thời gian","Tài khoản","Thay đổi","Người thực hiện"],hist):'<p class="m">Chưa có thay đổi mật khẩu nào.</p>'));
   }
   $("p-taikhoan").addEventListener("change",function(e){
     if(e.target.id==="tk-who")$("tk-user").value=slug(e.target.value);
@@ -1444,19 +1454,54 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
       if(!/^[a-z0-9]{2,20}$/.test(u)){toast("Tên đăng nhập gồm 2 đến 20 chữ thường hoặc số, không dấu.");return}
       if(ACC[u]){toast("Tên đăng nhập "+u+" đã có người dùng.");return}
       if($("tk-role").value==="admin"&&!isSuper()){toast("Chỉ admin cao nhất tạo được tài khoản quản trị viên.");return}
-      var pw=newTemp();
+      var cpw=$("tk-pass").value.trim();
+      if(cpw&&cpw.length<4){toast("Mật khẩu cần ít nhất 4 ký tự.");return}
+      var pw=cpw||newTemp();
       ACC[u]={name:who,role:$("tk-role").value,who:who,dept:PEOPLE[who].dept,pass:pw};
       PEOPLE[who].key=u;NOTIF[u]=[];
-      tkMsg="Đã tạo tài khoản "+u+" cho "+who+". Mật khẩu tạm: "+pw+". Đăng xuất và đăng nhập thử.";
+      tkMsg="Đã tạo tài khoản "+u+" cho "+who+". Mật khẩu: "+pw+". Đăng xuất và đăng nhập thử.";
+      pwLog(u,cpw?"Tạo tài khoản, quản trị đặt mật khẩu":"Tạo tài khoản, mật khẩu tạm");
       log("Tạo tài khoản "+u+" cho "+who+" ("+ROLES[$("tk-role").value]+")");toast("Đã tạo tài khoản "+u+".");
+    }else if(act==="setpw"){
+      var inp=document.querySelector('#p-taikhoan [data-pwin="'+k+'"]'),np=inp?inp.value.trim():"";
+      if(np.length<4){toast("Mật khẩu cần ít nhất 4 ký tự.");return}
+      if(np===ACC[k].pass){toast("Mật khẩu mới trùng mật khẩu hiện tại.");return}
+      ACC[k].pass=np;tkMsg="Đã đặt mật khẩu mới cho "+k+": "+np+".";
+      pwLog(k,"Quản trị đặt mật khẩu mới");log("Đặt mật khẩu tài khoản "+k);toast("Đã đặt mật khẩu cho "+k+".");
     }else if(act==="lock"){
       ACC[k].locked=!ACC[k].locked;tkMsg="";
       log((ACC[k].locked?"Khóa":"Mở khóa")+" tài khoản "+k);toast((ACC[k].locked?"Đã khóa ":"Đã mở khóa ")+"tài khoản "+k+".");
     }else if(act==="reset"){
       var pw2=newTemp();ACC[k].pass=pw2;ACC[k].locked=false;
       tkMsg="Mật khẩu mới của "+k+": "+pw2+". Gửi cho "+ACC[k].name+".";
-      log("Đặt lại mật khẩu tài khoản "+k);toast("Đã đặt lại mật khẩu cho "+k+".");
+      pwLog(k,"Đặt lại mật khẩu ngẫu nhiên");log("Đặt lại mật khẩu tài khoản "+k);toast("Đã đặt lại mật khẩu cho "+k+".");
     }
+    refresh();
+  });
+
+  /* đổi mật khẩu của chính mình (mọi tài khoản) */
+  (function(){
+    var b=$("p-baogia");
+    if(b&&!$("p-matkhau")){var d=b.cloneNode(false);d.id="p-matkhau";d.hidden=true;b.parentNode.insertBefore(d,b.nextSibling)}
+  })();
+  var pwMsg="";
+  function renderPW(){
+    var mine=PWLOG.filter(function(x){return x.k===me}).slice(0,10).map(function(x){return [fmtTs(x.ts),esc(x.act),esc(x.by||"")]});
+    pg("matkhau","Đổi mật khẩu","Đổi mật khẩu của chính bạn. Quản trị viên xem được mật khẩu hiện tại của tài khoản.",
+      (pwMsg?'<section class="panel okmsg" role="status"><b>'+esc(pwMsg)+'</b></section>':"")+
+      H.P("Mật khẩu mới",'<div class="formgrid"><div class="fld"><label for="pw-old">Mật khẩu hiện tại</label><input type="password" id="pw-old" autocomplete="current-password" maxlength="30"></div><div class="fld"><label for="pw-new">Mật khẩu mới (ít nhất 4 ký tự)</label><input type="password" id="pw-new" autocomplete="new-password" maxlength="30"></div><div class="fld"><label for="pw-new2">Nhập lại mật khẩu mới</label><input type="password" id="pw-new2" autocomplete="new-password" maxlength="30"></div></div><div class="formacts"><button type="button" class="btn pri" data-pw="save">Đổi mật khẩu</button></div>')+
+      H.P("Lần đổi gần đây",mine.length?H.T(["Thời gian","Thay đổi","Người thực hiện"],mine):'<p class="m">Chưa có lần đổi nào.</p>'));
+    pwMsg="";
+  }
+  $("p-matkhau").addEventListener("click",function(e){
+    var b=e.target.closest("button[data-pw]");if(!b)return;
+    var o=$("pw-old").value,n1=$("pw-new").value,n2=$("pw-new2").value,a=ACC[me];
+    if(o!==a.pass){toast("Mật khẩu hiện tại chưa đúng.");return}
+    if(n1.length<4){toast("Mật khẩu mới cần ít nhất 4 ký tự.");return}
+    if(n1!==n2){toast("Hai lần nhập mật khẩu mới chưa giống nhau.");return}
+    if(n1===o){toast("Mật khẩu mới trùng mật khẩu hiện tại.");return}
+    a.pass=n1;pwMsg="Đã đổi mật khẩu. Lần đăng nhập sau dùng mật khẩu mới.";
+    pwLog(me,"Tự đổi mật khẩu");log("Tự đổi mật khẩu");
     refresh();
   });
 
@@ -1500,6 +1545,23 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
   function nkBody(){$("nk-body").innerHTML=H.T(["Thời gian","Người","Hành động","Kết quả"],nkRows())}
   $("p-nhatkyhd").addEventListener("input",function(e){if(e.target.id==="nk-q"){nkq=e.target.value;nkBody()}});
 
+  /* key Gemini: chỉ lưu trên trình duyệt này, không đồng bộ lên Supabase */
+  var GKEY="qlct-gemini";
+  function gemGet(){try{return JSON.parse(localStorage.getItem(GKEY)||"null")||{}}catch(e){return {}}}
+  function gemSet(o){try{localStorage.setItem(GKEY,JSON.stringify(o))}catch(e){}}
+  function gemAsk(prompt){
+    var g=gemGet();
+    if(!g.key)return Promise.reject(new Error("chưa nhập key"));
+    return fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(g.model||"gemini-4-hydrogen")+":generateContent",{
+      method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":g.key},
+      body:JSON.stringify({contents:[{parts:[{text:prompt}]}]})
+    }).then(function(r){return r.json().then(function(j){
+      if(!r.ok)throw new Error((j.error&&j.error.message)||("lỗi "+r.status));
+      var ps=j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts;
+      return ps?ps.map(function(p){return p.text||""}).join(""):"";
+    })});
+  }
+
   /* cài đặt chung */
   var DAYN=["T2","T3","T4","T5","T6","T7","CN"];
   function renderCDat(){
@@ -1512,6 +1574,7 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
       }).join("")+'</div><div class="tools" style="margin-top:10px"><input type="text" id="st-newdept" placeholder="Tên bộ phận mới" maxlength="30"><button type="button" class="btn pri" data-st="adddept">Thêm bộ phận</button></div>')+
       H.P("Mức ưu tiên tính theo hạn công việc",'<p class="sub">Không cần chọn tay. Hệ thống tự tính từ ngày hạn, việc gần hạn thì ưu tiên cao.</p><div class="formgrid"><div class="fld"><label for="st-khan">Khẩn: còn tối đa (ngày)</label><input type="number" id="st-khan" min="0" max="3" value="'+PRIO_SET.khan+'"></div><div class="fld"><label for="st-cao">Cao: còn tối đa (ngày)</label><input type="number" id="st-cao" min="1" max="7" value="'+PRIO_SET.cao+'"></div><div class="fld"><label for="st-thuong">Thường: còn tối đa (ngày)</label><input type="number" id="st-thuong" min="2" max="30" value="'+PRIO_SET.thuong+'"></div></div><p class="m">Hạn xa hơn mức Thường là mức Thấp. Việc quá hạn tự thành Trễ hạn.</p><div class="formacts"><button type="button" class="btn pri" data-st="saveprio">Lưu mức ưu tiên</button></div>'+
         '<h3>Trạng thái việc</h3><div class="chips2">'+H.pl("wait","Mới")+H.pl("doing","Đang làm")+H.pl("soon","Chờ duyệt")+H.pl("ok","Hoàn thành")+H.pl("late","Trễ hạn")+'</div><p class="m">Trễ hạn là trạng thái tự động khi việc chưa xong mà đã quá hạn.</p>')+
+      H.P("Kết nối AI (Gemini)",'<p class="sub">Nhập key Gemini API miễn phí để thử các chức năng AI sau này. Key chỉ lưu trên trình duyệt này, không đưa lên Supabase và không gửi cho ai khác. Lấy key ở aistudio.google.com.</p><div class="formgrid"><div class="fld"><label for="ai-model">Model</label><input type="text" id="ai-model" maxlength="60" value="'+esc(gemGet().model||"gemini-4-hydrogen")+'"></div><div class="fld"><label for="ai-key">Gemini API key</label><input type="password" id="ai-key" autocomplete="off" maxlength="120" placeholder="'+(gemGet().key?'Đã lưu key kết thúc …'+esc(gemGet().key.slice(-4))+', nhập key mới để thay':'Dán key vào đây')+'"></div></div><div class="formacts"><button type="button" class="btn pri" data-st="aisave">Lưu</button> <button type="button" class="btn" data-st="aitest">Thử kết nối</button> <button type="button" class="btn" data-st="aiclear">Xóa key</button></div><p class="m" id="ai-out" role="status"></p>')+
       H.P("Dữ liệu trên trình duyệt này",'<p>Dữ liệu được lưu tạm trên trình duyệt này, tải lại trang không mất.</p><div class="formacts"><button type="button" class="btn" data-st="reset">Xóa hết dữ liệu và bắt đầu lại</button></div>'));
   }
   $("p-caidat").addEventListener("click",function(e){
@@ -1532,6 +1595,18 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
       var a=Number($("st-khan").value),c=Number($("st-cao").value),t=Number($("st-thuong").value);
       if(!(a>=0&&c>a&&t>c)){toast("Số ngày phải tăng dần: Khẩn nhỏ hơn Cao, Cao nhỏ hơn Thường.");return}
       PRIO_SET.khan=a;PRIO_SET.cao=c;PRIO_SET.thuong=t;log("Đổi cách tính mức ưu tiên theo hạn");toast("Đã lưu mức ưu tiên.");
+    }else if(k==="aisave"){
+      var g=gemGet(),nk=$("ai-key").value.trim(),nm=$("ai-model").value.trim()||"gemini-4-hydrogen";
+      if(!nk&&!g.key){toast("Dán key Gemini vào ô trước khi lưu.");return}
+      gemSet({key:nk||g.key,model:nm});log("Lưu cấu hình Gemini (model "+nm+")");toast("Đã lưu cấu hình Gemini trên trình duyệt này.");
+    }else if(k==="aiclear"){
+      gemSet({});log("Xóa key Gemini");toast("Đã xóa key Gemini.");
+    }else if(k==="aitest"){
+      var o=$("ai-out"),tk=$("ai-key").value.trim();
+      if(tk)gemSet({key:tk,model:$("ai-model").value.trim()||"gemini-4-hydrogen"});
+      o.textContent="Đang thử kết nối…";
+      gemAsk("Trả lời đúng một câu ngắn bằng tiếng Việt: kết nối thành công.").then(function(t){o.textContent="Kết nối được. AI trả lời: "+t.trim().slice(0,200)}).catch(function(er){o.textContent="Chưa kết nối được: "+er.message});
+      return;
     }else if(k==="reset"){resetDemo();return}
     refresh();
   });
@@ -1581,7 +1656,7 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
     if(can("baogia"))n.push({id:"baogia",l:"Báo giá",i:"quote"},{id:"hopdong",l:"Hợp đồng",i:"contract"},{id:"sanpham",l:"Sản phẩm và bảng giá",i:"box"});
     if(can("chamcong"))n.push({id:"chamcong",l:"Chấm công",i:"clock"});
     if(can("taikhoan"))n.push({id:"nhanvien",l:"Nhân viên",i:"staff"},{id:"taikhoan",l:"Tạo tài khoản",i:"userplus"},{id:"phanquyen",l:"Phân quyền",i:"key"},{id:"nhatkyhd",l:"Nhật ký",i:"activity"},{id:"caidat",l:"Cài đặt chung",i:"cog"});
-    n.push({id:"bantin",l:"Bảng tin chung",i:"megaphone"},{id:"anuong",l:"Đặt lịch ăn trưa",i:"coffee"},{id:"tailieu",l:"Tài liệu",i:"folder"},{id:"trolyai",l:"Hỏi đáp với AI",i:"spark"});
+    n.push({id:"bantin",l:"Bảng tin chung",i:"megaphone"},{id:"anuong",l:"Đặt lịch ăn trưa",i:"coffee"},{id:"tailieu",l:"Tài liệu",i:"folder"},{id:"trolyai",l:"Hỏi đáp với AI",i:"spark"},{id:"matkhau",l:"Đổi mật khẩu",i:"key"});
     return n;
   }
   function allowed(id){
@@ -2269,6 +2344,7 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
     else if(cur==="hientruong")renderFH();
     else if(cur==="baogia")renderBG();
     else if(cur==="nhanvien")renderNV();
+    else if(cur==="matkhau")renderPW();
     else if(cur==="taikhoan")renderTK();
     else if(cur==="phanquyen")renderPQ();
     else if(cur==="nhatkyhd")renderNK();
