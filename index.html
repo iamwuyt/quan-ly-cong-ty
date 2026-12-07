@@ -1561,7 +1561,6 @@ html .pill{display:inline-flex;align-items:center;gap:6px}
     LOG.unshift({t:nowLabel(),who:who||(ACC[me]?ACC[me].name:"Chưa đăng nhập"),act:act,ok:ok!==false,kind:kind||"change"});
     if(LOG.length>300)LOG.length=300;
   }
-  function addDays(iso,n){return new Date(Date.parse(iso)+n*86400000).toISOString().slice(0,10)}
   function slug(s){return s.replace(/[đĐ]/g,"d").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"")}
 
   /* mức ưu tiên tự tính theo hạn */
@@ -1757,15 +1756,18 @@ html .pill{display:inline-flex;align-items:center;gap:6px}
   function softToast(msg){var el=$("toast");el.textContent=msg;el.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(function(){el.hidden=true},8000)}
   function fetchRows(){return fetch(SB_URL+"/rest/v1/kv?select=key,value,updated_at&key=in.(main,big)",{headers:sbh()}).then(function(r){return r.json()})}
   /* ghi dữ liệu từ Supabase vào bộ nhớ trình duyệt; trả về true nếu có bản mới */
+  /* so sánh thời điểm lưu bằng '=' chứ không dùng '>=': đồng hồ máy khác nhau có thể làm bản mới của người khác bị coi là cũ */
+  function sameTs(a,b){return new Date(a).getTime()===new Date(b).getTime()}
   function applyRows(all,force){
     var m={};all.forEach(function(r){m[r.key]=r});
     if(!m.main)return false;
     var lts=lsGet(TSKEY);
-    if(!force&&lts&&new Date(lts)>=new Date(m.main.updated_at))return false;
+    if(!force&&lts&&sameTs(lts,m.main.updated_at))return false;
     try{
       localStorage.setItem(SKEY,JSON.stringify(m.main.value));
       if(m.big)localStorage.setItem(BKEY,JSON.stringify(m.big.value));
       localStorage.setItem(TSKEY,m.main.updated_at);
+      BASE_M=JSON.stringify(m.main.value);if(m.big)BASE_B=JSON.stringify(m.big.value);
     }catch(e){return false}
     return true;
   }
@@ -1799,25 +1801,122 @@ html .pill{display:inline-flex;align-items:center;gap:6px}
     if(typeof fetch!=="function"){fn();return}
     syncNow().catch(function(){}).then(fn);
   }
-  /* lưu lên Supabase, chống ghi đè: chỉ lưu được khi chưa ai lưu thêm sau lần đồng bộ cuối */
+  /* ---- gộp thay đổi khi hai người lưu cùng lúc (so 3 bản: lúc đồng bộ gần nhất / của mình / của người kia) ---- */
+  var BASE_M=null,BASE_B=null;
+  function jEq(a,b){return JSON.stringify(a)===JSON.stringify(b)}
+  function jClone(x){return x===undefined?undefined:JSON.parse(JSON.stringify(x))}
+  function isObj(x){return x&&typeof x==="object"&&!Array.isArray(x)}
+  function allObjs(a){return a.length>0&&a.every(isObj)}
+  function hasIds(a){return a.length>0&&a.every(function(x){return isObj(x)&&x.id!==undefined&&x.id!==null})}
+  var CNTRE=/^(nid|nnid|pid|plid|qid|ntid|dgid|rqid|wrid|tmpN|hdid|fid)$/;
+  function m3(b,l,r,key){
+    if(jEq(l,r))return l;
+    if(jEq(l,b))return r;
+    if(jEq(r,b))return l;
+    if(l===undefined)return r;
+    if(r===undefined)return l;
+    if(typeof l==="number"&&typeof r==="number"&&CNTRE.test(key||""))return Math.max(l,r);
+    if(Array.isArray(l)&&Array.isArray(r))return mArr(Array.isArray(b)?b:[],l,r);
+    if(isObj(l)&&isObj(r))return mObj(isObj(b)?b:{},l,r);
+    return l;
+  }
+  function mObj(b,l,r){
+    var out={},seen={};
+    Object.keys(r).concat(Object.keys(l)).forEach(function(k){
+      if(seen[k])return;seen[k]=1;
+      var v=m3(b[k],l[k],r[k],k);
+      if(v!==undefined)out[k]=v;
+    });
+    return out;
+  }
+  function mArr(b,l,r){
+    if(hasIds(l)&&hasIds(r)){
+      var bi={},ri={},li={},maxId=0,numeric=true;
+      b.forEach(function(x){if(isObj(x)&&x.id!==undefined)bi[String(x.id)]=x});
+      r.forEach(function(x){ri[String(x.id)]=x;if(typeof x.id==="number")maxId=Math.max(maxId,x.id);else numeric=false});
+      l=l.map(function(x){
+        var k=String(x.id);
+        if(!bi[k]&&ri[k]&&!jEq(x,ri[k])&&numeric&&typeof x.id==="number"){/* hai người cùng tạo mục mới trùng số: đổi số của mục mình */
+          maxId++;var c=jClone(x);c.id=maxId;return c;
+        }
+        if(typeof x.id==="number")maxId=Math.max(maxId,x.id);
+        return x;
+      });
+      l.forEach(function(x){li[String(x.id)]=x});
+      var order=[],seen={},out=[];
+      r.forEach(function(x){order.push(String(x.id))});
+      l.forEach(function(x){order.push(String(x.id))});
+      order.forEach(function(k){
+        if(seen[k])return;seen[k]=1;
+        var v=m3(bi[k],li[k],ri[k],"");
+        if(v!==undefined)out.push(v);
+      });
+      return out;
+    }
+    if(allObjs(l)&&allObjs(r)&&(b.length===0||allObjs(b))){
+      var inB={},inR={},inL={};
+      b.forEach(function(x){inB[JSON.stringify(x)]=1});
+      r.forEach(function(x){inR[JSON.stringify(x)]=1});
+      l.forEach(function(x){inL[JSON.stringify(x)]=1});
+      var fresh=l.filter(function(x){var j=JSON.stringify(x);return !inB[j]&&!inR[j]});
+      var kept=r.filter(function(x){var j=JSON.stringify(x);return !(inB[j]&&!inL[j])});
+      return fresh.concat(kept);
+    }
+    return l;
+  }
+  var CNTPAIR={TASKS:"nid",NOTES:"nnid",POSTS:"pid",PLAN:"plid",QT:"qid",NOTICES:"ntid",DELEG:"dgid",REQS:"rqid",WREP:"wrid",HAND:"hdid",FIELD:"fid"};
+  function fixCounters(o){
+    if(!isObj(o))return o;
+    Object.keys(CNTPAIR).forEach(function(k){
+      if(!Array.isArray(o[k]))return;
+      var mx=0;o[k].forEach(function(x){if(isObj(x)&&typeof x.id==="number")mx=Math.max(mx,x.id)});
+      var c=CNTPAIR[k];if(typeof o[c]!=="number"||o[c]<=mx)o[c]=mx+1;
+    });
+    return o;
+  }
+  /* lưu lên Supabase, chống ghi đè: nếu người khác vừa lưu thì tự gộp hai bên rồi lưu lại */
   function pushRemote(){
     if(typeof fetch!=="function")return;
     clearTimeout(pushT);dirty=true;
-    pushT=setTimeout(function(){
-      var ts=new Date().toISOString(),lts=lsGet(TSKEY),h=sbh(),p;
-      h["Prefer"]="return=representation";
-      if(lts)p=fetch(SB_URL+"/rest/v1/kv?key=eq.main&updated_at=eq."+encodeURIComponent(lts),{method:"PATCH",headers:h,body:JSON.stringify({value:snap(),updated_at:ts})}).then(function(r){return r.json()});
-      else{var h0=sbh();h0["Prefer"]="resolution=ignore-duplicates,return=representation";p=fetch(SB_URL+"/rest/v1/kv?on_conflict=key",{method:"POST",headers:h0,body:JSON.stringify([{key:"main",value:snap(),updated_at:ts}])}).then(function(r){return r.json()})}
-      p.then(function(rows){
-        if(!Array.isArray(rows))throw new Error("net");
-        if(!rows.length){
-          return pullForce().then(function(){dirty=false;softToast("Có người vừa thao tác cùng lúc nên thay đổi của bạn chưa được lưu. Dữ liệu đã được làm mới, vui lòng thử lại sau ít phút.")});
-        }
-        try{localStorage.setItem(TSKEY,ts)}catch(e){}
-        var h2=sbh();h2["Prefer"]="resolution=merge-duplicates,return=minimal";
-        return fetch(SB_URL+"/rest/v1/kv?on_conflict=key",{method:"POST",headers:h2,body:JSON.stringify([{key:"big",value:{HAND:HAND,hdid:hdid,FIELD:FIELD,fid:fid},updated_at:ts}])}).then(function(){dirty=false});
-      }).catch(function(){dirty=false});
-    },800);
+    pushT=setTimeout(function(){doPush(0)},800);
+  }
+  function doPush(tries){
+    var ts=new Date().toISOString(),lts=lsGet(TSKEY),h=sbh(),p,sent=JSON.stringify(snap());
+    h["Prefer"]="return=representation";
+    if(lts)p=fetch(SB_URL+"/rest/v1/kv?key=eq.main&updated_at=eq."+encodeURIComponent(lts),{method:"PATCH",headers:h,body:JSON.stringify({value:JSON.parse(sent),updated_at:ts})}).then(function(r){return r.json()});
+    else{var h0=sbh();h0["Prefer"]="resolution=ignore-duplicates,return=representation";p=fetch(SB_URL+"/rest/v1/kv?on_conflict=key",{method:"POST",headers:h0,body:JSON.stringify([{key:"main",value:JSON.parse(sent),updated_at:ts}])}).then(function(r){return r.json()})}
+    p.then(function(rows){
+      if(!Array.isArray(rows))throw new Error("net");
+      if(!rows.length)return resolveConflict(tries);
+      try{localStorage.setItem(TSKEY,ts)}catch(e){}
+      BASE_M=sent;
+      var big=JSON.stringify({HAND:HAND,hdid:hdid,FIELD:FIELD,fid:fid});
+      var h2=sbh();h2["Prefer"]="resolution=merge-duplicates,return=minimal";
+      return fetch(SB_URL+"/rest/v1/kv?on_conflict=key",{method:"POST",headers:h2,body:JSON.stringify([{key:"big",value:JSON.parse(big),updated_at:ts}])}).then(function(){BASE_B=big;dirty=false});
+    }).catch(function(){dirty=false});
+  }
+  function resolveConflict(tries){
+    if(tries>=3){
+      return pullForce().then(function(){dirty=false;softToast("Nhiều người đang sửa cùng lúc nên thay đổi của bạn chưa lưu được. Dữ liệu đã được làm mới, vui lòng làm lại.")});
+    }
+    return fetchRows().then(function(all){
+      var m={};(Array.isArray(all)?all:[]).forEach(function(r){m[r.key]=r});
+      if(!m.main){dirty=false;return}
+      var localMain=jClone(snap()),localBig={HAND:HAND,hdid:hdid,FIELD:FIELD,fid:fid};
+      var baseM=null,baseB=null;try{baseM=BASE_M?JSON.parse(BASE_M):null;baseB=BASE_B?JSON.parse(BASE_B):null}catch(e){}
+      var mergedM=fixCounters(m3(baseM||{},localMain,m.main.value,""));
+      var mergedB=m.big?fixCounters(m3(baseB||{},jClone(localBig),m.big.value,"")):localBig;
+      try{
+        localStorage.setItem(SKEY,JSON.stringify(mergedM));
+        localStorage.setItem(BKEY,JSON.stringify(mergedB));
+        localStorage.setItem(TSKEY,m.main.updated_at);
+      }catch(e){dirty=false;return}
+      BASE_M=JSON.stringify(m.main.value);BASE_B=m.big?JSON.stringify(m.big.value):null;
+      var pl=ntfLen();
+      restore();if(me){repaint();ntfShow(pl)}
+      softToast("Có người vừa lưu cùng lúc, hệ thống đã tự gộp thay đổi của bạn với của họ.");
+      return doPush(tries+1);
+    }).catch(function(){dirty=false});
   }
   function pullRemote(){
     if(typeof fetch!=="function")return;
@@ -1846,7 +1945,7 @@ html .pill{display:inline-flex;align-items:center;gap:6px}
     polling=true;
     fetch(SB_URL+"/rest/v1/kv?select=key,updated_at&key=eq.main",{headers:sbh()}).then(function(r){return r.json()}).then(function(rows){
       var lts=lsGet(TSKEY);
-      if(!Array.isArray(rows)||!rows[0]||(lts&&new Date(lts)>=new Date(rows[0].updated_at))){polling=false;return}
+      if(!Array.isArray(rows)||!rows[0]||(lts&&sameTs(lts,rows[0].updated_at))){polling=false;return}
       return fetchRows().then(function(all){
         polling=false;
         if(dirty||!Array.isArray(all))return;
@@ -5627,7 +5726,7 @@ html .pill{display:inline-flex;align-items:center;gap:6px}
   /* SAVE:END */
 
   /* ---------- khởi tạo ---------- */
-  computeBase();restore();pullRemote();afterSync(sesResume);
+  computeBase();restore();try{BASE_M=localStorage.getItem(SKEY);BASE_B=localStorage.getItem(BKEY)}catch(e){}pullRemote();afterSync(sesResume);
   setInterval(pollRemote,5000);
   window.addEventListener("focus",pollRemote);
 })();
