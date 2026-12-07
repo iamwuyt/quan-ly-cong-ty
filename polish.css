@@ -380,4 +380,28 @@ body{overscroll-behavior-y:none}
 .ava2 .avimg,.fdav .avimg{border-radius:50%}
 .ava2,.fdav{overflow:hidden}
 .avrow{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}
+/* ---- bộ màu trạng thái thống nhất: đỏ trễ, xanh dương đang làm, vàng chờ duyệt, xanh lá xong, xám mới ---- */
+:root{--st-wait:#6b7a8a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--st-wait:#9aa8b6}}
+:root[data-theme="dark"]{--st-wait:#9aa8b6}
+html .pill{display:inline-flex;align-items:center;gap:6px}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+.pill.late{color:var(--late)}.pill.doing{color:var(--doing)}.pill.soon,.pill.review{color:var(--review)}.pill.ok,.pill.done{color:var(--done)}.pill.wait{color:var(--st-wait)}
+.tcard{border-left-width:4px}.tcard.late{border-left-color:var(--late)}
+.bad{color:var(--late);font-weight:600}
+/* ---- biểu đồ thanh ngang ---- */
+.stleg{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin:2px 0 10px}
+.stleg span{display:inline-flex;align-items:center;gap:6px}
+.stleg i{width:11px;height:11px;border-radius:3px;display:inline-block}
+.sw-late,.sg-late{background:var(--late)}.sw-doing,.sg-doing{background:var(--doing)}.sw-soon,.sg-soon{background:var(--review)}.sw-ok,.sg-ok{background:var(--done)}.sw-wait,.sg-wait{background:var(--st-wait)}
+.hbars{display:flex;flex-direction:column;gap:9px}
+.hbr{display:grid;grid-template-columns:minmax(96px,170px) 1fr 30px;gap:12px;align-items:center}
+.hbn{font-size:13.5px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hbn small{display:block;font-size:11.5px;font-weight:400;color:var(--muted)}
+.hbt{display:flex;height:20px;background:var(--bg);border-radius:6px;overflow:hidden;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--line) 70%,transparent)}
+.sg{display:grid;place-items:center;font-size:11.5px;font-weight:700;color:#fff;min-width:0;border-right:2px solid var(--surface)}
+.sg:last-child{border-right:0}
+.hbv{font-size:13px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+@media (max-width:560px){.hbr{grid-template-columns:1fr 28px;row-gap:3px}.hbn{grid-column:1/-1}}
+.req .pill{justify-self:start}
 </style>

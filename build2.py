@@ -319,6 +319,7 @@ giaoviec='''
 <div class="page stack" id="p-bathongbao" hidden></div>
 <div class="page stack" id="p-tinnhan" hidden></div>
 <div class="page stack" id="p-saoluu" hidden></div>
+<div class="page stack" id="p-trangchu" hidden></div>
 <div class="page stack" id="p-taiquan" hidden></div>
 <div class="page stack" id="p-avatar" hidden></div>
 <div class="page stack" id="p-datlai" hidden></div>
