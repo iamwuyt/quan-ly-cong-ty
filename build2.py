@@ -279,7 +279,7 @@ giaoviec='''
 </div>
 
 <div class="page stack" id="p-mytasks" hidden>
-  <header class="top"><div><h1>Việc của tôi</h1><p id="e-sub"></p></div></header>
+  <header class="top"><div><h1>Dashboard của tôi</h1><p id="e-sub"></p></div></header>
   <section class="kpis" id="e-kpis" aria-label="Chỉ số của tôi"></section>
   <section class="panel" aria-labelledby="h-etasks">
     <h2 id="h-etasks">Danh sách việc</h2>
@@ -338,7 +338,7 @@ giaoviec='''
 </div>
 
 <div class="page stack" id="p-anuong" hidden>
-  <header class="top"><div><h1>Đặt lịch ăn trưa</h1><p>Mỗi ngày chọn ăn trưa công ty hoặc tự ăn, cho 3 ngày tới.</p></div></header>
+  <header class="top"><div><h1>Đặt lịch ăn trưa</h1><p>Mỗi ngày chọn ăn trưa công ty hoặc tự ăn, cho cả tuần này (thứ 2 đến thứ 7). Sang tuần mới lịch tự làm mới.</p></div></header>
   <div class="stack" id="ln-list"></div>
 </div>
 
