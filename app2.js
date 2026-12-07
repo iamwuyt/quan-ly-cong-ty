@@ -163,7 +163,7 @@
       {id:"messenger",l:"Messenger",i:"msg",ph:3,s:"Tin nhắn trên fanpage"},
       {id:"zalo",l:"Zalo",i:"chat",ph:3,s:"Tin nhắn trên Zalo"},
       {id:"chatbot",l:"Chatbot tư vấn",i:"bot",ph:3,s:"Cài đặt chung cho cả hai"}]},
-    ai:{l:"Trợ lý AI",i:"spark",d:"Hỏi đáp, nhắc việc, nhật ký và quy tắc kiểm soát AI.",items:[
+    ai:{l:"Trợ lý AI",i:"spark",d:"Hỏi đáp, tóm tắt, báo cáo tuần, tìm kiếm; quản lý còn có cảnh báo, nhắc việc, nhật ký và quy tắc AI.",items:[
       {id:"trolyai",l:"Hỏi đáp với AI",i:"spark",ph:2,s:"Hỏi về dữ liệu công ty"},
       {id:"tomtat",l:"Tóm tắt buổi sáng",i:"spark",ph:2,s:"Đầu ngày AI tóm tắt cho sếp"},
       {id:"baocaotuan",l:"Báo cáo tuần tự soạn",i:"report",ph:2,s:"AI viết sẵn, sếp duyệt"},
@@ -205,7 +205,7 @@
     {id:"bantin",l:"Bảng tin chung",i:"megaphone"},
     {id:"anuong",l:"Đặt lịch ăn trưa",i:"coffee"},
     {id:"tailieu",l:"Tài liệu",i:"folder"},
-    {id:"trolyai",l:"Hỏi đáp với AI",i:"spark"}
+    {id:"g:ai",l:"Trợ lý AI",i:"spark"}
   ];
   function navHtml(list){
     return list.map(function(it){
@@ -214,11 +214,11 @@
       return '<button type="button" class="nav'+(soon?' soon':'')+'" data-go="'+it.id+'" title="'+it.l+(soon?' (Sắp có)':'')+'">'+ico(it.i)+'<span class="t">'+it.l+'</span>'+(soon?'<span class="tg">Sắp có</span>':bd)+'</button>';
     }).join("");
   }
-  var LIVE={dashboard:1,giaoviec:1,choduyet:1,mytasks:1,lich:1,homnay:1,anuong:1,quytrinh:1,bangtin:1,serial:1,hientruong:1,baogia:1,matkhau:1,nhanvien:1,taikhoan:1,phanquyen:1,nhatkyhd:1,caidat:1,uyquyen:1,tailieu:1,dontu:1,trolyai:1};
+  var LIVE={dashboard:1,giaoviec:1,choduyet:1,mytasks:1,lich:1,homnay:1,anuong:1,quytrinh:1,bangtin:1,serial:1,hientruong:1,baogia:1,matkhau:1,nhanvien:1,taikhoan:1,phanquyen:1,nhatkyhd:1,caidat:1,uyquyen:1,tailieu:1,dontu:1,trolyai:1,tomtat:1,baocaotuan:1,timkiem:1,canhbao:1,nhactre:1,nhatkyai:1,quytacai:1};
   function renderGroup(k){
-    var g=GROUPS[k],staff=!isBoss(),soon=g.items.some(function(it){return !LIVE[it.id]}),locked=false;
+    var g=GROUPS[k],staff=!isBoss(),items=(staff&&k==="ai")?g.items.filter(function(it){return AISTAFF[it.id]}):g.items,soon=items.some(function(it){return !LIVE[it.id]}),locked=false;
     $("p-group").innerHTML='<header class="top"><div><h1>'+g.l+'</h1><p>'+g.d+'</p></div></header>'+
-      '<div class="tiles">'+g.items.map(function(it){
+      '<div class="tiles">'+items.map(function(it){
         var lk=staff&&k==="congcu"&&!toolOK(it.id);if(lk)locked=true;
         var inner='<span class="tico">'+ico(it.i)+(it.badge?'<span class="tbadge" id="tbadge-'+it.id+'" hidden></span>':'')+'</span><span class="tl">'+it.l+'</span><span class="ts">'+it.s+'</span>'+
           (lk?'<span class="tg">Chưa được cấp quyền</span>':(!LIVE[it.id]?'<span class="tg">Sắp có</span>':''));
@@ -580,7 +580,7 @@
 
   /* ---------- lưu tạm trên trình duyệt ---------- */
   var SKEY="qlct-v3";
-  function snap(){return {TASKS:TASKS,nid:nid,NOTIF:NOTIF,NOTES:NOTES,nnid:nnid,POSTS:POSTS,pid:pid,LUNCH:LUNCH,PEOPLE:PEOPLE,ACC:ACC,PERM:PERM,EVENTS:EVENTS,QT:QT,qid:qid,NOTICES:NOTICES,ntid:ntid,DELEG:DELEG,dgid:dgid,LOG:LOG,PWLOG:PWLOG,DOCP:DOCP,TOOLP:TOOLP,REQS:REQS,rqid:rqid,PRIO:PRIO_SET,DEPTS:DEPTS,SET:SET,DRAFTS:DRAFTS,tmpN:tmpN,BASE:BASE,ONT0:ONT0}}
+  function snap(){return {TASKS:TASKS,nid:nid,NOTIF:NOTIF,NOTES:NOTES,nnid:nnid,POSTS:POSTS,pid:pid,LUNCH:LUNCH,PEOPLE:PEOPLE,ACC:ACC,PERM:PERM,EVENTS:EVENTS,QT:QT,qid:qid,NOTICES:NOTICES,ntid:ntid,DELEG:DELEG,dgid:dgid,LOG:LOG,PWLOG:PWLOG,DOCP:DOCP,TOOLP:TOOLP,REQS:REQS,rqid:rqid,AIRULES:AIRULES,AILOGS:AILOGS,AISUM:AISUM,WREP:WREP,wrid:wrid,NUDGE:NUDGE,AIUSE:AIUSE,PRIO:PRIO_SET,DEPTS:DEPTS,SET:SET,DRAFTS:DRAFTS,tmpN:tmpN,BASE:BASE,ONT0:ONT0}}
   var BKEY="qlct-v3-big",bigWarned=false;
   function persist(){
     pushRemote();
@@ -598,7 +598,7 @@
     try{s=JSON.parse(localStorage.getItem(SKEY)||"null")}catch(e){}
     if(!s||!s.TASKS)return false;
     swap(TASKS,s.TASKS);swap(NOTIF,s.NOTIF);swap(NOTES,s.NOTES);swap(POSTS,s.POSTS);swap(LUNCH,s.LUNCH);swap(PEOPLE,s.PEOPLE);swap(ACC,s.ACC);
-    swap(PERM,s.PERM);swap(DELEG,s.DELEG);swap(LOG,s.LOG);swap(PWLOG,s.PWLOG);swap(DOCP,s.DOCP);swap(TOOLP,s.TOOLP);swap(REQS,s.REQS);rqid=s.rqid||rqid;swap(PRIO_SET,s.PRIO);swap(DEPTS,s.DEPTS);swap(SET,s.SET);swap(DRAFTS,s.DRAFTS);
+    swap(PERM,s.PERM);swap(DELEG,s.DELEG);swap(LOG,s.LOG);swap(PWLOG,s.PWLOG);swap(DOCP,s.DOCP);swap(TOOLP,s.TOOLP);swap(REQS,s.REQS);rqid=s.rqid||rqid;swap(AIRULES,s.AIRULES);aiRulesFix();swap(AILOGS,s.AILOGS);swap(AISUM,s.AISUM);swap(WREP,s.WREP);wrid=s.wrid||wrid;swap(NUDGE,s.NUDGE);swap(AIUSE,s.AIUSE);swap(PRIO_SET,s.PRIO);swap(DEPTS,s.DEPTS);swap(SET,s.SET);swap(DRAFTS,s.DRAFTS);
     swap(EVENTS,s.EVENTS);swap(QT,s.QT);swap(NOTICES,s.NOTICES);qid=s.qid||1;ntid=s.ntid||1;
     Object.keys(DEFPERM).forEach(function(r){PERM[r]=PERM[r]||{};Object.keys(DEFPERM[r]).forEach(function(p){if(PERM[r][p]===undefined)PERM[r][p]=DEFPERM[r][p]})});
     try{var bg=JSON.parse(localStorage.getItem(BKEY)||"null");if(bg){swap(HAND,bg.HAND);swap(FIELD,bg.FIELD);hdid=bg.hdid||1;fid=bg.fid||1}}catch(e){}
@@ -986,44 +986,503 @@
     });
     return work.then(function(){return {text:L.join("\n"),parts:parts}});
   }
-  function aiAsk(q){
+  /* ---------- trợ lý AI: quy tắc, nhật ký, hành động ---------- */
+  var AIACTS=["baogia","giaoviec","don","lich","nhac","thongbao"];
+  var AIL={baogia:"Lập báo giá",giaoviec:"Giao việc",don:"Gửi đơn từ",lich:"Thêm lịch hẹn",nhac:"Gửi nhắc việc",thongbao:"Đăng thông báo"};
+  var AIFN={lap_bao_gia:"baogia",giao_viec:"giaoviec",gui_don:"don",them_lich:"lich",gui_nhac:"nhac",dang_thong_bao:"thongbao"};
+  var AIRULES={on:true,daily:30,autoNudge:false,mode:{}};
+  var AILOGS=[],AISUM={},WREP=[],wrid=1,NUDGE={},AIUSE={},AIFILES={},aifid=1;
+  function aiRulesFix(){
+    AIRULES.on=AIRULES.on!==false;
+    AIRULES.daily=(+AIRULES.daily>=0)?Math.round(+AIRULES.daily):30;
+    AIRULES.autoNudge=!!AIRULES.autoNudge;
+    if(!AIRULES.mode||typeof AIRULES.mode!=="object")AIRULES.mode={};
+    AIACTS.forEach(function(k){if(["ask","auto","off"].indexOf(AIRULES.mode[k])<0)AIRULES.mode[k]="ask"});
+  }
+  aiRulesFix();
+  function aiCan(k){
+    if(!ACC[me]||!AIRULES.on||AIRULES.mode[k]==="off")return false;
+    if(k==="baogia")return toolOK("baogia");
+    if(k==="giaoviec"||k==="lich"||k==="nhac")return can("giaoviec");
+    if(k==="thongbao")return isBoss();
+    return true;
+  }
+  function aiLog(kind,text,ok){
+    AILOGS.unshift({at:Date.now(),t:nowLabel(),key:me,who:ACC[me]?ACC[me].name:"",kind:kind,text:String(text||"").slice(0,300),ok:ok!==false});
+    if(AILOGS.length>400)AILOGS.length=400;
+  }
+  function aiQuota(){
+    if(!AIRULES.on)return "Quản lý đang tắt trợ lý AI.";
+    if(isBoss()||!AIRULES.daily)return "";
+    var u=AIUSE[me];
+    if(u&&u.d===TODAY&&u.n>=AIRULES.daily)return "Bạn đã dùng hết "+AIRULES.daily+" lượt hỏi AI hôm nay. Quản lý có thể tăng hạn mức trong Quy tắc AI.";
+    return "";
+  }
+  function aiCount(){
+    if(isBoss())return;
+    var u=AIUSE[me];if(!u||u.d!==TODAY)u=AIUSE[me]={d:TODAY,n:0};
+    u.n++;
+  }
+  function aiDecls(){
+    var S="STRING",N="NUMBER",d=[];
+    if(aiCan("baogia"))d.push({name:"lap_bao_gia",description:"Lập báo giá Word cho khách từ bảng giá của công ty, tự điền thông tin và tải file xuống. Chỉ gọi khi đã có tên khách (người hoặc công ty) và ít nhất một sản phẩm.",parameters:{type:"OBJECT",properties:{customer_name:{type:S,description:"Tên người nhận"},customer_org:{type:S,description:"Tên công ty khách"},phone:{type:S},email:{type:S},address:{type:S},title:{type:S,description:"Tiêu đề báo giá, bỏ trống nếu không có"},items:{type:"ARRAY",items:{type:"OBJECT",properties:{product:{type:S,description:"Mã hoặc tên sản phẩm đúng như người dùng nói"},qty:{type:N},price:{type:N,description:"Đơn giá VND, chỉ điền khi người dùng nêu"}},required:["product"]}},discount_percent:{type:N},vat_percent:{type:N},shipping_fee:{type:N},note:{type:S}},required:["items"]}});
+    if(aiCan("giaoviec"))d.push({name:"giao_viec",description:"Giao một việc cho một nhân viên.",parameters:{type:"OBJECT",properties:{who:{type:S,description:"Họ tên nhân viên nhận việc"},title:{type:S},due_date:{type:S,description:"Hạn, định dạng YYYY-MM-DD"},note:{type:S}},required:["who","title"]}});
+    if(aiCan("don"))d.push({name:"gui_don",description:"Gửi đơn từ hoặc đề xuất của chính người đang hỏi để quản lý duyệt.",parameters:{type:"OBJECT",properties:{type:{type:S,description:"Một trong: Nghỉ phép, Tạm ứng, Mua sắm, Khác"},title:{type:S},detail:{type:S},from_date:{type:S,description:"YYYY-MM-DD, cho nghỉ phép"},to_date:{type:S,description:"YYYY-MM-DD, cho nghỉ phép"},amount:{type:N,description:"Số tiền VND, cho tạm ứng và mua sắm"}},required:["type","title"]}});
+    if(aiCan("lich"))d.push({name:"them_lich",description:"Thêm một lịch hẹn vào lịch chung.",parameters:{type:"OBJECT",properties:{date:{type:S,description:"YYYY-MM-DD"},text:{type:S}},required:["date","text"]}});
+    if(aiCan("nhac"))d.push({name:"gui_nhac",description:"Gửi một lời nhắc trong hệ thống cho một nhân viên.",parameters:{type:"OBJECT",properties:{who:{type:S},message:{type:S}},required:["who","message"]}});
+    if(aiCan("thongbao"))d.push({name:"dang_thong_bao",description:"Đăng thông báo chung cho cả công ty.",parameters:{type:"OBJECT",properties:{title:{type:S},text:{type:S}},required:["title","text"]}});
+    return d;
+  }
+  function isD(s){return /^\d{4}-\d{2}-\d{2}$/.test(String(s||""))}
+  function aiPerson(s){
+    var names=scopePeople(),n=tlNorm(s).toLowerCase().trim();
+    if(!n)return "";
+    var ex=names.filter(function(x){return tlNorm(x).toLowerCase()===n});
+    if(ex.length===1)return ex[0];
+    var pt=names.filter(function(x){var t=tlNorm(x).toLowerCase();return t.indexOf(n)>=0||n.indexOf(t)>=0||t.split(" ").pop()===n});
+    return pt.length===1?pt[0]:"";
+  }
+  function aiDesc(m){
+    var a=m.c.args||{},k=m.c.k;
+    if(k==="baogia")return "Lập báo giá cho <b>"+esc(a.customer_org||a.customer_name||"(chưa rõ khách)")+"</b>: "+(a.items||[]).map(function(i){return esc((i.qty||1)+" × "+(i.product||"?"))+(+i.price>0?" ("+rqMoney(+i.price)+")":"")}).join(", ")+(+a.discount_percent>0?", chiết khấu "+esc(a.discount_percent)+"%":"")+(+a.shipping_fee>0?", vận chuyển "+rqMoney(+a.shipping_fee):"")+(a.phone?", ĐT "+esc(a.phone):"");
+    if(k==="giaoviec")return "Giao cho <b>"+esc(a.who||"?")+"</b>: "+esc(a.title||"")+(isD(a.due_date)?", hạn "+fmtDate(a.due_date):"");
+    if(k==="don")return "Gửi đơn <b>"+esc(a.type||"Khác")+"</b>: "+esc(a.title||"")+(isD(a.from_date)?", từ "+fmtDate(a.from_date)+(isD(a.to_date)?" đến "+fmtDate(a.to_date):""):"")+(+a.amount>0?", "+rqMoney(+a.amount):"");
+    if(k==="lich")return "Thêm lịch "+(isD(a.date)?fmtDate(a.date):"?")+": "+esc(a.text||"");
+    if(k==="nhac")return "Nhắc <b>"+esc(a.who||"?")+"</b>: "+esc(a.message||"");
+    return "Đăng thông báo: <b>"+esc(a.title||"")+"</b>";
+  }
+  function aiPlain(h){return String(h).replace(/<[^>]*>/g,"").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&#39;/g,"'")}
+  function aiSave(blob,name){
+    var u=URL.createObjectURL(blob),a=document.createElement("a");
+    a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(u)},60000);
+  }
+  var AIBG=null;
+  function aiBgWin(){
+    if(window.__aiBgWin)return Promise.resolve(window.__aiBgWin);
+    if(AIBG)return AIBG;
+    var f=document.createElement("iframe");
+    f.src="bao-gia-vishiko.html";f.title="Công cụ báo giá (chạy ngầm)";f.setAttribute("aria-hidden","true");
+    f.style.cssText="position:fixed;left:-9999px;top:0;width:1200px;height:800px;border:0;visibility:hidden";
+    document.body.appendChild(f);
+    AIBG=new Promise(function(ok,no){
+      var t0=Date.now();
+      (function w(){
+        var W=null;try{W=f.contentWindow}catch(e){}
+        if(W&&typeof W.aiQuote==="function")return ok(W);
+        if(Date.now()-t0>45000){AIBG=null;f.remove();return no(new Error("Không mở được công cụ báo giá, hãy thử lại."))}
+        setTimeout(w,300);
+      })();
+    });
+    return AIBG;
+  }
+  function aiExec(m){
+    var a=m.c.args||{},k=m.c.k,bad=function(s){return Promise.reject(new Error(s))};
+    if(!aiCan(k)&&AIRULES.mode[k]!=="ask"&&AIRULES.mode[k]!=="auto")return bad("Quản lý đã tắt việc này trong Quy tắc AI.");
+    if(!aiCan(k))return bad("Tài khoản này không được phép làm việc này.");
+    var A=ACC[me];
+    if(k==="giaoviec"){
+      var who=aiPerson(a.who),title=String(a.title||"").trim();
+      if(!who)return bad("Không xác định được người nhận việc “"+(a.who||"")+"” trong phạm vi bạn giao được.");
+      if(!title)return bad("Thiếu tên việc.");
+      var due=isD(a.due_date)?a.due_date:addDays(TODAY,3);
+      TASKS.unshift({id:nid++,who:who,title:title,status:"new",due:due,note:String(a.note||"").slice(0,300),hist:[{who:A.name,text:"Giao việc cho "+who+" (qua trợ lý AI)",when:nowLabel()}],cmts:[]});
+      notify(PEOPLE[who].key,A.name+" giao việc mới: "+title);log("Giao việc cho "+who+": "+title+" (AI)");
+      return Promise.resolve("Đã giao việc “"+title+"” cho "+who+", hạn "+fmtDate(due)+".");
+    }
+    if(k==="don"){
+      var type=RQTYPES.indexOf(a.type)>=0?a.type:"Khác",t2=String(a.title||"").trim(),amt=+a.amount>0?Math.round(+a.amount):0;
+      if(!t2)return bad("Thiếu tiêu đề đơn.");
+      if(type==="Nghỉ phép"&&(!isD(a.from_date)||!isD(a.to_date)||a.to_date<a.from_date))return bad("Đơn nghỉ phép cần ngày bắt đầu và ngày kết thúc hợp lệ.");
+      if((type==="Tạm ứng"||type==="Mua sắm")&&!amt)return bad("Đơn "+type.toLowerCase()+" cần số tiền.");
+      var r={id:rqid++,key:me,who:A.who||A.name,dept:A.dept||"",type:type,title:t2,detail:String(a.detail||"").slice(0,500),from:type==="Nghỉ phép"?a.from_date:"",to:type==="Nghỉ phép"?a.to_date:"",amt:(type==="Tạm ứng"||type==="Mua sắm")?amt:0,st:"wait",at:new Date().toISOString()};
+      REQS.unshift(r);
+      Object.keys(ACC).forEach(function(kk){
+        var x=ACC[kk];if(x.locked||kk===me)return;
+        if(isBossRole(x.role)||(x.role==="truongbp"&&x.dept&&x.dept===r.dept))notify(kk,A.name+" gửi đơn "+type+": "+t2);
+      });
+      log("Gửi đơn "+type+": "+t2+" (AI)");
+      return Promise.resolve("Đã gửi đơn "+type.toLowerCase()+" “"+t2+"”, chờ duyệt.");
+    }
+    if(k==="lich"){
+      var tx=String(a.text||"").trim();
+      if(!isD(a.date)||!tx)return bad("Thiếu ngày hoặc nội dung lịch hẹn.");
+      EVENTS.push({id:Date.now()+Math.floor(Math.random()*1000),d:a.date,t:tx.slice(0,80)});
+      log("Thêm lịch hẹn: "+tx+" ("+fmtDate(a.date)+") (AI)");
+      return Promise.resolve("Đã thêm vào lịch chung: "+fmtDate(a.date)+", "+tx+".");
+    }
+    if(k==="nhac"){
+      var w2=aiPerson(a.who),ms=String(a.message||"").trim();
+      if(!w2)return bad("Không xác định được người cần nhắc “"+(a.who||"")+"”.");
+      if(!PEOPLE[w2].key)return bad(w2+" chưa có tài khoản nên chưa nhận được nhắc.");
+      if(!ms)return bad("Thiếu nội dung nhắc.");
+      notify(PEOPLE[w2].key,"Nhắc từ "+A.name+": "+ms.slice(0,200));log("Nhắc "+w2+": "+ms.slice(0,80)+" (AI)");
+      return Promise.resolve("Đã gửi nhắc cho "+w2+".");
+    }
+    if(k==="thongbao"){
+      var ti=String(a.title||"").trim(),tt=String(a.text||"").trim();
+      if(!ti||!tt)return bad("Thiếu tiêu đề hoặc nội dung thông báo.");
+      NOTICES.unshift({id:ntid++,kind:"Thông báo",title:ti.slice(0,100),text:tt.slice(0,1000),pin:false,by:A.name,date:TODAY,read:[]});
+      Object.keys(ACC).forEach(function(kk){if(kk!==me)notify(kk,"Thông báo mới: "+ti)});
+      log("Đăng thông báo: "+ti+" (AI)");
+      return Promise.resolve("Đã đăng thông báo “"+ti+"”.");
+    }
+    /* báo giá: chạy công cụ Báo giá ngầm, điền sẵn, lưu và tải file Word */
+    var items=(a.items||[]).map(function(i){return {query:i.product,qty:i.qty,price:i.price}});
+    if(!items.length)return bad("Thiếu sản phẩm.");
+    if(!String(a.customer_name||"").trim()&&!String(a.customer_org||"").trim())return bad("Thiếu tên khách hàng.");
+    return aiBgWin().then(function(W){
+      return W.aiQuote({cust:{name:a.customer_name,org:a.customer_org,phone:a.phone,email:a.email,addr:a.address},items:items,disc:a.discount_percent,vat:a.vat_percent,ship:a.shipping_fee,note:a.note,title:a.title});
+    }).then(function(res){
+      var id=aifid++;AIFILES[id]={blob:res.blob,name:res.filename};m.fid=id;
+      aiSave(res.blob,res.filename);
+      log("Lập báo giá "+res.no+" cho "+(a.customer_org||a.customer_name)+" (AI)");
+      var s="Đã lập báo giá "+res.no+", tổng "+rqMoney(res.total)+" (đã gồm VAT). File Word đã tải xuống máy bạn và báo giá đã lưu trong mục Báo giá.";
+      if(res.notFound&&res.notFound.length)s+=" Không tìm thấy trong bảng giá: "+res.notFound.join(", ")+".";
+      if(res.noPrice&&res.noPrice.length)s+=" Chưa có đơn giá cho: "+res.noPrice.join(", ")+", cần nhập giá trong mục Báo giá.";
+      var lack=(res.lack||[]).filter(function(x){return !/chưa có đơn giá|thiếu đơn giá/.test(x)}).slice(0,4);
+      if(lack.length)s+=" Còn thiếu: "+lack.join("; ")+".";
+      return s;
+    });
+  }
+  function aiRun(m){
+    if(m.st!=="wait")return Promise.resolve();
+    m.st="run";if(cur==="trolyai")renderAI();
+    var d=aiPlain(aiDesc(m));
+    return aiExec(m).then(function(res){
+      m.st="ok";m.res=res;aiLog(AIL[m.c.k],d+" → "+res,true);
+    }).catch(function(err){
+      m.st="err";m.res=err.message||"Lỗi";aiLog(AIL[m.c.k],d+" → "+m.res,false);
+    }).then(function(){persist();if(cur==="trolyai")renderAI();updateBadges()});
+  }
+  function aiAsk(q,o){
+    o=o||{};
     var cfg=aiCfg();
     if(!cfg)return Promise.reject(new Error("noai"));
+    var qt=aiQuota();if(qt)return Promise.reject(new Error(qt));
     return aiBuild(q).then(function(ctx){
-      var sys="Bạn là trợ lý nội bộ của công ty. Chỉ trả lời dựa trên phần DỮ LIỆU dưới đây, đó là toàn bộ những gì người hỏi được phép xem. Nếu câu hỏi cần dữ liệu không có trong đó, hãy nói rõ là không có dữ liệu hoặc tài khoản này không có quyền xem, không đoán, không bịa. Trả lời bằng tiếng Việt, ngắn gọn, rõ ràng.\n\nDỮ LIỆU:\n"+ctx.text;
-      var hist=AIMSG.slice(-12).map(function(m){return {role:m.r==="u"?"user":"model",parts:[{text:m.t}]}});
-      hist.pop();
+      var sys="Bạn là trợ lý nội bộ của công ty. Chỉ trả lời dựa trên phần DỮ LIỆU dưới đây, đó là toàn bộ những gì người hỏi được phép xem. Nếu câu hỏi cần dữ liệu không có trong đó, hãy nói rõ là không có dữ liệu hoặc tài khoản này không có quyền xem, không đoán, không bịa. Trả lời bằng tiếng Việt, ngắn gọn, rõ ràng.";
+      var decl=o.notools?[]:aiDecls();
+      if(decl.length)sys+="\n\nBạn có thể làm việc trong hệ thống bằng cách gọi hàm khi người dùng yêu cầu rõ ràng (chỉ những hàm được cung cấp). Chỉ gọi hàm khi đã đủ thông tin bắt buộc; thiếu thì hỏi lại ngắn gọn. Không bịa số điện thoại, địa chỉ hay giá. Khi gọi hàm, kèm một câu ngắn nói bạn định làm gì; người dùng sẽ xác nhận trước khi hệ thống thực hiện. Ngày tính theo hôm nay ("+TODAY+"), ngày tương đối như “thứ sáu tuần này” hãy đổi ra YYYY-MM-DD.";
+      sys+="\n\nDỮ LIỆU:\n"+ctx.text;
+      var hist=o.nohist?[]:AIMSG.filter(function(m){return m.r==="u"||m.r==="a"}).slice(-12).map(function(m){return {role:m.r==="u"?"user":"model",parts:[{text:m.t}]}});
+      if(!o.nohist)hist.pop();
       var contents=hist.concat([{role:"user",parts:[{text:q}].concat(ctx.parts)}]);
+      var body={systemInstruction:{parts:[{text:sys}]},contents:contents};
+      if(decl.length)body.tools=[{functionDeclarations:decl}];
       return fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(cfg.model||"gemini-4-hydrogen")+":generateContent",{
-        method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":cfg.key},
-        body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:contents})
+        method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":cfg.key},body:JSON.stringify(body)
       }).then(function(r){return r.json().then(function(j){
         if(!r.ok)throw new Error((j.error&&j.error.message)||("lỗi "+r.status));
-        var ps=j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts;
-        return ps?ps.map(function(p){return p.text||""}).join(""):"";
+        var ps=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[],text="",calls=[];
+        ps.forEach(function(p){
+          if(p.text)text+=p.text;
+          if(p.functionCall&&AIFN[p.functionCall.name]&&calls.length<3)calls.push({k:AIFN[p.functionCall.name],args:p.functionCall.args||{}});
+        });
+        aiCount();
+        return {text:text,calls:calls};
       })});
     });
   }
+  function aiCard(m,i){
+    var h='<div class="aict"><b>'+AIL[m.c.k]+'</b><div>'+aiDesc(m)+'</div>';
+    if(m.st==="wait")h+='<div class="formacts"><button type="button" class="btn pri" data-ai="run" data-i="'+i+'">Đồng ý, làm ngay</button> <button type="button" class="btn" data-ai="skip" data-i="'+i+'">Bỏ qua</button></div>';
+    else if(m.st==="run")h+='<p class="m">Đang thực hiện...</p>';
+    else if(m.st==="ok")h+='<p>'+H.pl("ok","Đã xong")+' '+esc(m.res)+'</p>'+(m.fid&&AIFILES[m.fid]?'<button type="button" class="btn" data-ai="dl" data-f="'+m.fid+'">Tải lại file</button>':'');
+    else if(m.st==="err")h+='<p>'+H.pl("late","Chưa làm được")+' '+esc(m.res)+'</p>';
+    else h+='<p class="m">Đã bỏ qua.</p>';
+    return h+'</div>';
+  }
   function renderAI(){
     var cfg=aiCfg();
-    var msgs=AIMSG.map(function(m){return m.r==="u"?["out","Bạn",esc(m.t)]:["in","AI",esc(m.t).replace(/\n/g,"<br>")]});
+    var msgs=AIMSG.map(function(m,i){return m.r==="u"?["out","Bạn",esc(m.t)]:m.r==="x"?["in","AI",aiCard(m,i)]:["in","AI",esc(m.t).replace(/\n/g,"<br>")]});
     if(AIBUSY)msgs.push(["in","AI","Đang đọc dữ liệu và trả lời..."]);
     var note=cfg?"":'<p class="m">AI chưa được bật. '+(isBoss()?'Vào Hệ thống, Cài đặt chung, dán key Gemini và tích chọn cho nhân viên dùng chung.':'Nhờ quản lý bật AI.')+'</p>';
+    var can2=aiDecls().map(function(d){return AIL[AIFN[d.name]].toLowerCase()});
     pg("trolyai","Hỏi đáp với AI","Hỏi về công việc, tài liệu, đơn từ"+(toolOK("baogia")?", báo giá":"")+". AI chỉ đọc phần dữ liệu tài khoản của bạn được phép xem"+(isBoss()?" (quản lý xem được toàn bộ)":"")+".",
-      H.P("Trò chuyện",note+(msgs.length?H.chat(msgs):'<p class="m">Ví dụ: “Tôi còn việc nào trễ hạn?”, “Có hợp đồng nào của khách ABC không?”.</p>')+
-        '<div class="fld"><label for="ai-q">Câu hỏi</label><textarea id="ai-q" rows="2" maxlength="500"'+(cfg?'':' disabled')+'>'+esc(AIBOX)+'</textarea></div>'+
+      H.P("Trò chuyện",note+(msgs.length?H.chat(msgs):'<p class="m">Ví dụ: “Tôi còn việc nào trễ hạn?”, “Có hợp đồng nào của khách ABC không?”'+(can2.length?', “Lập báo giá cho công ty ABC, SĐT 09xx, 2 xe TNV”, “Giao việc kiểm tra xe cho Nam, hạn thứ sáu”':'')+'.</p>')+
+        '<div class="fld"><label for="ai-q">Câu hỏi hoặc việc cần AI làm</label><textarea id="ai-q" rows="3" maxlength="800"'+(cfg?'':' disabled')+'>'+esc(AIBOX)+'</textarea></div>'+
         '<div class="formacts"><button type="button" class="btn pri" data-ai="send"'+((cfg&&!AIBUSY)?'':' disabled')+'>Gửi</button> <button type="button" class="btn" data-ai="clear">Xóa cuộc trò chuyện</button></div>'+
-        '<p class="m">Đọc được: việc, tài liệu bạn được xem (tên tệp; nội dung với tệp văn bản, PDF, ảnh được nhắc trong câu hỏi)'+(toolOK("baogia")?', báo giá và khách hàng':'')+'. Chưa đọc được Word, Excel.</p>'));
+        '<p class="m">Đọc được: việc, tài liệu bạn được xem (tên tệp; nội dung với tệp văn bản, PDF, ảnh được nhắc trong câu hỏi)'+(toolOK("baogia")?', báo giá và khách hàng':'')+'. Chưa đọc được Word, Excel.'+(can2.length?' AI làm được thay bạn: '+can2.join(", ")+'. Mỗi việc đều hiện thẻ để bạn bấm đồng ý'+(AIACTS.some(function(k){return AIRULES.mode[k]==="auto"&&aiCan(k)})?' (một số việc quản lý cho phép tự chạy)':'')+'.':'')+'</p>'));
   }
   $("p-trolyai").addEventListener("input",function(e){if(e.target.id==="ai-q")AIBOX=e.target.value});
   $("p-trolyai").addEventListener("click",function(e){
     var b=e.target.closest("button[data-ai]");if(!b)return;
-    if(b.getAttribute("data-ai")==="clear"){AIMSG=[];AIBOX="";renderAI();return}
+    var k=b.getAttribute("data-ai"),i=Number(b.getAttribute("data-i"));
+    if(k==="clear"){AIMSG=[];AIBOX="";renderAI();return}
+    if(k==="run"){var m0=AIMSG[i];if(m0&&m0.r==="x")aiRun(m0);return}
+    if(k==="skip"){var m1=AIMSG[i];if(m1&&m1.st==="wait"){m1.st="no";aiLog(AIL[m1.c.k],"Bỏ qua: "+aiPlain(aiDesc(m1)),true);persist();renderAI()}return}
+    if(k==="dl"){var f=AIFILES[b.getAttribute("data-f")];if(f)aiSave(f.blob,f.name);return}
     var q=($("ai-q").value||"").trim();if(!q||AIBUSY)return;
     AIMSG.push({r:"u",t:q});AIBOX="";AIBUSY=true;renderAI();
-    aiAsk(q).then(function(t){AIMSG.push({r:"a",t:t||"AI không trả lời được câu này."})}).catch(function(err){
-      AIMSG.push({r:"a",t:err.message==="noai"?"AI chưa được bật.":"Chưa hỏi được AI: "+err.message})
-    }).then(function(){AIBUSY=false;if(cur==="trolyai")renderAI()});
+    aiAsk(q).then(function(res){
+      aiLog("Hỏi đáp",q,true);
+      AIMSG.push({r:"a",t:res.text||(res.calls.length?"Mình đã chuẩn bị việc bên dưới, bạn xem và xác nhận nhé.":"AI không trả lời được câu này.")});
+      var chain=Promise.resolve();
+      res.calls.forEach(function(c){
+        var m={r:"x",c:c,st:"wait"};AIMSG.push(m);
+        if(AIRULES.mode[c.k]==="auto")chain=chain.then(function(){return aiRun(m)});
+      });
+      return chain;
+    }).catch(function(err){
+      var msg=err.message==="noai"?"AI chưa được bật.":/^(Bạn đã dùng|Quản lý đang)/.test(err.message)?err.message:"Chưa hỏi được AI: "+err.message;
+      AIMSG.push({r:"a",t:msg});aiLog("Hỏi đáp",q+" → "+msg,false);
+    }).then(function(){AIBUSY=false;persist();if(cur==="trolyai")renderAI()});
+  });
+
+  /* ---------- trợ lý AI: các trang chức năng ---------- */
+  (function(){
+    var b=$("p-baogia");
+    ["tomtat","baocaotuan","timkiem","canhbao","nhactre","nhatkyai","quytacai"].forEach(function(id){
+      if(b&&!$("p-"+id)){var d=b.cloneNode(false);d.id="p-"+id;d.hidden=true;b.parentNode.insertBefore(d,b.nextSibling)}
+    });
+  })();
+  var AISTAFF={trolyai:1,tomtat:1,baocaotuan:1,timkiem:1};
+  function aiNoKey(){return aiCfg()?"":'<p class="m">AI chưa được bật nên chưa viết được bản AI. '+(isBoss()?'Vào Hệ thống, Cài đặt chung để dán key Gemini.':'Nhờ quản lý bật AI.')+' Phần số liệu bên dưới vẫn dùng bình thường.</p>'}
+  function aiTaskLi(t){return '<li><b>'+esc(t.who)+'</b><span>'+esc(t.title)+'</span><em>'+dueText(t)+'</em></li>'}
+  function aiList(arr,empty,fn,max){
+    max=max||8;
+    return arr.length?'<ul class="hb">'+arr.slice(0,max).map(fn).join("")+'</ul>'+(arr.length>max?'<p class="m">và '+(arr.length-max)+' mục nữa</p>':''):'<p class="m">'+empty+'</p>';
+  }
+  /* tóm tắt buổi sáng */
+  function aiFacts(){
+    var ts=visTasks();
+    return {
+      late:ts.filter(isLate).sort(cmp),
+      today:ts.filter(function(t){return t.status!=="done"&&t.due===TODAY}),
+      rev:TASKS.filter(canApproveTask),
+      rq:REQS.filter(function(r){return r.st==="wait"&&rqApprover(r)}),
+      mine:REQS.filter(function(r){return r.key===me&&r.st==="wait"}),
+      ev:EVENTS.filter(function(e){return e.d===TODAY||e.d===addDays(TODAY,1)}).sort(function(a,b){return a.d<b.d?-1:1})
+    };
+  }
+  var TTBUSY=false;
+  function renderTT(){
+    var f=aiFacts(),s=AISUM[me],sm=s&&s.d===TODAY?s.t:"";
+    pg("tomtat","Tóm tắt buổi sáng","Đầu ngày: việc trễ, việc hôm nay, việc chờ duyệt và lịch."+(isBoss()?"":" Chỉ gồm phần của bạn."),
+      H.P("Bản tóm tắt của AI",aiNoKey()+(sm?'<div class="aisum">'+esc(sm).replace(/\n/g,"<br>")+'</div>':'<p class="m">Chưa có bản tóm tắt hôm nay.</p>')+
+        '<div class="formacts"><button type="button" class="btn pri" data-tt="gen"'+((aiCfg()&&!TTBUSY)?'':' disabled')+'>'+(TTBUSY?'AI đang viết...':sm?'Viết lại':'AI viết tóm tắt hôm nay')+'</button></div>')+
+      H.G(H.P("Việc trễ hạn ("+f.late.length+")",aiList(f.late,"Không có việc trễ.",aiTaskLi)),
+          H.P("Việc hạn hôm nay ("+f.today.length+")",aiList(f.today,"Không có việc hạn hôm nay.",aiTaskLi)))+
+      H.G(H.P("Chờ bạn duyệt",aiList(f.rev.map(function(t){return {k:"v",t:t}}).concat(f.rq.map(function(r){return {k:"r",r:r}})),"Không có gì chờ duyệt.",function(x){return x.k==="v"?'<li><b>'+esc(x.t.who)+'</b><span>'+esc(x.t.title)+'</span><em>Việc</em></li>':'<li><b>'+esc(x.r.who)+'</b><span>'+esc(x.r.type+": "+x.r.title)+'</span><em>Đơn</em></li>'})),
+          H.P("Lịch hôm nay và ngày mai",aiList(f.ev,"Không có lịch hẹn.",function(e){return '<li><b>'+fmtDate(e.d)+(e.d===TODAY?' · nay':'')+'</b><span>'+esc(e.t)+'</span><em>Lịch hẹn</em></li>'}))));
+  }
+  $("p-tomtat").addEventListener("click",function(e){
+    var b=e.target.closest("button[data-tt]");if(!b||TTBUSY)return;
+    TTBUSY=true;renderTT();
+    aiAsk("Viết bản tóm tắt buổi sáng cho "+ACC[me].name+" hôm nay ("+TODAY+"). Gồm: việc trễ cần xử lý trước, việc hạn hôm nay, việc và đơn đang chờ duyệt, lịch hôm nay và ngày mai, rồi 2 ưu tiên nên làm đầu tiên. Tối đa 10 gạch đầu dòng, câu ngắn.",{notools:true,nohist:true}).then(function(r){
+      AISUM[me]={d:TODAY,t:r.text||"AI không viết được bản tóm tắt."};aiLog("Tóm tắt buổi sáng","Tạo bản tóm tắt",true);
+    }).catch(function(err){toast(err.message==="noai"?"AI chưa được bật.":"Chưa viết được: "+err.message);aiLog("Tóm tắt buổi sáng","Lỗi: "+err.message,false)}).then(function(){TTBUSY=false;persist();if(cur==="tomtat")renderTT()});
+  });
+  /* báo cáo tuần tự soạn */
+  var BCX="",BCBUSY=false;
+  function weekStart(){var d=new Date(TODAY+"T00:00:00"),wd=(d.getDay()+6)%7;return addDays(TODAY,-wd)}
+  function wrOf(week,key){return WREP.filter(function(r){return r.week===week&&r.key===key})[0]}
+  function wrPill(s){return s==="ok"?H.pl("ok","Đã duyệt"):s==="wait"?H.pl("soon","Chờ duyệt"):s==="back"?H.pl("late","Cần sửa"):H.pl("wait","Nháp")}
+  function bcStats(mon){
+    var sun=addDays(mon,6),ts=visTasks(),wk=ts.filter(function(t){return t.due>=mon&&t.due<=sun}),done=wk.filter(function(t){return t.status==="done"}),
+      late=ts.filter(isLate),ont=done.filter(function(t){return t.ontime!==false}).length;
+    var by={};wk.concat(late).forEach(function(t){by[t.who]=by[t.who]||{n:0,d:0,l:0};});
+    wk.forEach(function(t){by[t.who].n++;if(t.status==="done")by[t.who].d++});
+    late.forEach(function(t){by[t.who].l++});
+    return {sun:sun,wk:wk,done:done,late:late,ont:ont,by:by};
+  }
+  function renderBCT(){
+    var mon=weekStart(),st=bcStats(mon),mine=wrOf(mon,me),txt=BCX!==""?BCX:(mine?mine.text:""),boss=isBoss();
+    var rows=Object.keys(st.by).sort().map(function(n){var x=st.by[n];return [H.who(n),x.n,x.d,x.l]});
+    var waiting=boss?WREP.filter(function(r){return r.st==="wait"}):[];
+    var mineList=WREP.filter(function(r){return boss?r.st!=="wait":r.key===me}).slice(0,10);
+    pg("baocaotuan","Báo cáo tuần tự soạn","Tuần "+fmtDate(mon)+" đến "+fmtDate(st.sun)+". AI viết sẵn, "+(boss?"quản lý xem và duyệt.":"bạn chỉnh rồi gửi quản lý duyệt."),
+      H.P("Số liệu tuần này",'<p>Việc có hạn trong tuần: <b>'+st.wk.length+'</b> · Đã xong: <b>'+st.done.length+'</b> ('+(st.done.length?Math.round(st.ont/st.done.length*100):0)+'% đúng hạn) · Đang trễ: <b>'+st.late.length+'</b></p>'+(rows.length?H.T(["Người","Việc trong tuần","Đã xong","Đang trễ"],rows):'<p class="m">Chưa có việc nào.</p>'))+
+      H.P("Báo cáo của "+(boss?"quản lý":"bạn"),aiNoKey()+(mine?'<p>Trạng thái: '+wrPill(mine.st)+(mine.note?' <span class="m">Ghi chú: '+esc(mine.note)+'</span>':'')+'</p>':'')+
+        '<div class="fld"><label for="bc-t">Nội dung báo cáo</label><textarea id="bc-t" rows="12" maxlength="6000"'+(mine&&mine.st==="wait"&&!boss?' disabled':'')+'>'+esc(txt)+'</textarea></div>'+
+        '<div class="formacts"><button type="button" class="btn" data-bc="gen"'+((aiCfg()&&!BCBUSY)?'':' disabled')+'>'+(BCBUSY?'AI đang soạn...':'AI soạn bản nháp')+'</button> <button type="button" class="btn" data-bc="save">Lưu nháp</button> <button type="button" class="btn pri" data-bc="send">'+(boss?'Lưu và duyệt':'Gửi duyệt')+'</button></div>')+
+      (waiting.length?H.P("Báo cáo chờ duyệt",waiting.map(function(r){return '<div class="card"><b>'+esc(r.who)+' · tuần '+fmtDate(r.week)+'</b><div>'+esc(r.text).replace(/\n/g,"<br>")+'</div><div class="fld"><label for="bc-n-'+r.id+'">Ghi chú khi trả lại</label><input type="text" id="bc-n-'+r.id+'" maxlength="120"></div><div class="formacts"><button type="button" class="btn pri" data-bc="ok" data-id="'+r.id+'">Duyệt</button> <button type="button" class="btn" data-bc="back" data-id="'+r.id+'">Trả lại sửa</button></div></div>'}).join("")):'')+
+      (mineList.length?H.P(boss?"Báo cáo đã xử lý":"Các báo cáo của bạn",H.T(["Tuần","Người","Trạng thái","Cập nhật"],mineList.map(function(r){return [fmtDate(r.week),esc(r.who),wrPill(r.st),esc(r.t||"")]}))):''));
+  }
+  $("p-baocaotuan").addEventListener("input",function(e){if(e.target.id==="bc-t")BCX=e.target.value});
+  $("p-baocaotuan").addEventListener("click",function(e){
+    var b=e.target.closest("button[data-bc]");if(!b)return;
+    var k=b.getAttribute("data-bc"),mon=weekStart(),boss=isBoss(),A=ACC[me];
+    if(k==="gen"){
+      if(BCBUSY)return;BCBUSY=true;renderBCT();
+      var st=bcStats(mon);
+      aiAsk("Soạn báo cáo tuần từ "+mon+" đến "+st.sun+" cho "+A.name+(boss?" (toàn công ty)":"")+". Gồm: tổng quan, việc đã hoàn thành, việc đang trễ và lý do cần xử lý, đơn từ nổi bật, kế hoạch tuần sau. Dựa đúng số liệu trong dữ liệu, không bịa. Văn phong báo cáo công việc, gạch đầu dòng.",{notools:true,nohist:true}).then(function(r){
+        BCX=r.text||"";aiLog("Báo cáo tuần","AI soạn bản nháp tuần "+mon,true);
+      }).catch(function(err){toast(err.message==="noai"?"AI chưa được bật.":"Chưa soạn được: "+err.message)}).then(function(){BCBUSY=false;persist();if(cur==="baocaotuan")renderBCT()});
+      return;
+    }
+    if(k==="save"||k==="send"){
+      var tx=(($("bc-t")||{}).value||"").trim();
+      if(!tx){toast("Báo cáo đang trống. Nhờ AI soạn hoặc tự nhập.");return}
+      var r=wrOf(mon,me);
+      if(!r){r={id:wrid++,week:mon,key:me,who:A.name,text:"",st:"draft",note:"",t:""};WREP.unshift(r)}
+      if(r.st==="wait"&&!boss){toast("Báo cáo đang chờ duyệt, chưa sửa được.");return}
+      r.text=tx;r.t=nowLabel();BCX="";
+      if(k==="save"){if(r.st==="ok"&&!boss)r.st="draft";toast("Đã lưu nháp.")}
+      else if(boss){r.st="ok";r.note="";toast("Đã lưu và duyệt báo cáo tuần.");aiLog("Báo cáo tuần","Quản lý duyệt báo cáo tuần "+mon,true)}
+      else{
+        r.st="wait";r.note="";
+        Object.keys(ACC).forEach(function(kk){var x=ACC[kk];if(!x.locked&&isBossRole(x.role))notify(kk,A.name+" gửi báo cáo tuần chờ duyệt")});
+        toast("Đã gửi quản lý duyệt.");aiLog("Báo cáo tuần",A.name+" gửi báo cáo tuần "+mon,true);
+      }
+      log((k==="send"?(boss?"Duyệt":"Gửi duyệt"):"Lưu nháp")+" báo cáo tuần "+fmtDate(mon));
+      refresh();return;
+    }
+    var id=Number(b.getAttribute("data-id")),r2=WREP.filter(function(x){return x.id===id})[0];
+    if(!r2||!boss||r2.st!=="wait")return;
+    if(k==="ok"){r2.st="ok";r2.note="";notify(r2.key,"Báo cáo tuần "+fmtDate(r2.week)+" đã được duyệt")}
+    else{r2.st="back";r2.note=((($("bc-n-"+id)||{}).value)||"").trim();notify(r2.key,"Báo cáo tuần "+fmtDate(r2.week)+" cần sửa"+(r2.note?": "+r2.note:""))}
+    r2.t=nowLabel();log((k==="ok"?"Duyệt":"Trả lại")+" báo cáo tuần của "+r2.who);refresh();
+  });
+  /* tìm kiếm thông minh */
+  var TK={q:"",res:null,ai:"",busy:false,bg:null,bgAt:0};
+  function tkBg(){
+    if(!toolOK("baogia")||typeof fetch!=="function")return Promise.resolve({qs:[],cs:[]});
+    if(TK.bg&&Date.now()-TK.bgAt<60000)return Promise.resolve(TK.bg);
+    return fetch(SB_URL+"/rest/v1/bgdocs?coll=in.(quotes,customers)&select=path,value&limit=1000",{headers:sbh()}).then(function(r){return r.json()}).then(function(rows){
+      if(!Array.isArray(rows))return {qs:[],cs:[]};
+      var o={qs:rows.filter(function(x){return x.path.indexOf("quotes/")===0}).map(function(x){return x.value||{}}),cs:rows.filter(function(x){return x.path.indexOf("customers/")===0}).map(function(x){return x.value||{}})};
+      TK.bg=o;TK.bgAt=Date.now();return o;
+    }).catch(function(){return {qs:[],cs:[]}});
+  }
+  function tkMatch(words,text){
+    var t=tlNorm(text).toLowerCase(),n=0;
+    words.forEach(function(w){if(t.indexOf(w)>=0)n++});
+    return n;
+  }
+  function tkRun(q){
+    var words=tlNorm(q).toLowerCase().split(/[^a-z0-9]+/).filter(function(w){return w.length>=2});
+    if(!words.length)return Promise.resolve([]);
+    var need=words.length<=2?words.length:Math.ceil(words.length*0.6),out=[];
+    function add(kind,text,sub,go){var n=tkMatch(words,text+" "+sub);if(n>=need)out.push({kind:kind,text:text,sub:sub,go:go,n:n})}
+    visTasks().forEach(function(t){add("Việc",t.title,t.who+" · "+aiStatus(t)+" · "+dueText(t),"mytasks")});
+    REQS.filter(function(r){return isBoss()||r.key===me||rqApprover(r)}).forEach(function(r){add("Đơn từ",r.type+": "+r.title,r.who+" · "+rqDetail(r),"dontu")});
+    NOTICES.forEach(function(n){add("Thông báo",n.title,n.text.slice(0,80),"bangtin")});
+    EVENTS.forEach(function(e){add("Lịch hẹn",e.t,fmtDate(e.d),"lich")});
+    scopePeople().forEach(function(n){add("Nhân viên",n,PEOPLE[n].dept,"")});
+    return loadDocs(true).catch(function(){}).then(function(){
+      DOCS_DB.filter(function(r){return fOK(rowF(r))}).forEach(function(r){add("Tài liệu",r.name,fName(rowF(r))+" · "+(r.cat||"Khác"),"tailieu")});
+      return tkBg();
+    }).then(function(bg){
+      bg.qs.forEach(function(v){var c=v.cust||{};add("Báo giá",(v.no||v.id||"")+" · "+(c.org||c.name||""),"tổng "+rqMoney(v.total||0)+" · "+(v.date||""),"baogia")});
+      bg.cs.forEach(function(c){add("Khách hàng",c.org||c.name||"",[c.name,c.phone,c.addr].filter(Boolean).join(" · "),"baogia")});
+      return out.sort(function(a,b){return b.n-a.n}).slice(0,60);
+    });
+  }
+  function renderTKm(){
+    var res=TK.res,groups={};
+    if(res)res.forEach(function(r){(groups[r.kind]=groups[r.kind]||[]).push(r)});
+    pg("timkiem","Tìm kiếm thông minh","Hỏi bằng câu thường. Chỉ tìm trong dữ liệu tài khoản của bạn được phép xem.",
+      H.P("Tìm",'<div class="fld"><label for="tk-q">Bạn cần tìm gì?</label><input type="text" id="tk-q" maxlength="200" value="'+esc(TK.q)+'" placeholder="Ví dụ: báo giá công ty ABC, việc trễ của Nam, hợp đồng tháng 11"></div>'+
+        '<div class="formacts"><button type="button" class="btn pri" data-tk="go"'+(TK.busy?' disabled':'')+'>'+(TK.busy?'Đang tìm...':'Tìm')+'</button> <button type="button" class="btn" data-tk="ai"'+((aiCfg()&&TK.q&&!TK.busy)?'':' disabled')+'>Nhờ AI tìm và giải thích</button></div>'+(aiCfg()?'':'<p class="m">Chưa bật AI nên chỉ tìm theo từ khóa.</p>'))+
+      (TK.ai?H.P("AI trả lời",'<div class="aisum">'+esc(TK.ai).replace(/\n/g,"<br>")+'</div>'):'')+
+      (res?(res.length?Object.keys(groups).map(function(k){return H.P(k+" ("+groups[k].length+")",'<ul class="hb">'+groups[k].slice(0,10).map(function(r){return '<li><b>'+esc(r.kind)+'</b><span>'+esc(r.text)+'<br><span class="m">'+esc(r.sub)+'</span></span>'+(r.go&&allowed(r.go)&&LIVE[r.go]?'<button type="button" class="btn" data-go="'+r.go+'">Mở</button>':'<em></em>')+'</li>'}).join("")+'</ul>')}).join(""):H.P("Kết quả",'<p class="m">Không thấy kết quả nào khớp. Thử ít từ hơn hoặc dùng “Nhờ AI”.</p>')):''));
+  }
+  $("p-timkiem").addEventListener("input",function(e){if(e.target.id==="tk-q")TK.q=e.target.value});
+  $("p-timkiem").addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.id==="tk-q"){e.preventDefault();var b=$("p-timkiem").querySelector('[data-tk="go"]');if(b)b.click()}});
+  $("p-timkiem").addEventListener("click",function(e){
+    var g=e.target.closest("button[data-go]");if(g){go(g.getAttribute("data-go"));return}
+    var b=e.target.closest("button[data-tk]");if(!b||TK.busy)return;
+    var q=(TK.q||"").trim();if(!q){toast("Nhập nội dung cần tìm.");return}
+    var ai=b.getAttribute("data-tk")==="ai";
+    TK.busy=true;TK.ai=ai?"":TK.ai;renderTKm();
+    tkRun(q).then(function(r){TK.res=r;aiLog("Tìm kiếm",q+" ("+r.length+" kết quả)",true)}).then(function(){
+      if(!ai)return;
+      return aiAsk("Tìm trong dữ liệu giúp tôi: "+q+". Liệt kê các mục khớp nhất (tên, người, ngày, trạng thái) và nói rõ nếu không thấy.",{notools:true,nohist:true}).then(function(r){TK.ai=r.text||"AI không tìm thấy."});
+    }).catch(function(err){toast(err.message==="noai"?"AI chưa được bật.":"Chưa hỏi được AI: "+err.message)}).then(function(){TK.busy=false;persist();if(cur==="timkiem")renderTKm()});
+  });
+  /* cảnh báo bất thường và nhắc việc trễ */
+  function lateDays(t){return Math.max(0,Math.round((Date.parse(TODAY)-Date.parse(t.due))/86400000))}
+  function alertList(){
+    var out=[],lt=TASKS.filter(isLate),by={};
+    lt.forEach(function(t){(by[t.who]=by[t.who]||[]).push(t)});
+    Object.keys(by).forEach(function(n){if(by[n].length>=3)out.push({lv:"late",t:n+" đang trễ "+by[n].length+" việc",s:by[n].slice(0,3).map(function(t){return t.title}).join("; ")})});
+    lt.filter(function(t){return lateDays(t)>=7}).forEach(function(t){out.push({lv:"late",t:"Việc trễ "+lateDays(t)+" ngày: "+t.title,s:t.who})});
+    DEPTS.forEach(function(d){
+      var ts=TASKS.filter(function(t){return PEOPLE[t.who]&&PEOPLE[t.who].dept===d&&t.status!=="done"});
+      var l=ts.filter(isLate).length;
+      if(ts.length>=4&&l/ts.length>=0.4)out.push({lv:"soon",t:"Bộ phận "+d+": "+l+"/"+ts.length+" việc đang mở bị trễ",s:"Tỷ lệ trễ "+Math.round(l/ts.length*100)+"%"});
+    });
+    Object.keys(PEOPLE).forEach(function(n){
+      var c=TASKS.filter(function(t){return t.who===n&&t.status!=="done"}).length;
+      if(c>=10)out.push({lv:"soon",t:n+" đang giữ "+c+" việc chưa xong",s:"Có thể quá tải, cân nhắc chia lại"});
+    });
+    REQS.filter(function(r){return r.st==="wait"&&Date.now()-Date.parse(r.at)>2*86400000}).forEach(function(r){out.push({lv:"soon",t:"Đơn chờ duyệt quá 2 ngày: "+r.type+" của "+r.who,s:r.title})});
+    var rv=TASKS.filter(function(t){return t.status==="review"}).length;
+    if(rv>=5)out.push({lv:"soon",t:rv+" việc đang chờ duyệt",s:"Nên duyệt để người làm không bị dừng"});
+    return out;
+  }
+  function renderCB(){
+    var l=alertList();
+    pg("canhbao","Cảnh báo bất thường","Hệ thống tự soi dữ liệu: việc trễ nhiều, bộ phận chậm, người quá tải, đơn đứng yên.",
+      H.P("Đang có "+l.length+" cảnh báo",l.length?'<ul class="hb">'+l.map(function(a){return '<li><b>'+H.pl(a.lv,a.lv==="late"?"Nặng":"Lưu ý")+'</b><span>'+esc(a.t)+'<br><span class="m">'+esc(a.s)+'</span></span><em></em></li>'}).join("")+'</ul>':'<p class="m">Chưa phát hiện gì bất thường.</p>')+
+      '<div class="formacts"><button type="button" class="btn" data-go="nhactre">Mở Nhắc việc trễ</button></div>');
+  }
+  $("p-canhbao").addEventListener("click",function(e){var g=e.target.closest("button[data-go]");if(g)go(g.getAttribute("data-go"))});
+  function nudgeLevel(t){var d=lateDays(t);return d>=7?3:d>=3?2:d>=1?1:0}
+  function nudgeRun(auto){
+    var n=0;
+    TASKS.filter(isLate).forEach(function(t){
+      var lv=nudgeLevel(t),sent=NUDGE[t.id]||0;
+      if(!lv||lv<=sent)return;
+      var p=PEOPLE[t.who],msg="Việc “"+t.title+"” đã trễ "+lateDays(t)+" ngày.";
+      if(p&&p.key)notify(p.key,"Nhắc việc trễ: "+msg);
+      if(lv>=2)Object.keys(ACC).forEach(function(k){var x=ACC[k];if(!x.locked&&x.role==="truongbp"&&p&&x.dept===p.dept&&x.who!==t.who)notify(k,"Việc của "+t.who+" trễ: "+msg)});
+      if(lv>=3)Object.keys(ACC).forEach(function(k){var x=ACC[k];if(!x.locked&&isBossRole(x.role))notify(k,"Việc của "+t.who+" trễ "+lateDays(t)+" ngày: "+t.title)});
+      NUDGE[t.id]=lv;n++;
+    });
+    Object.keys(NUDGE).forEach(function(id){if(!byId(Number(id))||byId(Number(id)).status==="done")delete NUDGE[id]});
+    if(n){aiLog("Nhắc việc trễ",(auto?"Tự chạy: ":"")+"Đã nhắc "+n+" việc trễ",true);log("Nhắc việc trễ: "+n+" việc"+(auto?" (tự động)":""))}
+    return n;
+  }
+  function renderNT(){
+    var lt=TASKS.filter(isLate).sort(function(a,b){return lateDays(b)-lateDays(a)});
+    pg("nhactre","Nhắc việc trễ theo cấp độ","Nhắc người làm trước, trễ lâu mới báo trưởng bộ phận rồi đến quản lý.",
+      H.P("Cấp độ nhắc",'<ul class="hb"><li><b>Cấp 1</b><span>Trễ 1 đến 2 ngày: nhắc người làm</span><em></em></li><li><b>Cấp 2</b><span>Trễ 3 đến 6 ngày: nhắc người làm và trưởng bộ phận</span><em></em></li><li><b>Cấp 3</b><span>Trễ từ 7 ngày: nhắc thêm quản lý</span><em></em></li></ul>'+
+        '<label class="sw"><span><b>Tự chạy khi quản lý mở ứng dụng</b><span class="m">Mỗi việc chỉ nhắc một lần cho mỗi cấp, không nhắc lặp.</span></span><input type="checkbox" id="nt-auto"'+(AIRULES.autoNudge?' checked':'')+'><i></i></label>'+
+        '<div class="formacts"><button type="button" class="btn pri" data-nt="run">Chạy nhắc ngay</button></div>')+
+      H.P("Việc đang trễ ("+lt.length+")",lt.length?H.T(["Việc","Người làm","Trễ","Cấp","Đã nhắc"],lt.slice(0,40).map(function(t){return [esc(t.title),H.who(t.who),lateDays(t)+" ngày","Cấp "+nudgeLevel(t),NUDGE[t.id]?"Cấp "+NUDGE[t.id]:H.pl("wait","Chưa")]})):'<p class="m">Không có việc trễ.</p>'));
+  }
+  $("p-nhactre").addEventListener("click",function(e){
+    var b=e.target.closest("button[data-nt]");if(!b)return;
+    var n=nudgeRun(false);toast(n?"Đã nhắc "+n+" việc trễ.":"Không có việc nào cần nhắc thêm.");refresh();
+  });
+  $("p-nhactre").addEventListener("change",function(e){
+    if(e.target.id==="nt-auto"&&isBoss()){AIRULES.autoNudge=e.target.checked;log("Nhắc việc trễ tự động: "+(AIRULES.autoNudge?"bật":"tắt"));persist()}
+  });
+  /* nhật ký AI */
+  var NKAI={who:"",kind:""};
+  function renderNKAI(){
+    var kinds={};AILOGS.forEach(function(l){kinds[l.kind]=1});
+    var ls=AILOGS.filter(function(l){return (!NKAI.who||l.key===NKAI.who)&&(!NKAI.kind||l.kind===NKAI.kind)});
+    var keys={};AILOGS.forEach(function(l){keys[l.key]=l.who});
+    pg("nhatkyai","Nhật ký AI","AI đã làm gì, cho ai, lúc nào. Chỉ quản lý xem được.",
+      H.P("Lọc",'<div class="formgrid"><div class="fld"><label for="nk-w">Người dùng AI</label><select id="nk-w"><option value="">Tất cả</option>'+Object.keys(keys).map(function(k){return '<option value="'+esc(k)+'"'+(NKAI.who===k?' selected':'')+'>'+esc(keys[k]||k)+'</option>'}).join("")+'</select></div><div class="fld"><label for="nk-k">Loại</label><select id="nk-k"><option value="">Tất cả</option>'+Object.keys(kinds).map(function(k){return '<option'+(NKAI.kind===k?' selected':'')+'>'+esc(k)+'</option>'}).join("")+'</select></div></div>')+
+      H.P("Nhật ký ("+ls.length+")",ls.length?H.T(["Lúc","Người","Loại","Nội dung","Kết quả"],ls.slice(0,120).map(function(l){return [esc(l.t),esc(l.who),esc(l.kind),esc(l.text),l.ok?H.pl("ok","Xong"):H.pl("late","Lỗi")]})):'<p class="m">Chưa có hoạt động AI nào.</p>'));
+  }
+  $("p-nhatkyai").addEventListener("change",function(e){
+    if(e.target.id==="nk-w")NKAI.who=e.target.value;else if(e.target.id==="nk-k")NKAI.kind=e.target.value;else return;
+    renderNKAI();
+  });
+  /* quy tắc AI */
+  function renderQTAI(){
+    var md={ask:"Hỏi trước khi làm",auto:"Tự làm luôn",off:"Tắt"};
+    pg("quytacai","Quy tắc AI","Quyền, mức duyệt và hạn mức của trợ lý AI. Chỉ quản lý chỉnh được.",
+      H.P("Chung",'<label class="sw"><span><b>Bật trợ lý AI cho mọi người</b><span class="m">Tắt thì không ai hỏi hay nhờ AI làm việc được.</span></span><input type="checkbox" id="qa-on"'+(AIRULES.on?' checked':'')+'><i></i></label>'+
+        '<div class="fld"><label for="qa-daily">Số lượt hỏi AI mỗi ngày cho mỗi nhân viên (0 là không giới hạn, quản lý luôn không giới hạn)</label><input type="number" id="qa-daily" min="0" max="500" value="'+AIRULES.daily+'"></div>')+
+      H.P("Việc AI được làm thay",'<p class="m">AI chỉ làm trong phạm vi quyền của người đang hỏi. Ví dụ nhân viên không có quyền giao việc thì AI cũng không giao được.</p>'+
+        H.T(["Việc","Cách làm"],AIACTS.map(function(k){return [AIL[k],'<select data-qa="'+k+'" aria-label="'+AIL[k]+'">'+["ask","auto","off"].map(function(m){return '<option value="'+m+'"'+(AIRULES.mode[k]===m?' selected':'')+'>'+md[m]+'</option>'}).join("")+'</select>']})))+
+      H.P("AI không bao giờ",'<ul class="hb"><li><b>Xóa</b><span>Không xóa việc, tài liệu, báo giá hay tài khoản</span><em></em></li><li><b>Duyệt</b><span>Không tự duyệt đơn, việc hay báo cáo</span><em></em></li><li><b>Quyền</b><span>Không đổi mật khẩu, phân quyền hay cài đặt</span><em></em></li></ul>'));
+  }
+  $("p-quytacai").addEventListener("change",function(e){
+    if(!isBoss())return;
+    var t=e.target;
+    if(t.id==="qa-on")AIRULES.on=t.checked;
+    else if(t.id==="qa-daily"){var n=Math.round(+t.value);AIRULES.daily=n>=0&&n<=500?n:30}
+    else if(t.getAttribute("data-qa")&&AIACTS.indexOf(t.getAttribute("data-qa"))>=0)AIRULES.mode[t.getAttribute("data-qa")]=t.value;
+    else return;
+    aiRulesFix();log("Đổi quy tắc AI");aiLog("Quy tắc AI","Quản lý đổi quy tắc",true);persist();toast("Đã lưu quy tắc AI.");
   });
 
   /* ---------- tài liệu: thư mục phòng ban và thư mục cá nhân, file lưu trên Supabase ---------- */
@@ -1438,14 +1897,15 @@
     if(can("khachhang"))n.push({id:"khachhang",l:"Khách hàng",i:"customers"});
     if(can("chamcong"))n.push({id:"chamcong",l:"Chấm công",i:"clock"});
     if(can("taikhoan"))n.push({id:"nhanvien",l:"Nhân viên",i:"staff"},{id:"taikhoan",l:"Tạo tài khoản",i:"userplus"},{id:"phanquyen",l:"Phân quyền",i:"key"},{id:"nhatkyhd",l:"Nhật ký",i:"activity"},{id:"caidat",l:"Cài đặt chung",i:"cog"});
-    n.push({id:"bantin",l:"Bảng tin chung",i:"megaphone"},{id:"anuong",l:"Đặt lịch ăn trưa",i:"coffee"},{id:"tailieu",l:"Tài liệu",i:"folder"},{id:"trolyai",l:"Hỏi đáp với AI",i:"spark"},{id:"matkhau",l:"Đổi mật khẩu",i:"key"});
+    n.push({id:"bantin",l:"Bảng tin chung",i:"megaphone"},{id:"anuong",l:"Đặt lịch ăn trưa",i:"coffee"},{id:"tailieu",l:"Tài liệu",i:"folder"},{id:"g:ai",l:"Trợ lý AI",i:"spark"},{id:"matkhau",l:"Đổi mật khẩu",i:"key"});
     return n;
   }
-  function grpNav(id){return isBoss()||PARENT[id]==="congcu"||PARENT[id]==="tuvan"}
+  function grpNav(id){return isBoss()||PARENT[id]==="congcu"||PARENT[id]==="tuvan"||PARENT[id]==="ai"}
   function allowed(id){
     if(isBoss())return true;
-    if(id==="g:congcu")return true;
+    if(id==="g:congcu"||id==="g:ai")return true;
     if(id==="g:tuvan")return tuvanOK();
+    if(PARENT[id]==="ai")return !!AISTAFF[id];
     if(PARENT[id]==="congcu")return toolOK(id);
     if(PARENT[id]==="tuvan")return tuvanOK();
     if(id.indexOf("g:")===0)return false;
@@ -1599,11 +2059,6 @@
       return '<tr data-open="'+t.id+'" tabindex="0"><td>'+esc(t.title)+prioTag(t)+' '+cmtTag(t)+note+'</td><td>'+dueText(t)+'</td><td><span class="pill '+p[0]+'">'+p[1]+'</span></td><td class="n">'+act+'</td></tr>';
     }).join("");
     renderTrend("e-trend","e-trend-sub",D.week.trendLabels,e.trend,"Tỷ lệ đúng hạn của "+a.name+", 8 tuần gần nhất");
-    var pc=function(list){var d=list.filter(function(t){return t.status==="done"});return d.length?Math.round(d.filter(function(t){return t.ontime!==false}).length/d.length*100):0};
-    var cmpRows=[[a.name,pct,"c-acc"],["Bộ phận",pc(TASKS.filter(function(t){return PEOPLE[t.who]&&PEOPLE[t.who].dept===a.dept})),"c-mut"],["Công ty",pc(TASKS),"c-mut"]];
-    $("e-cmp").innerHTML=cmpRows.map(function(r){
-      return '<div class="row"><span class="name">'+r[0]+'</span><div class="bar"><span class="'+r[2]+'" style="width:'+r[1]+'%">'+r[1]+'%</span></div><span class="tot"></span></div>';
-    }).join("");
     $("e-ai").innerHTML=logHtml(e.ai);
   }
   $("p-mytasks").addEventListener("click",function(e){
@@ -2148,6 +2603,13 @@
     else if(cur==="matkhau")renderPW();
     else if(cur==="dontu")renderDT();
     else if(cur==="trolyai"){renderAI();if(!AIBUSY)aiLoadShared().then(function(ch){if(ch&&cur==="trolyai"&&!AIBUSY)renderAI()})}
+    else if(cur==="tomtat")renderTT();
+    else if(cur==="baocaotuan")renderBCT();
+    else if(cur==="timkiem")renderTKm();
+    else if(cur==="canhbao")renderCB();
+    else if(cur==="nhactre")renderNT();
+    else if(cur==="nhatkyai")renderNKAI();
+    else if(cur==="quytacai")renderQTAI();
     else if(cur==="tailieu"){renderTL();if(!tlLoaded||Date.now()-tlAt>10000)loadDocs(true)}
     else if(cur==="taikhoan")renderTK();
     else if(cur==="phanquyen")renderPQ();
@@ -2313,6 +2775,7 @@
     gv.view="board";gv.who="Tất cả";gv.q="";
     $("q").value="";
     go(isBossRole(a.role)?"dashboard":"mytasks");
+    if(isBossRole(a.role)&&AIRULES.autoNudge)setTimeout(function(){if(me===key&&nudgeRun(true))refresh()},2500);
     if(ntfState()==="default")setTimeout(function(){softToast("Bấm biểu tượng chuông để bật thông báo trên máy này.")},1500);
   }
   $("form").addEventListener("submit",function(e){

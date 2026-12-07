@@ -295,8 +295,6 @@ giaoviec='''
       <h2 id="h-etrend">Tỷ lệ hoàn thành đúng hạn của tôi</h2>
       <p class="sub" id="e-trend-sub"></p>
       <svg class="trend" id="e-trend" viewBox="0 0 520 230" role="img" aria-label="Biểu đồ đường tỷ lệ đúng hạn của tôi theo tuần"></svg>
-      <p class="sub" style="margin-top:4px">So với bộ phận và cả công ty, tuần này</p>
-      <div class="rows" id="e-cmp"></div>
     </section>
     <section class="panel" aria-labelledby="h-eai">
       <h2 id="h-eai">AI nhắc tôi hôm nay</h2>
