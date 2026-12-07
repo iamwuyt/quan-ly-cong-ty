@@ -625,7 +625,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 (()=>{let P;const open=()=>P||(P=new Promise((ok,no)=>{const r=indexedDB.open("baogia-vishiko",1);r.onupgradeneeded=()=>r.result.createObjectStore("docs");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}));
 const run=async(mode,fn)=>{const d=await open();return new Promise((ok,no)=>{const t=d.transaction("docs",mode),out=fn(t.objectStore("docs"));t.oncomplete=()=>ok(out&&out.result);t.onerror=t.onabort=()=>no(t.error)})};
 const SBU="https://okrzlpuefgsdpmlprkpv.supabase.co",SBK="sb_publishable_6cPizELGJnQsR91kF6jx_A__AMpQaeB";
-const rest=(q,o={})=>fetch(SBU+"/rest/v1/bgdocs"+q,{...o,headers:{apikey:SBK,"Content-Type":"application/json",...(o.headers||{})}}).then(r=>{if(!r.ok)throw new Error("http "+r.status);return r});
+const rest=(q,o={})=>fetch(SBU+"/rest/v1/bgdocs"+q,{...o,headers:{apikey:SBK,...(()=>{try{const a=JSON.parse(localStorage.getItem("qlct-auth")||"null");return a&&a.at?{Authorization:"Bearer "+a.at}:{}}catch(e){return {}}})(),"Content-Type":"application/json",...(o.headers||{})}}).then(r=>{if(!r.ok)throw new Error("http "+r.status);return r});
 const listR=c=>rest("?coll=eq."+encodeURIComponent(c)+"&select=path,value,updated_at&limit=5000").then(r=>r.json()).then(a=>({sig:a.map(x=>x.path+"@"+x.updated_at).sort().join("|"),docs:a.map(x=>({data:()=>x.value}))}));
 const subs=[];
 const pushList=s=>listR(s.c).then(r=>{if(r.sig!==s.sig){s.sig=r.sig;s.f({docs:r.docs})}});
