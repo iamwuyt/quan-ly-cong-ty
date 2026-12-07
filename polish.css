@@ -97,4 +97,5 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
 .aisum{background:var(--soft,#f4f6f8);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:6px 0 10px;line-height:1.55;font-size:14px}
 .aict{display:grid;gap:6px;min-width:240px}
 .aict .formacts{margin-top:4px}
+.nt.lk{cursor:pointer}.nt.lk:hover,.nt.lk:focus-visible{background:var(--bg)}
 </style>

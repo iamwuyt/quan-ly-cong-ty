@@ -336,6 +336,7 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
 .aisum{background:var(--soft,#f4f6f8);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:6px 0 10px;line-height:1.55;font-size:14px}
 .aict{display:grid;gap:6px;min-width:240px}
 .aict .formacts{margin-top:4px}
+.nt.lk{cursor:pointer}.nt.lk:hover,.nt.lk:focus-visible{background:var(--bg)}
 </style>
 
 
@@ -818,7 +819,17 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
 
   /* ---------- thông báo, thông báo nhanh ---------- */
   var NOTIF={sep:[]};
-  function notify(key,text){if(key&&NOTIF[key])NOTIF[key].unshift({t:text,w:"Vừa xong",u:true})}
+  function notify(key,text,link){if(key&&NOTIF[key])NOTIF[key].unshift({t:text,w:"Vừa xong",u:true,at:Date.now(),l:link||null})}
+  function ago(n){
+    if(!n.at)n.at=Date.now();
+    var m=Math.floor((Date.now()-n.at)/60000);
+    if(m<1)return "Vừa xong";
+    if(m<60)return m+" phút trước";
+    var h=Math.floor(m/60);
+    if(h<24)return h+" giờ trước";
+    var d=Math.floor(h/24);
+    return d===1?"Hôm qua":d+" ngày trước";
+  }
   var toastTimer=null;
   function toast(msg){
     persist();
@@ -1625,7 +1636,7 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
       REQS.unshift(r);
       Object.keys(ACC).forEach(function(kk){
         var x=ACC[kk];if(x.locked||kk===me)return;
-        if(isBossRole(x.role)||(x.role==="truongbp"&&x.dept&&x.dept===r.dept))notify(kk,a.name+" gửi đơn "+type+": "+title);
+        if(isBossRole(x.role)||(x.role==="truongbp"&&x.dept&&x.dept===r.dept))notify(kk,a.name+" gửi đơn "+type+": "+title,{p:"dontu"});
       });
       log("Gửi đơn "+type+": "+title);toast("Đã gửi đơn, chờ duyệt.");refresh();return;
     }
@@ -1637,7 +1648,7 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
     if(r2.st!=="wait"||!rqApprover(r2)){toast("Bạn không duyệt được đơn này.");return}
     var nt=($("rq-n-"+r2.id)||{}).value||"";
     r2.st=k==="ok"?"ok":"no";r2.by=a.name;r2.note=nt.trim();r2.dat=new Date().toISOString();
-    notify(r2.key,"Đơn "+r2.type+" “"+r2.title+"” đã được "+(k==="ok"?"duyệt":"từ chối")+" bởi "+a.name+(r2.note?": "+r2.note:""));
+    notify(r2.key,"Đơn "+r2.type+" “"+r2.title+"” đã được "+(k==="ok"?"duyệt":"từ chối")+" bởi "+a.name+(r2.note?": "+r2.note:""),{p:"dontu"});
     log((k==="ok"?"Duyệt":"Từ chối")+" đơn "+r2.type+" của "+r2.who+": "+r2.title);
     toast(k==="ok"?"Đã duyệt đơn.":"Đã từ chối đơn.");refresh();
   });
@@ -1806,7 +1817,7 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
       if(!title)return bad("Thiếu tên việc.");
       var due=isD(a.due_date)?a.due_date:addDays(TODAY,3);
       TASKS.unshift({id:nid++,who:who,title:title,status:"new",due:due,note:String(a.note||"").slice(0,300),hist:[{who:A.name,text:"Giao việc cho "+who+" (qua trợ lý AI)",when:nowLabel()}],cmts:[]});
-      notify(PEOPLE[who].key,A.name+" giao việc mới: "+title);log("Giao việc cho "+who+": "+title+" (AI)");
+      notify(PEOPLE[who].key,A.name+" giao việc mới: "+title,{t:nid-1});log("Giao việc cho "+who+": "+title+" (AI)");
       return Promise.resolve("Đã giao việc “"+title+"” cho "+who+", hạn "+fmtDate(due)+".");
     }
     if(k==="don"){
@@ -1818,7 +1829,7 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
       REQS.unshift(r);
       Object.keys(ACC).forEach(function(kk){
         var x=ACC[kk];if(x.locked||kk===me)return;
-        if(isBossRole(x.role)||(x.role==="truongbp"&&x.dept&&x.dept===r.dept))notify(kk,A.name+" gửi đơn "+type+": "+t2);
+        if(isBossRole(x.role)||(x.role==="truongbp"&&x.dept&&x.dept===r.dept))notify(kk,A.name+" gửi đơn "+type+": "+t2,{p:"dontu"});
       });
       log("Gửi đơn "+type+": "+t2+" (AI)");
       return Promise.resolve("Đã gửi đơn "+type.toLowerCase()+" “"+t2+"”, chờ duyệt.");
@@ -1842,7 +1853,7 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
       var ti=String(a.title||"").trim(),tt=String(a.text||"").trim();
       if(!ti||!tt)return bad("Thiếu tiêu đề hoặc nội dung thông báo.");
       NOTICES.unshift({id:ntid++,kind:"Thông báo",title:ti.slice(0,100),text:tt.slice(0,1000),pin:false,by:A.name,date:TODAY,read:[]});
-      Object.keys(ACC).forEach(function(kk){if(kk!==me)notify(kk,"Thông báo mới: "+ti)});
+      Object.keys(ACC).forEach(function(kk){if(kk!==me)notify(kk,"Thông báo mới: "+ti,{p:"bangtin"})});
       log("Đăng thông báo: "+ti+" (AI)");
       return Promise.resolve("Đã đăng thông báo “"+ti+"”.");
     }
@@ -2042,7 +2053,7 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
       else if(boss){r.st="ok";r.note="";toast("Đã lưu và duyệt báo cáo tuần.");aiLog("Báo cáo tuần","Quản lý duyệt báo cáo tuần "+mon,true)}
       else{
         r.st="wait";r.note="";
-        Object.keys(ACC).forEach(function(kk){var x=ACC[kk];if(!x.locked&&isBossRole(x.role))notify(kk,A.name+" gửi báo cáo tuần chờ duyệt")});
+        Object.keys(ACC).forEach(function(kk){var x=ACC[kk];if(!x.locked&&isBossRole(x.role))notify(kk,A.name+" gửi báo cáo tuần chờ duyệt",{p:"baocaotuan"})});
         toast("Đã gửi quản lý duyệt.");aiLog("Báo cáo tuần",A.name+" gửi báo cáo tuần "+mon,true);
       }
       log((k==="send"?(boss?"Duyệt":"Gửi duyệt"):"Lưu nháp")+" báo cáo tuần "+fmtDate(mon));
@@ -2050,8 +2061,8 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
     }
     var id=Number(b.getAttribute("data-id")),r2=WREP.filter(function(x){return x.id===id})[0];
     if(!r2||!boss||r2.st!=="wait")return;
-    if(k==="ok"){r2.st="ok";r2.note="";notify(r2.key,"Báo cáo tuần "+fmtDate(r2.week)+" đã được duyệt")}
-    else{r2.st="back";r2.note=((($("bc-n-"+id)||{}).value)||"").trim();notify(r2.key,"Báo cáo tuần "+fmtDate(r2.week)+" cần sửa"+(r2.note?": "+r2.note:""))}
+    if(k==="ok"){r2.st="ok";r2.note="";notify(r2.key,"Báo cáo tuần "+fmtDate(r2.week)+" đã được duyệt",{p:"baocaotuan"})}
+    else{r2.st="back";r2.note=((($("bc-n-"+id)||{}).value)||"").trim();notify(r2.key,"Báo cáo tuần "+fmtDate(r2.week)+" cần sửa"+(r2.note?": "+r2.note:""),{p:"baocaotuan"})}
     r2.t=nowLabel();log((k==="ok"?"Duyệt":"Trả lại")+" báo cáo tuần của "+r2.who);refresh();
   });
   /* tìm kiếm thông minh */
@@ -2146,9 +2157,9 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
       var lv=nudgeLevel(t),sent=NUDGE[t.id]||0;
       if(!lv||lv<=sent)return;
       var p=PEOPLE[t.who],msg="Việc “"+t.title+"” đã trễ "+lateDays(t)+" ngày.";
-      if(p&&p.key)notify(p.key,"Nhắc việc trễ: "+msg);
-      if(lv>=2)Object.keys(ACC).forEach(function(k){var x=ACC[k];if(!x.locked&&x.role==="truongbp"&&p&&x.dept===p.dept&&x.who!==t.who)notify(k,"Việc của "+t.who+" trễ: "+msg)});
-      if(lv>=3)Object.keys(ACC).forEach(function(k){var x=ACC[k];if(!x.locked&&isBossRole(x.role))notify(k,"Việc của "+t.who+" trễ "+lateDays(t)+" ngày: "+t.title)});
+      if(p&&p.key)notify(p.key,"Nhắc việc trễ: "+msg,{t:t.id});
+      if(lv>=2)Object.keys(ACC).forEach(function(k){var x=ACC[k];if(!x.locked&&x.role==="truongbp"&&p&&x.dept===p.dept&&x.who!==t.who)notify(k,"Việc của "+t.who+" trễ: "+msg,{t:t.id})});
+      if(lv>=3)Object.keys(ACC).forEach(function(k){var x=ACC[k];if(!x.locked&&isBossRole(x.role))notify(k,"Việc của "+t.who+" trễ "+lateDays(t)+" ngày: "+t.title,{t:t.id})});
       NUDGE[t.id]=lv;n++;
     });
     Object.keys(NUDGE).forEach(function(id){if(!byId(Number(id))||byId(Number(id)).status==="done")delete NUDGE[id]});
@@ -2692,7 +2703,7 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
     var title=$("gv-title").value.trim(),who=$("gv-who").value,due=$("gv-due").value;
     if(!title||!due){$("gv-err").textContent=!title?"Nhập tên việc.":"Chọn hạn hoàn thành.";$("gv-err").hidden=false;return}
     TASKS.unshift({id:nid++,who:who,title:title,status:"new",due:due,line:gvLine||undefined,note:$("gv-note").value.trim(),hist:[{who:ACC[me].name,text:"Giao việc cho "+who,when:nowLabel()}],cmts:[]});
-    notify(PEOPLE[who].key,ACC[me].name+" giao việc mới: "+title);log("Giao việc cho "+who+": "+title);
+    notify(PEOPLE[who].key,ACC[me].name+" giao việc mới: "+title,{t:nid-1});log("Giao việc cho "+who+": "+title);
     toast(PEOPLE[who].key?"Đã giao cho "+who+". Đăng xuất và đăng nhập tài khoản của "+who+" để thấy việc.":who+" chưa có tài khoản. Vào Hệ thống, Tạo tài khoản để cấp.");
     closeForm();gv.who="Tất cả";gv.q="";refresh();
   });
@@ -2734,8 +2745,8 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
       t=byId(id);if(!t)return;
       if(!canApproveTask(t)){toast("Bạn không có quyền duyệt việc này.");return}
       var nm=ACC[me].name;
-      if(act==="approve"){t.status="done";t.ontime=!(t.due<TODAY);hist(t,nm,"Duyệt, việc hoàn thành");notify(PEOPLE[t.who].key,nm+" đã duyệt: "+t.title);log("Duyệt việc: "+t.title);toast("Đã duyệt: "+t.title)}
-      else{t.status="doing";t.note=nm+" yêu cầu sửa";hist(t,nm,"Yêu cầu sửa");notify(PEOPLE[t.who].key,nm+" yêu cầu sửa: "+t.title);log("Trả lại để sửa: "+t.title);toast("Đã trả lại "+t.who+" để sửa.")}
+      if(act==="approve"){t.status="done";t.ontime=!(t.due<TODAY);hist(t,nm,"Duyệt, việc hoàn thành");notify(PEOPLE[t.who].key,nm+" đã duyệt: "+t.title,{t:t.id});log("Duyệt việc: "+t.title);toast("Đã duyệt: "+t.title)}
+      else{t.status="doing";t.note=nm+" yêu cầu sửa";hist(t,nm,"Yêu cầu sửa");notify(PEOPLE[t.who].key,nm+" yêu cầu sửa: "+t.title,{t:t.id});log("Trả lại để sửa: "+t.title);toast("Đã trả lại "+t.who+" để sửa.")}
     }else{
       var i=DRAFTS.map(function(d){return d.id}).indexOf(id);if(i<0)return;
       var d=DRAFTS[i];DRAFTS.splice(i,1);
@@ -2786,7 +2797,7 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
     var t=byId(Number(b.getAttribute("data-id")));
     if(!t)return;
     if(b.getAttribute("data-act")==="accept"){t.status="doing";t.note="";hist(t,ACC[me].name,"Nhận việc");log("Nhận việc: "+t.title);toast("Đã nhận việc: "+t.title)}
-    else{t.status="review";t.note="";hist(t,ACC[me].name,"Gửi duyệt");approverKeys(t).forEach(function(k){notify(k,ACC[me].name+" gửi duyệt: "+t.title)});log("Gửi duyệt: "+t.title);toast("Đã gửi duyệt: "+t.title)}
+    else{t.status="review";t.note="";hist(t,ACC[me].name,"Gửi duyệt");approverKeys(t).forEach(function(k){notify(k,ACC[me].name+" gửi duyệt: "+t.title,{t:t.id})});log("Gửi duyệt: "+t.title);toast("Đã gửi duyệt: "+t.title)}
     refresh();
   });
 
@@ -2963,7 +2974,7 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
     var a=ACC[me];
     t.cmts.push({who:a.name,text:txt,when:nowLabel(),file:drFile});
     var rcp={};rcp[PEOPLE[t.who].key]=1;approverKeys(t).forEach(function(k){rcp[k]=1});delete rcp[me];
-    Object.keys(rcp).forEach(function(k){notify(k,a.name+" bình luận ở “"+t.title+"”")});log("Bình luận ở: "+t.title);
+    Object.keys(rcp).forEach(function(k){notify(k,a.name+" bình luận ở “"+t.title+"”",{t:t.id})});log("Bình luận ở: "+t.title);
     drFile="";
     refresh();
     $("dr-text").focus();
@@ -3087,7 +3098,7 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
       if(!t||!x){toast("Nhập tiêu đề và nội dung.");return}
       var kind=$("bt-kind").value;
       NOTICES.unshift({id:ntid++,kind:kind,title:t,text:x,pin:$("bt-pin").checked,by:ACC[me].name,date:TODAY,read:[]});
-      Object.keys(ACC).forEach(function(a){if(a!==me)notify(a,kind+" mới: "+t)});
+      Object.keys(ACC).forEach(function(a){if(a!==me)notify(a,kind+" mới: "+t,{p:"bangtin"})});
       log("Đăng "+kind.toLowerCase()+": "+t);toast("Đã đăng "+kind.toLowerCase()+".");
     }else if(!n)return;
     else if(k==="read"){if((n.read=n.read||[]).indexOf(me)<0)n.read.push(me);toast("Đã đánh dấu đã đọc.")}
@@ -3295,7 +3306,7 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
       if(res==="Nghiệm thu đạt"&&!fhSig){toast("Nghiệm thu đạt cần có chữ ký của khách.");return}
       var a=ACC[me],r={id:fid++,cre:me,who:a.who||a.name,dept:a.dept||"",customer:cus,place:$("fh-place").value.trim(),type:$("fh-type").value,date:$("fh-date").value||TODAY,content:ct,result:res,photos:fhPhotos.slice(),sign:fhSig,signer:$("fh-signer").value.trim()};
       FIELD.unshift(r);fhView=r.id;log("Lập báo cáo hiện trường: "+cus+" ("+res+")");toast("Đã lưu báo cáo hiện trường.");
-      Object.keys(ACC).forEach(function(k2){if(k2!==me&&isBossRole(ACC[k2].role))notify(k2,a.name+" lập báo cáo hiện trường: "+cus+" ("+res+")")});
+      Object.keys(ACC).forEach(function(k2){if(k2!==me&&isBossRole(ACC[k2].role))notify(k2,a.name+" lập báo cáo hiện trường: "+cus+" ("+res+")",{p:"hientruong"})});
       renderFH();fhView=r.id;fhList();
     }
   });
@@ -3391,12 +3402,26 @@ table th{font-size:12px;font-weight:600;color:var(--muted);text-transform:upperc
     closePops();
     if(!open)return;
     var list=NOTIF[me]||[];
-    $("bell-pop").innerHTML='<div class="pt">Thông báo</div>'+(list.length?list.map(function(n){
-      return '<div class="nt'+(n.u?' u':'')+'"><div>'+esc(n.t)+'</div><div class="m">'+n.w+'</div></div>';
+    $("bell-pop").innerHTML='<div class="pt">Thông báo</div>'+(list.length?list.map(function(n,i){
+      var lk=n.l&&((n.l.t&&byId(n.l.t))||(n.l.p&&LIVE[n.l.p]));
+      return '<div class="nt'+(n.u?' u':'')+(lk?' lk':'')+'"'+(lk?' role="button" tabindex="0" data-nti="'+i+'"':'')+'><div>'+esc(n.t)+'</div><div class="m">'+ago(n)+(lk?' · bấm để mở':'')+'</div></div>';
     }).join(""):'<div class="empty">Chưa có thông báo.</div>');
     var ns=ntfState();
     $("bell-pop").innerHTML+=ns==="granted"?'<div class="m" style="padding:8px 12px">Thông báo trên máy này: đang bật</div>':ns==="denied"?'<div class="m" style="padding:8px 12px">Thông báo đang bị chặn, bật lại trong cài đặt trình duyệt.</div>':ns==="default"?'<div style="padding:8px 12px"><button type="button" class="btn pri" id="ntf-on">Bật thông báo trên máy này</button></div>':'';
     var nb=$("ntf-on");if(nb)nb.addEventListener("click",function(ev){ev.stopPropagation();ntfAsk()});
+    $("bell-pop").querySelectorAll("[data-nti]").forEach(function(el){
+      var fire=function(ev){
+        ev.stopPropagation();
+        var n=list[Number(el.getAttribute("data-nti"))];closePops();
+        if(!n||!n.l)return;
+        if(n.l.t){var t=byId(n.l.t);if(!t){toast("Việc này không còn nữa.");return}
+          var pg0=isBoss()?"dashboard":"mytasks";if(visTasks().indexOf(t)<0){toast("Bạn không còn xem được việc này.");return}
+          openTask(t.id)}
+        else if(n.l.p)go(n.l.p);
+      };
+      el.addEventListener("click",fire);
+      el.addEventListener("keydown",function(ev){if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();fire(ev)}});
+    });
     $("bell-pop").hidden=false;$("bell").setAttribute("aria-expanded","true");
     list.forEach(function(n){n.u=false});
     updateBadges();
