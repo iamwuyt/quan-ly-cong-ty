@@ -142,4 +142,56 @@ body{overscroll-behavior-y:none}
   .topbar .out{padding:9px 8px;font-size:12px}
   .kpis,#kpis,#e-kpis{grid-template-columns:1fr}
 }
+
+/* tin nhắn */
+.chwrap{display:grid;grid-template-columns:320px 1fr;gap:0;border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden;height:calc(100vh - 205px);min-height:440px}
+.chside{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.chtabs{display:flex;gap:6px;padding:10px 10px 6px;flex-wrap:wrap}
+.chtabs .btn{padding:6px 10px;font-size:13px}
+.chq{margin:4px 10px 8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px}
+.chrooms{overflow:auto;flex:1;min-height:0}
+.chrow{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;border-bottom:1px solid var(--line)}
+.chrow:hover,.chrow.on{background:var(--bg)}
+.chtx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.chtx b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chtx .m{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chmeta{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none;font-size:12px}
+.chph{font-size:13px;font-weight:600;color:var(--accent)}
+.chbd{background:#d33;color:#fff;border-radius:999px;font-size:11px;font-weight:700;padding:1px 7px;min-width:18px;text-align:center}
+.chbox{margin:6px 10px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);display:flex;flex-direction:column;gap:8px}
+.chpick{max-height:180px;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.chpick label{display:flex;gap:8px;align-items:center;font-size:14px}
+.chmem{margin:0;padding-left:18px;font-size:14px;display:flex;flex-direction:column;gap:4px}
+.chmain{display:flex;flex-direction:column;min-height:0;min-width:0}
+.chempty{margin:auto;padding:24px;text-align:center;max-width:380px}
+.chhead{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.chback{display:none}
+.chmsgs{flex:1;min-height:0;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
+.chmsg{max-width:78%;padding:8px 11px;border-radius:14px;font-size:14.5px;display:flex;flex-direction:column;gap:3px;word-break:break-word}
+.chmsg.in{align-self:flex-start;background:var(--surface);border:1px solid var(--line)}
+.chmsg.out{align-self:flex-end;background:var(--accent);color:var(--on-accent,#fff)}
+.chmsg.out a{color:inherit}
+.chmsg.ai{align-self:flex-start;background:var(--surface);border:1px dashed var(--accent)}
+.chwho{font-size:12px;font-weight:700;color:var(--accent)}
+.chtm{font-size:11px;opacity:.65;align-self:flex-end}
+.chimg{max-width:240px;max-height:260px;border-radius:10px;cursor:zoom-in;background:var(--line);min-width:60px;min-height:60px;object-fit:cover}
+.chat-ai{font-weight:700;color:var(--accent2)}
+.chmsg.out .chat-ai{color:inherit;text-decoration:underline}
+.chcard .aict{margin:0}
+.chemo{display:flex;flex-wrap:wrap;gap:2px;padding:6px 10px;border-top:1px solid var(--line);background:var(--surface);max-height:120px;overflow:auto}
+.chemo[hidden]{display:none}
+.chemo button{font-size:22px;background:none;border:0;cursor:pointer;padding:3px 5px;border-radius:8px}
+.chemo button:hover{background:var(--bg)}
+.chcomp{display:flex;align-items:flex-end;gap:6px;padding:8px 10px;border-top:1px solid var(--line);background:var(--surface)}
+.chcomp textarea{flex:1;resize:none;padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px;max-height:140px}
+.chcomp .icon-btn{font-size:13px;font-weight:700}
+@media (max-width:720px){
+  #p-tinnhan>header.top{display:none}
+  .chwrap{grid-template-columns:1fr;height:calc(100dvh - 104px);min-height:380px;border-radius:12px}
+  .chwrap[data-v="list"] .chmain{display:none}
+  .chwrap[data-v="room"] .chside{display:none}
+  .chback{display:grid}
+  .chmsg{max-width:88%}
+  .chimg{max-width:200px}
+}
 </style>

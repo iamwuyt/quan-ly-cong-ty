@@ -317,6 +317,7 @@ giaoviec='''
 <div class="page stack" id="p-uyquyen" hidden></div>
 <div class="page stack" id="p-ungdung" hidden></div>
 <div class="page stack" id="p-bathongbao" hidden></div>
+<div class="page stack" id="p-tinnhan" hidden></div>
 <div class="page stack" id="p-quytrinh" hidden></div>
 <div class="page stack" id="p-bangtin" hidden></div>
 <div class="page stack" id="p-serial" hidden></div>
