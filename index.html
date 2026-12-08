@@ -706,7 +706,9 @@ body.tr-open{overflow:hidden}
 .trm-two .trm-cr{justify-content:flex-start}
 .trm-hot{position:relative;outline:3px solid var(--accent);outline-offset:2px;animation:trpulse 1.4s ease-in-out infinite}
 @keyframes trpulse{0%,100%{outline-color:var(--accent);box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 40%,transparent)}50%{outline-color:color-mix(in srgb,var(--accent) 55%,transparent);box-shadow:0 0 0 8px transparent}}
-#help-btn{font-weight:700}
+#help-btn{font-weight:700;width:auto;display:inline-flex;align-items:center;gap:6px;padding:0 12px;font-size:13px;white-space:nowrap}
+#help-btn svg{flex:none}
+@media (max-width:640px){.topbar{flex-wrap:wrap}.topbar .search{order:9;flex:1 1 100%}.topbar .bellwrap{margin-left:auto}.topbar #help-btn{padding:0 12px;font-size:13px}}
 @media (max-width:760px){
   #tour{padding:0;align-items:flex-end}
   .tr-card{max-width:none;max-height:94vh;max-height:94dvh;height:94vh;height:94dvh;border-radius:18px 18px 0 0;border-bottom:0}
@@ -720,6 +722,8 @@ body.tr-open{overflow:hidden}
   .tr-foot .btn{flex:1}
   .tr-foot .tr-spacer{display:none}
 }
+/* Đăng xuất chuyển vào Hệ thống: ẩn nút trên thanh đầu trang (vẫn dùng nội bộ) */
+#logout{display:none!important}
 </style>
 
 
@@ -813,9 +817,9 @@ body.tr-open{overflow:hidden}
       <button type="button" class="icon-btn menu-btn" id="menu-btn" aria-label="Mở menu"></button>
       <button type="button" class="icon-btn collapse-btn" id="collapse-btn" aria-label="Thu gọn menu" aria-pressed="false"></button>
       <div class="search"><span id="search-ico"></span><input id="q" type="search" placeholder="Tìm việc, nhân viên, tính năng" autocomplete="off" aria-label="Tìm kiếm"><div class="pop" id="search-pop" hidden></div></div>
-      <button type="button" class="icon-btn" id="help-btn" aria-label="Hướng dẫn thao tác" title="Hướng dẫn thao tác"></button>
       <div class="bellwrap"><button type="button" class="icon-btn" id="bell" aria-label="Thông báo" aria-expanded="false"></button><div class="pop bellpop" id="bell-pop" hidden></div></div>
       <button type="button" class="out" id="logout">Đăng xuất</button>
+      <button type="button" class="icon-btn" id="help-btn" aria-label="Hướng dẫn thao tác" title="Hướng dẫn thao tác"></button>
     </header>
     <main class="wrap" id="page">
       <div class="crumb" id="crumb" hidden></div>
@@ -1167,6 +1171,7 @@ body.tr-open{overflow:hidden}
     log:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
     shield:'<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/>',
     userplus:'<circle cx="10" cy="8" r="3.5"/><path d="M3 20c0-3.5 3-6 7-6M18 8v6M15 11h6"/>',
+    out:'<path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4"/><path d="M16 8l4 4-4 4"/><path d="M20 12H9"/>',
     key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>',
     cog:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
     repeat:'<path d="M4 11V9a3 3 0 0 1 3-3h11M15 3l3 3-3 3M20 13v2a3 3 0 0 1-3 3H6M9 21l-3-3 3-3"/>',
@@ -1332,6 +1337,7 @@ body.tr-open{overflow:hidden}
       {id:"kenhtb",l:"Kênh nhận thông báo",i:"bell",ph:2,s:"Email, Zalo, điện thoại cho từng người"},
       {id:"thungrac",l:"Thùng rác",i:"trash",ph:2,s:"Lấy lại dữ liệu đã xóa"},
       {id:"bathongbao",l:"Bật thông báo",i:"bell",s:"Cho máy tính và điện thoại"},
+      {id:"dangxuat",l:"Đăng xuất",i:"out",s:"Thoát khỏi tài khoản trên máy này"},
       {id:"ungdung",l:"Cài lên điện thoại",i:"phone",ph:2,s:"Mở như một ứng dụng"},
       {id:"saoluu",l:"Sao lưu và khôi phục",i:"folder",s:"Tải dữ liệu về, khôi phục từ file",su:1},
       {id:"datlai",l:"Đặt lại (bản test)",i:"trash",s:"Xóa sạch dữ liệu để thử lại",su:1},
@@ -1374,7 +1380,7 @@ body.tr-open{overflow:hidden}
       return '<button type="button" class="nav'+(soon?' soon':'')+'" data-go="'+it.id+'" title="'+it.l+(soon?' (Sắp có)':'')+'">'+ico(it.i)+'<span class="t">'+it.l+'</span>'+(soon?'<span class="tg">Sắp có</span>':bd)+'</button>';
     }).join("");
   }
-  var LIVE={trangchu:1,avatar:1,bantin:1,album:1,taiquan:1,saoluu:1,datlai:1,tinnhan:1,dashboard:1,giaoviec:1,choduyet:1,mytasks:1,lich:1,homnay:1,anuong:1,quytrinh:1,bangtin:1,serial:1,hientruong:1,baogia:1,matkhau:1,nhanvien:1,taikhoan:1,phanquyen:1,nhatkyhd:1,caidat:1,uyquyen:1,tailieu:1,dontu:1,trolyai:1,tomtat:1,baocaotuan:1,timkiem:1,canhbao:1,nhactre:1,nhatkyai:1,quytacai:1,ungdung:1,bathongbao:1};
+  var LIVE={dangxuat:1,trangchu:1,avatar:1,bantin:1,album:1,taiquan:1,saoluu:1,datlai:1,tinnhan:1,dashboard:1,giaoviec:1,choduyet:1,mytasks:1,lich:1,homnay:1,anuong:1,quytrinh:1,bangtin:1,serial:1,hientruong:1,baogia:1,matkhau:1,nhanvien:1,taikhoan:1,phanquyen:1,nhatkyhd:1,caidat:1,uyquyen:1,tailieu:1,dontu:1,trolyai:1,tomtat:1,baocaotuan:1,timkiem:1,canhbao:1,nhactre:1,nhatkyai:1,quytacai:1,ungdung:1,bathongbao:1};
   function renderGroup(k){
     var g=GROUPS[k],staff=!isBoss(),items=((staff&&k==="ai")?g.items.filter(function(it){return AISTAFF[it.id]}):g.items).filter(function(it){return !it.su||isSuper()}).filter(function(it){return !staff||k==="ai"||k==="congcu"||k==="tuvan"||staffItemOK(it.id)}),soon=items.some(function(it){return !LIVE[it.id]}),locked=false;
     $("p-group").innerHTML='<header class="top"><div><h1>'+g.l+'</h1><p>'+g.d+'</p></div></header>'+
@@ -1819,7 +1825,7 @@ body.tr-open{overflow:hidden}
   var msSig="",msT=null;
   function msList(){
     return Object.keys(ACC).map(function(k){
-      var a=ACC[k],d=(DOCP[k]||{}),perm=PERM[a.role]||{},tools=(perm.baogia||(TOOLP[k]||[]).indexOf("baogia")>=0)?["baogia"]:[];
+      var a=ACC[k],d=dpGet(k),perm=PERM[a.role]||{},tools=(perm.baogia||(TOOLP[k]||[]).indexOf("baogia")>=0)?["baogia"]:[];
       return {username:k,name:a.name,role:a.role,dept:a.dept||"",docv:d.v||[],doce:d.e||[],tools:tools};
     });
   }
@@ -2008,7 +2014,7 @@ body.tr-open{overflow:hidden}
     }).catch(function(){});
   }
   /* tự cập nhật dữ liệu người khác vừa sửa, không cần đăng nhập lại */
-  var NOREPAINT={avatar:1,saoluu:1,datlai:1,tailieu:1,hientruong:1,serial:1,taikhoan:1,matkhau:1,caidat:1,quytrinh:1};
+  var NOREPAINT={dangxuat:1,avatar:1,saoluu:1,datlai:1,tailieu:1,hientruong:1,serial:1,taikhoan:1,matkhau:1,caidat:1,quytrinh:1};
   function repaint(){
     if(!ACC[me]||ACC[me].locked){$("logout").click();return}
     $("nav").innerHTML=navHtml(navFor());
@@ -2178,7 +2184,7 @@ body.tr-open{overflow:hidden}
       var pw=cpw||newTemp();
       ACC[u]={name:who,role:$("tk-role").value,who:who,dept:PEOPLE[who].dept,pass:pw};
       PEOPLE[who].key=u;NOTIF[u]=[];
-      tkMsg="Đã tạo tài khoản "+u+" cho "+who+". Mật khẩu: "+pw+". Đăng xuất và đăng nhập thử.";
+      tkMsg="Đã tạo tài khoản "+u+" cho "+who+". Mật khẩu: "+pw+". Vào Hệ thống, Đăng xuất rồi đăng nhập thử.";
       pwLog(u,cpw?"Tạo tài khoản, quản trị đặt mật khẩu":"Tạo tài khoản, mật khẩu tạm");
       log("Tạo tài khoản "+u+" cho "+who+" ("+ROLES[$("tk-role").value]+")");toast("Đã tạo tài khoản "+u+".");
     }else if(act==="setpw"){
@@ -2879,7 +2885,7 @@ body.tr-open{overflow:hidden}
     var b=$("p-baogia");
     if(b&&!$("p-tailieu")){var d=b.cloneNode(false);d.id="p-tailieu";d.hidden=true;b.parentNode.insertBefore(d,b.nextSibling)}
   })();
-  function dpGet(u){var p=DOCP[u]||{};return {v:p.v||[],e:p.e||[]}}
+  function dpGet(u){var p=DOCP[u]||{},v=(p.v||[]).slice(),e=(p.e||[]).slice(),a=ACC[u];/* trưởng bộ phận mặc định được sửa tài liệu phòng mình */if(a&&a.role==="truongbp"&&a.dept){if(e.indexOf(a.dept)<0)e.push(a.dept);if(v.indexOf(a.dept)<0)v.push(a.dept)}return {v:v,e:e}}
   function fOK(f,edit){
     var a=ACC[me];if(!a||!f)return false;
     if(isBoss())return true;
@@ -2991,10 +2997,10 @@ body.tr-open{overflow:hidden}
         var p=dpGet(k);
         return [esc(ACC[k].name)+'<span class="m"> · '+esc(ACC[k].dept||"")+'</span>'].concat(DEPTS.map(function(d){
           var own=ACC[k].dept===d;
-          return '<label style="white-space:nowrap"><input type="checkbox" class="cb" data-dp="v" data-u="'+esc(k)+'" data-d="'+esc(d)+'"'+((own||p.v.indexOf(d)>=0||p.e.indexOf(d)>=0)?' checked':'')+((own||p.e.indexOf(d)>=0)?' disabled':'')+'> Xem</label> <label style="white-space:nowrap"><input type="checkbox" class="cb" data-dp="e" data-u="'+esc(k)+'" data-d="'+esc(d)+'"'+(p.e.indexOf(d)>=0?' checked':'')+'> Sửa</label>';
+          return '<label style="white-space:nowrap"><input type="checkbox" class="cb" data-dp="v" data-u="'+esc(k)+'" data-d="'+esc(d)+'"'+((own||p.v.indexOf(d)>=0||p.e.indexOf(d)>=0)?' checked':'')+((own||p.e.indexOf(d)>=0)?' disabled':'')+'> Xem</label> <label style="white-space:nowrap"><input type="checkbox" class="cb" data-dp="e" data-u="'+esc(k)+'" data-d="'+esc(d)+'"'+(p.e.indexOf(d)>=0?' checked':'')+((own&&ACC[k].role==="truongbp")?' disabled':'')+'> Sửa</label>';
         }));
       });
-      perm=H.P("Cấp quyền tài liệu",us.length?H.T(head,prow):'<p class="m">Chưa có tài khoản nhân viên.</p>','Mặc định mỗi người xem được tài liệu phòng mình. Tích Xem để cho xem phòng khác. Tích Sửa để cho tải lên, đổi tên, xóa trong phòng đó (đã gồm quyền xem).');
+      perm=H.P("Cấp quyền tài liệu",us.length?H.T(head,prow):'<p class="m">Chưa có tài khoản nhân viên.</p>','Mặc định mỗi người xem được tài liệu phòng mình, trưởng bộ phận còn được sửa tài liệu phòng mình. Tích Xem để cho xem phòng khác. Tích Sửa để cho tải lên, đổi tên, xóa trong phòng đó (đã gồm quyền xem).');
     }
     pg("tailieu","Tài liệu","Tài liệu chia theo phòng ban và thư mục cá nhân. Mỗi tài khoản có một thư mục riêng.",
       H.P("Thư mục",fold)+
@@ -3099,6 +3105,20 @@ body.tr-open{overflow:hidden}
     var b=$("p-baogia");
     if(b&&!$("p-matkhau")){var d=b.cloneNode(false);d.id="p-matkhau";d.hidden=true;b.parentNode.insertBefore(d,b.nextSibling)}
   })();
+  /* trang Đăng xuất (trong Hệ thống): có bước xác nhận để tránh bấm nhầm */
+  (function(){
+    var b=$("p-baogia");
+    if(b&&!$("p-dangxuat")){var d=b.cloneNode(false);d.id="p-dangxuat";d.hidden=true;b.parentNode.insertBefore(d,b.nextSibling)}
+  })();
+  function renderDX(){
+    var a=ACC[me]||{};
+    pg("dangxuat","Đăng xuất","Thoát khỏi tài khoản trên máy này.",
+      H.P("Bạn đang đăng nhập là "+esc(a.name||me),'<p class="m">Đăng xuất xong, muốn dùng tiếp thì đăng nhập lại bằng tên đăng nhập và mật khẩu.</p><div class="formacts"><button type="button" class="btn pri" data-dx="out">Đăng xuất</button> <button type="button" class="btn" data-dx="stay">Ở lại</button></div>'));
+  }
+  $("p-dangxuat").addEventListener("click",function(e){
+    var b=e.target.closest("button[data-dx]");if(!b)return;
+    if(b.getAttribute("data-dx")==="out")$("logout").click();else go("trangchu");
+  });
   var pwMsg="";
   function renderPW(){
     var mine=PWLOG.filter(function(x){return x.k===me}).slice(0,10).map(function(x){return [fmtTs(x.ts),esc(x.act),esc(x.by||"")]});
@@ -3366,7 +3386,7 @@ body.tr-open{overflow:hidden}
   function staffItemOK(id){
     var m={giaoviec:can("giaoviec"),choduyet:can("duyet"),quytrinh:can("giaoviec"),lich:1,khachhang:can("khachhang"),chamcong:can("chamcong"),
       nhanvien:can("taikhoan"),taikhoan:can("taikhoan"),phanquyen:can("taikhoan"),nhatkyhd:can("taikhoan"),caidat:can("taikhoan"),
-      bantin:1,album:1,anuong:1,dontu:1,bangtin:1,serial:can("vanhanh"),hientruong:can("vanhanh"),avatar:1,bathongbao:1,ungdung:1};
+      bantin:1,album:1,anuong:1,dontu:1,bangtin:1,serial:can("vanhanh"),hientruong:can("vanhanh"),avatar:1,bathongbao:1,ungdung:1,dangxuat:1};
     return !!m[id];
   }
   var STAFF_GROUPS=["quanly","vanhanh","nhansu","gocct","hethong"];
@@ -3462,7 +3482,7 @@ body.tr-open{overflow:hidden}
     if(!title||!due){$("gv-err").textContent=!title?"Nhập tên việc.":"Chọn hạn hoàn thành.";$("gv-err").hidden=false;return}
     TASKS.unshift({id:nid++,who:who,title:title,status:"new",due:due,line:gvLine||undefined,note:$("gv-note").value.trim(),hist:[{who:ACC[me].name,text:"Giao việc cho "+who,when:nowLabel()}],cmts:[]});
     notify(PEOPLE[who].key,ACC[me].name+" giao việc mới: "+title,{t:nid-1});log("Giao việc cho "+who+": "+title);
-    toast(PEOPLE[who].key?"Đã giao cho "+who+". Đăng xuất và đăng nhập tài khoản của "+who+" để thấy việc.":who+" chưa có tài khoản. Vào Hệ thống, Tạo tài khoản để cấp.");
+    toast(PEOPLE[who].key?"Đã giao cho "+who+". Vào Hệ thống, Đăng xuất rồi đăng nhập tài khoản của "+who+" để thấy việc.":who+" chưa có tài khoản. Vào Hệ thống, Tạo tài khoản để cấp.");
     closeForm();gv.who="Tất cả";gv.q="";refresh();
   });
   function isLead(n){var k=PEOPLE[n].key;return k&&ACC[k]&&ACC[k].role==="truongbp"?1:0}
@@ -4260,6 +4280,19 @@ body.tr-open{overflow:hidden}
 
   /* ---------- chi tiết việc: trao đổi và lịch sử ---------- */
   var drId=null,drFile="",drObj=null,drBusy=false;
+  var drDel=0;
+  /* ai được xóa việc: quản lý, hoặc chính người đã giao việc đó */
+  function canDelTask(t){
+    var a=ACC[me];if(!a||!t)return false;
+    if(isBoss())return true;
+    var h=t.hist&&t.hist[0];
+    return !!h&&h.who===a.name&&visTasks().indexOf(t)>=0;
+  }
+  function delTaskBlock(t){
+    if(!canDelTask(t))return "";
+    if(drDel===t.id)return '<h3>Xóa việc</h3><div class="cmform"><p class="m">Xóa hẳn việc “'+esc(t.title)+'” cùng trao đổi và lịch sử? Không khôi phục được.</p><div class="cmrow"><button type="button" class="btn" id="dr-delno">Hủy</button><button type="button" class="btn pri" id="dr-delok" style="background:#b3261e;border-color:#b3261e">Xóa hẳn</button></div></div>';
+    return '<h3>Giao nhầm hoặc giao sai?</h3><div class="cmrow"><button type="button" class="btn" id="dr-del" style="color:#b3261e;border-color:#b3261e">Xóa việc này</button><span class="m">Việc sẽ biến mất khỏi danh sách của người nhận.</span></div>';
+  }
   function renderDrawer(){
     var t=byId(drId);
     if(!t){closeDrawer();return}
@@ -4277,11 +4310,12 @@ body.tr-open{overflow:hidden}
       '<div class="cmrow"><label class="btn" for="dr-file">Gắn file</label><input type="file" id="dr-file" hidden><span class="m" id="dr-fname"></span><button type="button" class="btn pri" id="dr-send">Gửi</button></div></div>'+
       '<h3>Lịch sử thay đổi</h3><ul class="hist">'+t.hist.slice().reverse().map(function(x){
         return '<li><span>'+esc(x.text)+'</span><span class="m">'+esc(x.who)+' · '+x.when+'</span></li>';
-      }).join("")+'</ul>';
+      }).join("")+'</ul>'+delTaskBlock(t);
   }
   function openTask(id){
+    if(ACC[me]&&!byId(id)){toast("Việc này đã bị xóa.");return}
     if(!ACC[me]||visTasks().indexOf(byId(id))<0)return;
-    drId=id;drFile="";drObj=null;
+    drId=id;drFile="";drObj=null;drDel=0;
     renderDrawer();
     $("drawer").hidden=false;$("dr-scrim").hidden=false;
     $("dr-close").focus();
@@ -4319,7 +4353,19 @@ body.tr-open{overflow:hidden}
   $("drawer").addEventListener("click",function(e){
     var op=e.target.closest("a[data-cmopen]");
     if(op){e.preventDefault();openStored(op.getAttribute("data-cmopen"),op.getAttribute("data-n"));return}
-    if(e.target.id!=="dr-send")return;
+    var tid=e.target.id;
+    if(tid==="dr-del"){drDel=drId;renderDrawer();var sc=$("dr-body");if(sc)sc.scrollTop=sc.scrollHeight;return}
+    if(tid==="dr-delno"){drDel=0;renderDrawer();return}
+    if(tid==="dr-delok"){
+      var dt=byId(drId);if(!dt||!canDelTask(dt)){drDel=0;return}
+      var wk=PEOPLE[dt.who]&&PEOPLE[dt.who].key,ttl=dt.title,who=dt.who;
+      TASKS.splice(TASKS.indexOf(dt),1);
+      Object.keys(NOTIF).forEach(function(k){NOTIF[k]=NOTIF[k].filter(function(n){return !(n.l&&n.l.t===dt.id)})});
+      if(wk&&wk!==me)notify(wk,ACC[me].name+" đã xóa việc: "+ttl);
+      log("Xóa việc “"+ttl+"” của "+who);
+      drDel=0;closeDrawer();refresh();toast("Đã xóa việc “"+ttl+"”.");return;
+    }
+    if(tid!=="dr-send")return;
     if(drBusy)return;
     var t=byId(drId),txt=$("dr-text").value.trim();
     if(!t||(!txt&&!drFile))return;
@@ -4873,6 +4919,7 @@ body.tr-open{overflow:hidden}
     else if(cur==="baogia")renderBG();
     else if(cur==="nhanvien")renderNV();
     else if(cur==="matkhau")renderPW();
+    else if(cur==="dangxuat")renderDX();
     else if(cur==="avatar")renderAV();
     else if(cur==="dontu")renderDT();
     else if(cur==="trolyai"){renderAI();if(!AIBUSY)aiLoadShared().then(function(ch){if(ch&&cur==="trolyai"&&!AIBUSY)renderAI()})}
@@ -5861,12 +5908,32 @@ body.tr-open{overflow:hidden}
        m:function(){return trCard(SAMPLE,"Hạn Thứ Sáu",trPill("doing","Đang làm"),trH(1,"Gửi duyệt","pri"))+'<div class="trm-arrow v">↓</div>'+trCard(SAMPLE,"Hạn Thứ Sáu",trPill("soon","Chờ duyệt"),'<span class="m">Chờ duyệt</span>')}},
       {t:"Chờ kết quả phê duyệt",d:"Có hai kết quả. Được duyệt: việc chuyển sang Hoàn thành. Yêu cầu sửa: việc quay lại Đang làm, bạn sửa theo ghi chú rồi bấm Gửi duyệt lại. Cả hai trường hợp bạn đều nhận thông báo.",
        m:function(){return '<div class="trm-two">'+'<div>'+trCard("Được duyệt","Quản lý bấm Duyệt",trPill("ok","Hoàn thành"))+'</div><div>'+trCard("Yêu cầu sửa","Quản lý bấm Yêu cầu sửa",trPill("doing","Đang làm"),trH(1,"Gửi duyệt","pri"))+'</div></div><div class="trm-note">Đây là ví dụ mẫu để làm quen, không phải việc thật.</div>'}}
+    ]},
+    ai:{name:"Dùng AI trong công việc: ví dụ thao tác",steps:[
+      {t:"Hỏi AI về công việc của bạn",d:"Vào Hỏi đáp với AI (nhóm Trợ lý AI ở thanh bên). Gõ câu hỏi bằng lời bình thường rồi bấm Gửi. AI chỉ đọc phần dữ liệu tài khoản của bạn được phép xem.",
+       m:function(){return trMenu([{l:"Trợ lý AI",on:1},{l:"Hỏi đáp với AI",sub:1,hot:1},{l:"Tóm tắt buổi sáng",sub:1}])+'<div class="trm-form"><div class="trm-f"><label>Câu hỏi hoặc việc cần AI làm</label><div class="trm-in trm-hot">Tôi còn việc nào trễ hạn?</div></div><div class="trm-act">'+trH(1,"Gửi","pri")+'</div></div>'}},
+      {t:"Đọc câu trả lời và mở việc liên quan",d:"AI trả lời dựa trên việc thật trong hệ thống của bạn. Nếu thấy việc cần xử lý, vào Việc của tôi để làm tiếp. Dưới đây là câu trả lời mẫu cho dữ liệu mẫu.",
+       m:function(){return '<div class="trm-cm"><b>Bạn</b><div>Tôi còn việc nào trễ hạn?</div></div><div class="trm-cm trm-hot"><b>AI</b><div>Bạn có 1 việc trễ 2 ngày: “'+SAMPLE+'”. Việc hạn hôm nay: không có.</div></div>'}},
+      {t:"Nhờ AI làm thay, rồi bấm đồng ý",d:"Với việc như lập báo giá hay giao việc, AI soạn sẵn rồi hiện một thẻ. Bạn xem lại và bấm đồng ý thì mới thực hiện. Chưa bấm thì không có gì thay đổi. Chỉ hiện những việc tài khoản của bạn được phép làm.",
+       m:function(){return '<div class="trm-cm"><b>Bạn</b><div>Giao việc soạn báo giá mẫu cho Nhân viên A, hạn thứ sáu</div></div>'+trCard("AI đề xuất giao việc",SAMPLE+" · Nhân viên A (mẫu) · hạn Thứ Sáu","",trH(0,"Bỏ qua")+trH(1,"Đồng ý","pri"),1)}},
+      {t:"Lập báo giá bằng AI: nêu khách và sản phẩm",d:"Dành cho tài khoản được cấp công cụ Báo giá. Trong Hỏi đáp với AI, nói rõ tên khách (người hoặc công ty), số điện thoại nếu có, sản phẩm và số lượng. Thiếu tên khách hoặc sản phẩm thì AI sẽ hỏi lại.",
+       m:function(){return '<div class="trm-form"><div class="trm-f"><label>Câu hỏi hoặc việc cần AI làm</label><div class="trm-in trm-hot">Lập báo giá cho công ty ABC (mẫu), SĐT 09xx, 2 xe TNV</div></div><div class="trm-act">'+trH(1,"Gửi","pri")+'</div></div><div class="trm-note">Tên khách, số điện thoại và sản phẩm ở đây chỉ là ví dụ mẫu.</div>'}},
+      {t:"Xem thẻ báo giá AI soạn rồi bấm đồng ý",d:"AI lấy giá từ bảng giá của công ty, điền sẵn thông tin khách rồi hiện thẻ để bạn kiểm tra. Soát lại sản phẩm, số lượng và giá. Bấm đồng ý thì AI lập báo giá, chưa bấm thì chưa có gì được tạo.",
+       m:function(){return '<div class="trm-cm"><b>AI</b><div>Mình đã soạn báo giá cho công ty ABC (mẫu): 2 xe TNV theo bảng giá hiện hành.</div></div>'+trCard("AI đề xuất lập báo giá","Công ty ABC (mẫu) · 2 xe TNV · giá theo bảng giá công ty","",trH(0,"Bỏ qua")+trH(1,"Đồng ý","pri"),1)}},
+      {t:"Nhận file báo giá và chỉnh nếu cần",d:"Sau khi đồng ý, báo giá Word được tải xuống máy bạn và lưu trong mục Báo giá. Mở file đọc lại một lượt trước khi gửi khách. Muốn sửa giá hay số lượng thì nói lại với AI hoặc chỉnh trực tiếp trong file.",
+       m:function(){return '<div class="trm-bell"><div class="trm-nt trm-hot"><b>Đã lập báo giá:</b> Công ty ABC (mẫu)<span class="m">bao-gia-abc-mau.docx · đã tải xuống</span></div></div><div class="trm-note">Đây là ví dụ mẫu để làm quen. AI có thể nhầm, luôn kiểm tra giá và số lượng trước khi gửi khách.</div>'}},
+      {t:"Gõ @AI ngay trong tin nhắn",d:"Trong Tin nhắn, ở đoạn chat riêng hoặc nhóm, gõ @AI rồi nêu yêu cầu: tóm tắt cuộc trao đổi, nhắc lại việc đã chốt, hoặc soạn nội dung trả lời. AI đọc phần chat gần đây để trả lời.",
+       m:function(){return '<div class="trm-cm"><b>Nhân viên A (mẫu)</b><div>Chốt hạn gửi khách ABC là thứ sáu nhé.</div></div><div class="trm-cm"><b>Nhân viên B (mẫu)</b><div>Ok, mình gửi kèm bảng giá mới.</div></div><div class="trm-f"><div class="trm-in trm-hot"><span class="chat-ai">@AI</span> tóm tắt những gì nhóm vừa chốt</div></div>'}},
+      {t:"Nhờ AI xếp lịch làm việc trong ngày",d:"Mở mục Hôm nay, ghi vài ghi chú nhanh về việc cần làm, rồi bấm AI tạo lịch làm việc. AI xếp các việc vào khung giờ, bạn chỉnh lại nếu chưa vừa ý.",
+       m:function(){return '<div class="trm-hd"><b>Hôm nay</b>'+trH(1,"AI tạo lịch làm việc","pri")+'</div>'+trCard("09:00 · Soạn báo giá mẫu","Từ ghi chú của bạn","",'<span class="ptag ai">AI xếp</span>')+trCard("14:00 · Gọi lại khách ABC","Từ ghi chú của bạn","",'<span class="ptag ai">AI xếp</span>')}},
+      {t:"Đầu ngày xem tóm tắt buổi sáng",d:"Mục Tóm tắt buổi sáng gom việc trễ, việc hạn hôm nay, việc chờ duyệt và lịch hẹn. Bấm AI viết tóm tắt hôm nay để có vài dòng gọn. Quản lý thấy toàn công ty, nhân viên chỉ thấy phần của mình.",
+       m:function(){return '<div class="trm-hd"><b>Tóm tắt buổi sáng</b>'+trH(1,"AI viết tóm tắt hôm nay","pri")+'</div><div class="trm-cm trm-hot"><b>AI</b><div>Hôm nay có 1 việc trễ và 2 việc hạn trong ngày. Có 1 việc đang chờ bạn duyệt. Lịch hẹn lúc 14:00.</div></div><div class="trm-note">Đây là ví dụ mẫu để làm quen. AI có thể sai, hãy đối chiếu với việc thật trước khi làm.</div>'}}
     ]}
   };
   function tourRender(){
     var m=$("tour");if(!m)return;
     var tr=TOUR_DATA[TOUR.track],st=tr.steps[TOUR.step],n=tr.steps.length,last=TOUR.step===n-1;
-    m.querySelector(".tr-tabs").innerHTML=Object.keys(TOUR_DATA).map(function(k){return '<button type="button" role="tab" aria-selected="'+(k===TOUR.track)+'" class="tr-tab'+(k===TOUR.track?' on':'')+'" data-tr="tab" data-k="'+k+'">'+(k==="quanly"?"Dành cho quản lý":"Dành cho nhân viên")+'</button>'}).join("");
+    m.querySelector(".tr-tabs").innerHTML=Object.keys(TOUR_DATA).map(function(k){return '<button type="button" role="tab" aria-selected="'+(k===TOUR.track)+'" class="tr-tab'+(k===TOUR.track?' on':'')+'" data-tr="tab" data-k="'+k+'">'+(k==="quanly"?"Dành cho quản lý":k==="ai"?"Dùng AI":"Dành cho nhân viên")+'</button>'}).join("");
     m.querySelector(".tr-dots").innerHTML=tr.steps.map(function(x,i){return '<button type="button" class="tr-dot'+(i===TOUR.step?' on':i<TOUR.step?' done':'')+'" data-tr="goto" data-i="'+i+'" aria-label="Bước '+(i+1)+': '+esc(x.t)+'"></button>'}).join("");
     m.querySelector(".tr-body").innerHTML='<div class="tr-text"><div class="tr-kick">'+esc(tr.name)+'</div><div class="tr-step">Bước '+(TOUR.step+1)+' / '+n+'</div><h2>'+esc(st.t)+'</h2><p>'+esc(st.d)+'</p></div><div class="tr-mock" aria-hidden="true"><div class="tr-ribbon">Ví dụ mẫu, không phải việc thật</div><div class="tr-screen">'+st.m()+'</div></div>';
     m.querySelector(".tr-foot").innerHTML='<button type="button" class="btn" data-tr="prev"'+(TOUR.step?'':' disabled')+'>Quay lại</button><span class="tr-spacer"></span>'+(last?'<button type="button" class="btn" data-tr="restart">Xem lại từ đầu</button><button type="button" class="btn pri" data-tr="close">Xong</button>':'<button type="button" class="btn pri" data-tr="next">Tiếp</button>');
@@ -5902,7 +5969,7 @@ body.tr-open{overflow:hidden}
     tourRender();
     var f=m.querySelector('[data-tr="next"]');if(f)f.focus();
   }
-  $("help-btn").innerHTML=ico("help");
+  $("help-btn").innerHTML=ico("help")+"<span>Hướng dẫn</span>";
   $("help-btn").addEventListener("click",function(e){e.stopPropagation();closePops();tourOpen()});
 
   /* ---------- khởi tạo ---------- */

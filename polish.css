@@ -466,7 +466,9 @@ body.tr-open{overflow:hidden}
 .trm-two .trm-cr{justify-content:flex-start}
 .trm-hot{position:relative;outline:3px solid var(--accent);outline-offset:2px;animation:trpulse 1.4s ease-in-out infinite}
 @keyframes trpulse{0%,100%{outline-color:var(--accent);box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 40%,transparent)}50%{outline-color:color-mix(in srgb,var(--accent) 55%,transparent);box-shadow:0 0 0 8px transparent}}
-#help-btn{font-weight:700}
+#help-btn{font-weight:700;width:auto;display:inline-flex;align-items:center;gap:6px;padding:0 12px;font-size:13px;white-space:nowrap}
+#help-btn svg{flex:none}
+@media (max-width:640px){.topbar{flex-wrap:wrap}.topbar .search{order:9;flex:1 1 100%}.topbar .bellwrap{margin-left:auto}.topbar #help-btn{padding:0 12px;font-size:13px}}
 @media (max-width:760px){
   #tour{padding:0;align-items:flex-end}
   .tr-card{max-width:none;max-height:94vh;max-height:94dvh;height:94vh;height:94dvh;border-radius:18px 18px 0 0;border-bottom:0}
@@ -480,4 +482,6 @@ body.tr-open{overflow:hidden}
   .tr-foot .btn{flex:1}
   .tr-foot .tr-spacer{display:none}
 }
+/* Đăng xuất chuyển vào Hệ thống: ẩn nút trên thanh đầu trang (vẫn dùng nội bộ) */
+#logout{display:none!important}
 </style>
