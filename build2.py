@@ -400,6 +400,7 @@ shell='''<div id="dash-view" class="app" hidden>
       <button type="button" class="icon-btn menu-btn" id="menu-btn" aria-label="Mở menu"></button>
       <button type="button" class="icon-btn collapse-btn" id="collapse-btn" aria-label="Thu gọn menu" aria-pressed="false"></button>
       <div class="search"><span id="search-ico"></span><input id="q" type="search" placeholder="Tìm việc, nhân viên, tính năng" autocomplete="off" aria-label="Tìm kiếm"><div class="pop" id="search-pop" hidden></div></div>
+      <button type="button" class="icon-btn" id="help-btn" aria-label="Hướng dẫn thao tác" title="Hướng dẫn thao tác"></button>
       <div class="bellwrap"><button type="button" class="icon-btn" id="bell" aria-label="Thông báo" aria-expanded="false"></button><div class="pop bellpop" id="bell-pop" hidden></div></div>
       <button type="button" class="out" id="logout">Đăng xuất</button>
     </header>

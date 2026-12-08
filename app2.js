@@ -55,6 +55,7 @@
     note:'<path d="M5 3h14v12l-6 6H5z"/><path d="M13 21v-6h6M8 8h8M8 12h5"/>',
     search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
     bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',
+    help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8"/><path d="M12 17h.01"/>',
     menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
     back:'<path d="M15 5l-7 7 7 7"/>',
     panel:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>'
@@ -238,7 +239,7 @@
   }
   var LIVE={trangchu:1,avatar:1,bantin:1,album:1,taiquan:1,saoluu:1,datlai:1,tinnhan:1,dashboard:1,giaoviec:1,choduyet:1,mytasks:1,lich:1,homnay:1,anuong:1,quytrinh:1,bangtin:1,serial:1,hientruong:1,baogia:1,matkhau:1,nhanvien:1,taikhoan:1,phanquyen:1,nhatkyhd:1,caidat:1,uyquyen:1,tailieu:1,dontu:1,trolyai:1,tomtat:1,baocaotuan:1,timkiem:1,canhbao:1,nhactre:1,nhatkyai:1,quytacai:1,ungdung:1,bathongbao:1};
   function renderGroup(k){
-    var g=GROUPS[k],staff=!isBoss(),items=((staff&&k==="ai")?g.items.filter(function(it){return AISTAFF[it.id]}):g.items).filter(function(it){return !it.su||isSuper()}),soon=items.some(function(it){return !LIVE[it.id]}),locked=false;
+    var g=GROUPS[k],staff=!isBoss(),items=((staff&&k==="ai")?g.items.filter(function(it){return AISTAFF[it.id]}):g.items).filter(function(it){return !it.su||isSuper()}).filter(function(it){return !staff||k==="ai"||k==="congcu"||k==="tuvan"||staffItemOK(it.id)}),soon=items.some(function(it){return !LIVE[it.id]}),locked=false;
     $("p-group").innerHTML='<header class="top"><div><h1>'+g.l+'</h1><p>'+g.d+'</p></div></header>'+
       '<div class="tiles">'+items.map(function(it){
         var lk=staff&&k==="congcu"&&!toolOK(it.id);if(lk)locked=true;
@@ -438,13 +439,14 @@
   });
 
   /* ---------- vai trò, phân quyền, ủy quyền, nhật ký, cài đặt ---------- */
-  var ROLES={quanly:"Quản lý",admin:"Quản trị viên",truongbp:"Trưởng bộ phận",nhanvien:"Nhân viên",ketoan:"Kế toán"};
+  var ROLES={quanly:"Quản lý",admin:"Quản trị viên",truongbp:"Trưởng bộ phận",nhanvien:"Nhân viên",kythuat:"Nhân viên kỹ thuật",ketoan:"Kế toán"};
   var PERMS=[["dashboard","Dashboard"],["giaoviec","Giao việc cho người khác"],["duyet","Duyệt việc"],["khachhang","Khách hàng (sắp có)"],["baogia","Báo giá, hợp đồng, bảng giá (sắp có)"],["chamcong","Chấm công (sắp có)"],["vanhanh","Bàn giao và báo cáo hiện trường"],["taikhoan","Nhân viên, tài khoản, phân quyền, nhật ký, cài đặt"]];
   var PERM={
     quanly:{dashboard:1,giaoviec:1,duyet:1,khachhang:1,baogia:1,chamcong:1,vanhanh:1,taikhoan:1},
     admin:{dashboard:1,giaoviec:1,duyet:1,khachhang:1,baogia:1,chamcong:1,vanhanh:1,taikhoan:1},
     truongbp:{dashboard:1,giaoviec:1,duyet:1,khachhang:1,baogia:1,chamcong:1,vanhanh:1,taikhoan:0},
     nhanvien:{dashboard:0,giaoviec:0,duyet:0,khachhang:0,baogia:0,chamcong:1,vanhanh:1,taikhoan:0},
+    kythuat:{dashboard:0,giaoviec:0,duyet:0,khachhang:0,baogia:0,chamcong:1,vanhanh:1,taikhoan:0},
     ketoan:{dashboard:0,giaoviec:0,duyet:0,khachhang:0,baogia:0,chamcong:1,vanhanh:0,taikhoan:0}
   };
   var DEFPERM=JSON.parse(JSON.stringify(PERM));
@@ -685,7 +687,7 @@
     });
   }
   function msQueue(){
-    if(!sec()||!me||!isBoss())return;
+    if(RESETTING||!sec()||!me||!isBoss())return;
     var l=msList(),sg=JSON.stringify(l);
     if(sg===msSig)return;
     clearTimeout(msT);
@@ -815,8 +817,9 @@
     return o;
   }
   /* lưu lên Supabase, chống ghi đè: nếu người khác vừa lưu thì tự gộp hai bên rồi lưu lại */
+  var RESETTING=false;
   function pushRemote(){
-    if(typeof fetch!=="function")return;
+    if(typeof fetch!=="function"||RESETTING)return;
     clearTimeout(pushT);dirty=true;
     pushT=setTimeout(function(){doPush(0)},800);
   }
@@ -881,7 +884,7 @@
     if(!$("drawer").hidden)renderDrawer();
   }
   function pollRemote(){
-    if(typeof fetch!=="function"||!me||dirty||polling)return;
+    if(typeof fetch!=="function"||!me||dirty||polling||RESETTING)return;
     polling=true;
     fetch(SB_URL+"/rest/v1/kv?select=key,updated_at&key=eq.main",{headers:sbh()}).then(function(r){return r.json()}).then(function(rows){
       var lts=lsGet(TSKEY);
@@ -961,7 +964,7 @@
 
   /* tài khoản */
   var tkMsg="";
-  function roleOpts(){return isSuper()?["admin","truongbp","nhanvien","ketoan"]:["truongbp","nhanvien","ketoan"]}
+  function roleOpts(){return isSuper()?["admin","truongbp","nhanvien","kythuat","ketoan"]:["truongbp","nhanvien","kythuat","ketoan"]}
   function newTemp(){return "tam"+(2000+tmpN++)}
   function renderTK(){
     var cand=Object.keys(PEOPLE).filter(function(n){return PEOPLE[n].active!==false&&!PEOPLE[n].key});
@@ -1993,7 +1996,7 @@
 
   /* phân quyền */
   function renderPQ(){
-    var roles=["quanly","admin","truongbp","nhanvien","ketoan"];
+    var roles=["quanly","admin","truongbp","nhanvien","kythuat","ketoan"];
     var cnt={};Object.keys(ACC).forEach(function(k){cnt[ACC[k].role]=(cnt[ACC[k].role]||0)+1});
     pg("phanquyen","Phân quyền truy cập","Tích ô nào thì vai trò đó thấy chức năng ấy. Đăng nhập lại bằng tài khoản của vai trò đó để thấy menu mới.",
       H.P("Ai được thấy và làm gì",H.T(["Chức năng"].concat(roles.map(function(r){return ROLES[r]+' <span class="m">('+(cnt[r]||0)+' tài khoản)</span>'})),PERMS.map(function(p){
@@ -2222,35 +2225,41 @@
     refresh();
   });
 
-  /* menu cho tài khoản không phải quản lý, theo quyền */
+  /* menu cho tài khoản không phải quản lý: trình bày theo nhóm giống bên quản lý, mục nào không truy cập được thì ẩn */
+  function staffItemOK(id){
+    var m={giaoviec:can("giaoviec"),choduyet:can("duyet"),quytrinh:can("giaoviec"),lich:1,khachhang:can("khachhang"),chamcong:can("chamcong"),
+      nhanvien:can("taikhoan"),taikhoan:can("taikhoan"),phanquyen:can("taikhoan"),nhatkyhd:can("taikhoan"),caidat:can("taikhoan"),
+      bantin:1,album:1,anuong:1,dontu:1,bangtin:1,serial:can("vanhanh"),hientruong:can("vanhanh"),avatar:1,bathongbao:1,ungdung:1};
+    return !!m[id];
+  }
+  var STAFF_GROUPS=["quanly","vanhanh","nhansu","gocct","hethong"];
+  function staffGroupItems(k){return GROUPS[k].items.filter(function(it){return staffItemOK(it.id)&&LIVE[it.id]})}
   function navFor(){
     var a=ACC[me];
     if(isBossRole(a.role))return NAV_BOSS;
     var n=[{id:"trangchu",l:"Trang chủ",i:"home"}];
     if(can("dashboard"))n.push({id:"dashboard",l:"Dashboard",i:"dashboard"});
-    n.push({id:"homnay",l:"Hôm nay",i:"note"},{id:"mytasks",l:"Dashboard của tôi",i:"dashboard"},{id:"tinnhan",l:"Tin nhắn",i:"msg",badge:"tinnhan"});
-    if(can("giaoviec"))n.push({id:"giaoviec",l:"Giao việc",i:"tasks"});
-    if(can("duyet"))n.push({id:"choduyet",l:"Chờ duyệt",i:"approve",badge:"choduyet"});
-    n.push({id:"lich",l:"Lịch chung",i:"calendar"},{id:"bangtin",l:"Nội quy và thông báo",i:"megaphone"},{id:"dontu",l:"Đơn từ và đề xuất",i:"form"},{id:"g:congcu",l:"Công cụ",i:"template"});
+    n.push({id:"homnay",l:"Hôm nay",i:"note"},{id:"mytasks",l:"Việc của tôi",i:"tasks"},{id:"tinnhan",l:"Tin nhắn",i:"msg",badge:"tinnhan"});
+    STAFF_GROUPS.forEach(function(k){
+      if(k==="gocct"||k==="hethong")return;
+      if(staffGroupItems(k).length)n.push({id:"g:"+k,l:GROUPS[k].l,i:GROUPS[k].i,badge:k==="quanly"&&can("duyet")?"quanly":undefined});
+    });
+    n.push({id:"g:gocct",l:GROUPS.gocct.l,i:GROUPS.gocct.i},{id:"g:congcu",l:"Công cụ",i:"template"});
     if(tuvanOK())n.push({id:"g:tuvan",l:"Tư vấn khách hàng",i:"msg"});
-    if(can("giaoviec"))n.push({id:"quytrinh",l:"Mẫu quy trình",i:"checklist"});
-    if(can("vanhanh"))n.push({id:"serial",l:"Bàn giao",i:"barcode"},{id:"hientruong",l:"Báo cáo hiện trường",i:"camera"});
-    if(can("khachhang"))n.push({id:"khachhang",l:"Khách hàng",i:"customers"});
-    if(can("chamcong"))n.push({id:"chamcong",l:"Chấm công",i:"clock"});
-    if(can("taikhoan"))n.push({id:"nhanvien",l:"Nhân viên",i:"staff"},{id:"taikhoan",l:"Tạo tài khoản",i:"userplus"},{id:"phanquyen",l:"Phân quyền",i:"key"},{id:"nhatkyhd",l:"Nhật ký",i:"activity"},{id:"caidat",l:"Cài đặt chung",i:"cog"});
-    n.push({id:"bantin",l:"Bảng tin chung",i:"megaphone"},{id:"anuong",l:"Đặt lịch ăn trưa",i:"coffee"},{id:"tailieu",l:"Tài liệu",i:"folder"},{id:"g:ai",l:"Trợ lý AI",i:"spark"},{id:"bathongbao",l:"Bật thông báo",i:"bell"},{id:"ungdung",l:"Cài lên điện thoại",i:"phone"},{id:"avatar",l:"Đổi avatar",i:"staff"},{id:"matkhau",l:"Đổi mật khẩu",i:"key"});
+    n.push({id:"tailieu",l:"Tài liệu",i:"folder"},{id:"g:ai",l:"Trợ lý AI",i:"spark"},{id:"g:hethong",l:GROUPS.hethong.l,i:GROUPS.hethong.i},{id:"matkhau",l:"Đổi mật khẩu",i:"key"});
     return n;
   }
-  function grpNav(id){return isBoss()||PARENT[id]==="congcu"||PARENT[id]==="tuvan"||PARENT[id]==="ai"}
+  function grpNav(id){return isBoss()||!!PARENT[id]}
   function allowed(id){
     if(id==="saoluu"||id==="datlai")return isSuper();
     if(isBoss())return true;
     if(id==="g:congcu"||id==="g:ai")return true;
     if(id==="g:tuvan")return tuvanOK();
+    if(id.indexOf("g:")===0){var gk=id.slice(2);return !!GROUPS[gk]&&STAFF_GROUPS.indexOf(gk)>=0&&(gk==="gocct"||gk==="hethong"||staffGroupItems(gk).length>0)}
     if(PARENT[id]==="ai")return !!AISTAFF[id];
     if(PARENT[id]==="congcu")return toolOK(id);
     if(PARENT[id]==="tuvan")return tuvanOK();
-    if(id.indexOf("g:")===0)return false;
+    if(PARENT[id])return staffItemOK(id);
     return navFor().some(function(x){return x.id===id});
   }
   function fillWho(){
@@ -4650,7 +4659,11 @@
   function dlRun(){
     SLBUSY=true;renderDL();var o=$("dl-out");if(o)o.textContent="Đang xóa dữ liệu, vui lòng đợi...";
     fnCall("reset_all").then(function(){
+      RESETTING=true;clearTimeout(pushT);clearTimeout(msT);
       slClear();
+      /* xóa luôn bản lưu tạm trong trình duyệt để khi tải lại không đẩy dữ liệu cũ lên lại */
+      try{localStorage.removeItem(SKEY);localStorage.removeItem(BKEY);localStorage.removeItem(TSKEY);sessionStorage.removeItem("qlct-sync")}catch(e){}
+      BASE_M=null;BASE_B=null;
       try{sessionStorage.removeItem("qlct-bk")}catch(e){}
       SLBUSY=false;
       qModal("Đã đặt lại","<p>Dữ liệu đã được xóa sạch. Chỉ còn tài khoản quản lý cao nhất và key AI. Trang sẽ tải lại.</p>",[{k:"ok",l:"Tải lại trang",cls:"pri"}]).then(function(){slReload(1500)});
@@ -4672,6 +4685,88 @@
     });
   });
   /* SAVE:END */
+
+
+  /* ---------- hướng dẫn thao tác (ví dụ mẫu, không đụng tới việc thật) ---------- */
+  var TOUR={track:"",step:0};
+  function trH(hot,txt,cls){return '<span class="trm-b'+(cls?' '+cls:'')+(hot?' trm-hot':'')+'">'+txt+'</span>'}
+  function trPill(k,t){return '<span class="pill '+k+'">'+t+'</span>'}
+  function trCard(title,meta,pill,extra,hot){return '<div class="trm-card'+(hot?' trm-hot':'')+'"><div class="trm-ct"><b>'+title+'</b><div class="m">'+meta+'</div></div><div class="trm-cr">'+(pill||"")+(extra||"")+'</div></div>'}
+  function trMenu(items){return '<div class="trm-side">'+items.map(function(i){return '<div class="trm-nav'+(i.on?' on':'')+(i.hot?' trm-hot':'')+(i.sub?' sub':'')+'">'+i.l+(i.badge?'<span class="trm-bd">'+i.badge+'</span>':'')+'</div>'}).join("")+'</div>'}
+  var SAMPLE="Soạn báo giá mẫu cho khách ABC";
+  var TOUR_DATA={
+    quanly:{name:"Quản lý: từ giao việc đến duyệt hoàn thành",steps:[
+      {t:"Mở mục Giao việc",d:"Ở thanh bên trái bấm Quản lý, rồi chọn Giao việc. Trên điện thoại, bấm nút ba gạch ở góc trên bên trái để mở menu.",
+       m:function(){return trMenu([{l:"Trang chủ"},{l:"Dashboard"},{l:"Tin nhắn"},{l:"Quản lý",on:1,badge:"1"},{l:"Giao việc",sub:1,hot:1},{l:"Chờ duyệt",sub:1,badge:"1"},{l:"Lịch chung",sub:1}])}},
+      {t:"Bấm Giao việc mới",d:"Trang Giao việc liệt kê mọi việc đã giao. Muốn giao việc mới thì bấm nút ở góc trên bên phải.",
+       m:function(){return '<div class="trm-hd"><b>Giao việc</b>'+trH(1,"+ Giao việc mới","pri")+'</div>'+trCard("Gửi hồ sơ cho khách XYZ","Nhân viên B · hạn hôm nay",trPill("doing","Đang làm"))+trCard("Chụp ảnh sản phẩm tuần này","Nhân viên C · hạn 3 ngày nữa",trPill("wait","Mới"))}},
+      {t:"Điền thông tin rồi bấm Giao việc",d:"Nhập tên việc rõ ràng, chọn người nhận và hạn hoàn thành, ghi chú nếu cần. Mức ưu tiên tự tính theo hạn: càng gần càng khẩn. Có thể chọn một mẫu quy trình có sẵn để điền nhanh.",
+       m:function(){return '<div class="trm-form"><div class="trm-f"><label>Tên việc</label><div class="trm-in">'+SAMPLE+'</div></div><div class="trm-f2"><div class="trm-f"><label>Giao cho</label><div class="trm-in">Nhân viên A (mẫu)</div></div><div class="trm-f"><label>Hạn hoàn thành</label><div class="trm-in">Thứ Sáu tuần này</div></div></div><div class="trm-f"><label>Ghi chú</label><div class="trm-in">Gửi trước 17h, kèm bảng giá mới.</div></div><div class="trm-act">'+trH(0,"Hủy")+trH(1,"Giao việc","pri")+'</div></div>'}},
+      {t:"Nhân viên nhận được thông báo",d:"Người nhận thấy số đỏ trên biểu tượng chuông và việc mới ở trang Việc của tôi. Bạn theo dõi trạng thái ở trang Giao việc: Mới, rồi Đang làm khi họ bấm Nhận việc.",
+       m:function(){return '<div class="trm-bell"><div class="trm-bh">Thông báo của Nhân viên A</div><div class="trm-nt trm-hot"><b>Quản lý giao việc mới:</b> '+SAMPLE+'<span class="m">Vừa xong · bấm để mở</span></div></div>'+trCard(SAMPLE,"Nhân viên A (mẫu) · hạn Thứ Sáu",trPill("wait","Mới")+'<span class="trm-arrow">→</span>'+trPill("doing","Đang làm"))}},
+      {t:"Việc được gửi lên chờ bạn duyệt",d:"Khi nhân viên bấm Gửi duyệt, bạn nhận thông báo, và mục Chờ duyệt hiện con số số việc đang chờ. Bấm vào mục này để xem.",
+       m:function(){return trMenu([{l:"Giao việc",sub:1},{l:"Chờ duyệt",sub:1,on:1,hot:1,badge:"1"},{l:"Lịch chung",sub:1}])+'<div class="trm-bell"><div class="trm-nt"><b>Nhân viên A gửi duyệt:</b> '+SAMPLE+'</div></div>'}},
+      {t:"Duyệt, hoặc yêu cầu sửa",d:"Bấm vào tên việc để xem chi tiết, ghi chú và file nhân viên đính kèm. Bấm Duyệt nếu đạt: việc chuyển sang Hoàn thành. Bấm Yêu cầu sửa nếu chưa đạt: việc quay lại Đang làm để nhân viên làm tiếp rồi gửi lại.",
+       m:function(){return '<div class="trm-card"><div class="trm-ct"><b>'+SAMPLE+'</b><div class="m">Nhân viên A (mẫu) · gửi lúc 16:20</div></div></div><div class="trm-act">'+trH(0,"Yêu cầu sửa")+trH(1,"Duyệt","pri")+'</div>'}},
+      {t:"Việc hoàn thành",d:"Sau khi duyệt, việc có nhãn Hoàn thành và nhân viên được báo. Việc duyệt trước hạn được tính là đúng hạn, số liệu trên Dashboard tự cập nhật.",
+       m:function(){return trCard(SAMPLE,"Nhân viên A (mẫu) · đã duyệt",trPill("ok","Hoàn thành"))+'<div class="trm-bell"><div class="trm-nt"><b>Quản lý đã duyệt:</b> '+SAMPLE+'</div></div><div class="trm-note">Đây là ví dụ mẫu để làm quen. Việc thật của công ty nằm ở trang Giao việc.</div>'}}
+    ]},
+    nhanvien:{name:"Nhân viên: từ nhận việc đến gửi duyệt",steps:[
+      {t:"Xem việc được giao",d:"Khi có việc mới, biểu tượng chuông hiện số đỏ. Bấm vào thông báo để mở thẳng việc đó. Hoặc vào Việc của tôi ở thanh bên để xem tất cả việc của bạn.",
+       m:function(){return '<div class="trm-bell"><div class="trm-bh">Thông báo của bạn</div><div class="trm-nt trm-hot"><b>Quản lý giao việc mới:</b> '+SAMPLE+'<span class="m">Vừa xong · bấm để mở</span></div></div>'+trMenu([{l:"Trang chủ"},{l:"Việc của tôi",on:1,hot:1},{l:"Tin nhắn"}])}},
+      {t:"Mở việc và đọc yêu cầu",d:"Bấm vào dòng việc để xem hạn, ghi chú của quản lý, lịch sử và bình luận. Đọc kỹ ghi chú trước khi bắt đầu.",
+       m:function(){return trCard(SAMPLE,"Hạn Thứ Sáu · Ghi chú: Gửi trước 17h, kèm bảng giá mới.",trPill("wait","Mới"),"",1)}},
+      {t:"Bấm Nhận việc khi bắt đầu",d:"Bấm Nhận việc để báo bạn đã bắt tay vào làm. Trạng thái chuyển sang Đang làm và quản lý được thông báo.",
+       m:function(){return trCard(SAMPLE,"Hạn Thứ Sáu",trPill("wait","Mới"),trH(1,"Nhận việc","pri"))+'<div class="trm-arrow v">↓</div>'+trCard(SAMPLE,"Hạn Thứ Sáu",trPill("doing","Đang làm"),trH(0,"Gửi duyệt"))}},
+      {t:"Cập nhật tiến độ trong việc",d:"Trong chi tiết việc, viết bình luận để báo tiến độ hoặc kết quả, và đính kèm file hay ảnh nếu có. Quản lý đọc được ngay mà không cần hỏi lại.",
+       m:function(){return '<div class="trm-form"><div class="trm-cm"><b>Nhân viên A</b> · 14:05<div>Đã soạn xong bản nháp, đang chờ giá mới từ kho.</div><div class="trm-att">Đính kèm: bao-gia-mau.pdf</div></div><div class="trm-f"><label>Bình luận</label><div class="trm-in">Đã hoàn tất, gửi anh duyệt giúp em.</div></div><div class="trm-act">'+trH(1,"Gửi bình luận","pri")+'</div></div>'}},
+      {t:"Bấm Gửi duyệt khi làm xong",d:"Làm xong thì bấm Gửi duyệt. Quản lý hoặc trưởng bộ phận nhận thông báo để xem và phê duyệt. Việc chuyển sang Chờ duyệt.",
+       m:function(){return trCard(SAMPLE,"Hạn Thứ Sáu",trPill("doing","Đang làm"),trH(1,"Gửi duyệt","pri"))+'<div class="trm-arrow v">↓</div>'+trCard(SAMPLE,"Hạn Thứ Sáu",trPill("soon","Chờ duyệt"),'<span class="m">Chờ duyệt</span>')}},
+      {t:"Chờ kết quả phê duyệt",d:"Có hai kết quả. Được duyệt: việc chuyển sang Hoàn thành. Yêu cầu sửa: việc quay lại Đang làm, bạn sửa theo ghi chú rồi bấm Gửi duyệt lại. Cả hai trường hợp bạn đều nhận thông báo.",
+       m:function(){return '<div class="trm-two">'+'<div>'+trCard("Được duyệt","Quản lý bấm Duyệt",trPill("ok","Hoàn thành"))+'</div><div>'+trCard("Yêu cầu sửa","Quản lý bấm Yêu cầu sửa",trPill("doing","Đang làm"),trH(1,"Gửi duyệt","pri"))+'</div></div><div class="trm-note">Đây là ví dụ mẫu để làm quen, không phải việc thật.</div>'}}
+    ]}
+  };
+  function tourRender(){
+    var m=$("tour");if(!m)return;
+    var tr=TOUR_DATA[TOUR.track],st=tr.steps[TOUR.step],n=tr.steps.length,last=TOUR.step===n-1;
+    m.querySelector(".tr-tabs").innerHTML=Object.keys(TOUR_DATA).map(function(k){return '<button type="button" role="tab" aria-selected="'+(k===TOUR.track)+'" class="tr-tab'+(k===TOUR.track?' on':'')+'" data-tr="tab" data-k="'+k+'">'+(k==="quanly"?"Dành cho quản lý":"Dành cho nhân viên")+'</button>'}).join("");
+    m.querySelector(".tr-dots").innerHTML=tr.steps.map(function(x,i){return '<button type="button" class="tr-dot'+(i===TOUR.step?' on':i<TOUR.step?' done':'')+'" data-tr="goto" data-i="'+i+'" aria-label="Bước '+(i+1)+': '+esc(x.t)+'"></button>'}).join("");
+    m.querySelector(".tr-body").innerHTML='<div class="tr-text"><div class="tr-kick">'+esc(tr.name)+'</div><div class="tr-step">Bước '+(TOUR.step+1)+' / '+n+'</div><h2>'+esc(st.t)+'</h2><p>'+esc(st.d)+'</p></div><div class="tr-mock" aria-hidden="true"><div class="tr-ribbon">Ví dụ mẫu, không phải việc thật</div><div class="tr-screen">'+st.m()+'</div></div>';
+    m.querySelector(".tr-foot").innerHTML='<button type="button" class="btn" data-tr="prev"'+(TOUR.step?'':' disabled')+'>Quay lại</button><span class="tr-spacer"></span>'+(last?'<button type="button" class="btn" data-tr="restart">Xem lại từ đầu</button><button type="button" class="btn pri" data-tr="close">Xong</button>':'<button type="button" class="btn pri" data-tr="next">Tiếp</button>');
+    var body=m.querySelector(".tr-body");body.classList.remove("tr-anim");void body.offsetWidth;body.classList.add("tr-anim");
+    m.querySelector(".tr-body").scrollTop=0;
+  }
+  function tourClose(){var m=$("tour");if(m)m.remove();document.removeEventListener("keydown",tourKey);document.body.classList.remove("tr-open");var b=$("help-btn");if(b)b.focus()}
+  function tourKey(e){
+    if(e.key==="Escape")tourClose();
+    else if(e.key==="ArrowRight"){var tr=TOUR_DATA[TOUR.track];if(TOUR.step<tr.steps.length-1){TOUR.step++;tourRender()}}
+    else if(e.key==="ArrowLeft"){if(TOUR.step>0){TOUR.step--;tourRender()}}
+  }
+  /* bấm nút hướng dẫn: luôn bắt đầu lại từ bước đầu */
+  function tourOpen(track){
+    var old=$("tour");if(old)old.remove();
+    document.removeEventListener("keydown",tourKey);
+    TOUR.track=track||(me&&isBoss()?"quanly":(me&&ACC[me]&&can("giaoviec")?"quanly":"nhanvien"));TOUR.step=0;
+    var m=document.createElement("div");m.id="tour";m.setAttribute("role","dialog");m.setAttribute("aria-modal","true");m.setAttribute("aria-label","Hướng dẫn thao tác");
+    m.innerHTML='<div class="tr-card"><div class="tr-head"><b>Hướng dẫn thao tác</b><div class="tr-tabs" role="tablist"></div><button type="button" class="icon-btn tr-x" data-tr="close" aria-label="Đóng hướng dẫn">'+ico("close")+'</button></div><div class="tr-dots"></div><div class="tr-body"></div><div class="tr-foot"></div></div>';
+    document.body.appendChild(m);document.body.classList.add("tr-open");
+    m.addEventListener("click",function(e){
+      if(e.target===m){tourClose();return}
+      var b=e.target.closest("[data-tr]");if(!b)return;
+      var k=b.getAttribute("data-tr"),n=TOUR_DATA[TOUR.track].steps.length;
+      if(k==="close")tourClose();
+      else if(k==="next"){if(TOUR.step<n-1)TOUR.step++;tourRender()}
+      else if(k==="prev"){if(TOUR.step>0)TOUR.step--;tourRender()}
+      else if(k==="restart"){TOUR.step=0;tourRender()}
+      else if(k==="goto"){TOUR.step=Number(b.getAttribute("data-i"))||0;tourRender()}
+      else if(k==="tab"){TOUR.track=b.getAttribute("data-k");TOUR.step=0;tourRender()}
+    });
+    document.addEventListener("keydown",tourKey);
+    tourRender();
+    var f=m.querySelector('[data-tr="next"]');if(f)f.focus();
+  }
+  $("help-btn").innerHTML=ico("help");
+  $("help-btn").addEventListener("click",function(e){e.stopPropagation();closePops();tourOpen()});
 
   /* ---------- khởi tạo ---------- */
   computeBase();restore();try{BASE_M=localStorage.getItem(SKEY);BASE_B=localStorage.getItem(BKEY)}catch(e){}pullRemote();afterSync(sesResume);
