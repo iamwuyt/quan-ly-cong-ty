@@ -2316,14 +2316,14 @@
           (items.length?items.map(function(t){
             var late=isLate(t),today=t.due===TODAY&&t.status!=="done";
             return '<div class="tcard'+(late?' late':'')+'" data-open="'+t.id+'" tabindex="0" role="button"><div class="tt">'+esc(t.title)+'</div><div class="tm">'+t.who+' · '+PEOPLE[t.who].dept+'</div>'+
-              '<div class="tf"><span class="due'+(late?' bad':today?' warn':'')+'">'+dueText(t)+'</span>'+prioTag(t)+cmtTag(t)+(canDelTask(t)?'<button type="button" class="tdel" data-deltask="'+t.id+'" aria-label="Xóa việc '+esc(t.title)+'">Xóa</button>':'')+'</div></div>';
+              '<div class="tf"><span class="due'+(late?' bad':today?' warn':'')+'">'+dueText(t)+'</span>'+prioTag(t)+cmtTag(t)+'</div></div>';
           }).join(""):'<div class="empty">Không có việc</div>')+'</div>';
       }).join("")+'</div>';
     }else{
       $("gv-body").innerHTML='<div class="tw"><table><thead><tr><th>Việc</th><th>Người nhận</th><th>Bộ phận</th><th>Hạn</th><th>Trạng thái</th></tr></thead><tbody>'+
         (list.length?list.map(function(t){
           var p=pillOf(t);
-          return '<tr data-open="'+t.id+'" tabindex="0"><td>'+esc(t.title)+prioTag(t)+' '+cmtTag(t)+'</td><td>'+t.who+'</td><td>'+PEOPLE[t.who].dept+'</td><td>'+dueText(t)+'</td><td><span class="pill '+p[0]+'">'+p[1]+'</span>'+(canDelTask(t)?' <button type="button" class="tdel" data-deltask="'+t.id+'" aria-label="Xóa việc '+esc(t.title)+'">Xóa</button>':'')+'</td></tr>';
+          return '<tr data-open="'+t.id+'" tabindex="0"><td>'+esc(t.title)+prioTag(t)+' '+cmtTag(t)+'</td><td>'+t.who+'</td><td>'+PEOPLE[t.who].dept+'</td><td>'+dueText(t)+'</td><td><span class="pill '+p[0]+'">'+p[1]+'</span></td></tr>';
         }).join(""):'<tr><td colspan="5" class="empty">Không có việc</td></tr>')+'</tbody></table></div>';
     }
   }
