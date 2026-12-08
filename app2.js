@@ -196,6 +196,7 @@
       {id:"kenhtb",l:"Kênh nhận thông báo",i:"bell",ph:2,s:"Email, Zalo, điện thoại cho từng người"},
       {id:"thungrac",l:"Thùng rác",i:"trash",ph:2,s:"Lấy lại dữ liệu đã xóa"},
       {id:"bathongbao",l:"Bật thông báo",i:"bell",s:"Cho máy tính và điện thoại"},
+      {id:"ketnoi",l:"Kết nối Messenger và Zalo",i:"phone",s:"Khóa, webhook và bật tắt chatbot (quản lý)"},
       {id:"dangxuat",l:"Đăng xuất",i:"out",s:"Thoát khỏi tài khoản trên máy này"},
       {id:"ungdung",l:"Cài lên điện thoại",i:"phone",ph:2,s:"Mở như một ứng dụng"},
       {id:"saoluu",l:"Sao lưu và khôi phục",i:"folder",s:"Tải dữ liệu về, khôi phục từ file",su:1},
@@ -204,7 +205,7 @@
   };
   var PARENT={},ITEM={};
   Object.keys(GROUPS).forEach(function(k){GROUPS[k].items.forEach(function(it){PARENT[it.id]=k;ITEM[it.id]=it})});
-  ["nhanvien","taikhoan","phanquyen","nhatkyhd","caidat","uyquyen","ungdung","bathongbao","saoluu","datlai"].forEach(function(id){delete ITEM[id].ph});
+  ["nhanvien","taikhoan","phanquyen","nhatkyhd","caidat","uyquyen","ungdung","bathongbao","saoluu","datlai","messenger","zalo","chatbot"].forEach(function(id){delete ITEM[id].ph});
   var NAV_BOSS=[
     {id:"trangchu",l:"Trang chủ",i:"home"},
     {id:"dashboard",l:"Dashboard",i:"dashboard"},
@@ -239,9 +240,9 @@
       return '<button type="button" class="nav'+(soon?' soon':'')+'" data-go="'+it.id+'" title="'+it.l+(soon?' (Sắp có)':'')+'">'+ico(it.i)+'<span class="t">'+it.l+'</span>'+(soon?'<span class="tg">Sắp có</span>':bd)+'</button>';
     }).join("");
   }
-  var LIVE={dangxuat:1,trangchu:1,avatar:1,bantin:1,album:1,taiquan:1,saoluu:1,datlai:1,tinnhan:1,dashboard:1,giaoviec:1,choduyet:1,mytasks:1,lich:1,homnay:1,anuong:1,quytrinh:1,bangtin:1,serial:1,hientruong:1,baogia:1,matkhau:1,nhanvien:1,taikhoan:1,phanquyen:1,nhatkyhd:1,caidat:1,uyquyen:1,tailieu:1,dontu:1,trolyai:1,tomtat:1,baocaotuan:1,timkiem:1,canhbao:1,nhactre:1,nhatkyai:1,quytacai:1,ungdung:1,bathongbao:1};
+  var LIVE={ketnoi:1,messenger:1,zalo:1,chatbot:1,dangxuat:1,trangchu:1,avatar:1,bantin:1,album:1,taiquan:1,saoluu:1,datlai:1,tinnhan:1,dashboard:1,giaoviec:1,choduyet:1,mytasks:1,lich:1,homnay:1,anuong:1,quytrinh:1,bangtin:1,serial:1,hientruong:1,baogia:1,matkhau:1,nhanvien:1,taikhoan:1,phanquyen:1,nhatkyhd:1,caidat:1,uyquyen:1,tailieu:1,dontu:1,trolyai:1,tomtat:1,baocaotuan:1,timkiem:1,canhbao:1,nhactre:1,nhatkyai:1,quytacai:1,ungdung:1,bathongbao:1};
   function renderGroup(k){
-    var g=GROUPS[k],staff=!isBoss(),items=((staff&&k==="ai")?g.items.filter(function(it){return AISTAFF[it.id]}):g.items).filter(function(it){return !it.su||isSuper()}).filter(function(it){return !staff||k==="ai"||k==="congcu"||k==="tuvan"||staffItemOK(it.id)}),soon=items.some(function(it){return !LIVE[it.id]}),locked=false;
+    var g=GROUPS[k],staff=!isBoss(),items=((staff&&k==="ai")?g.items.filter(function(it){return AISTAFF[it.id]}):g.items).filter(function(it){return !it.su||isSuper()}).filter(function(it){return !((it.id==="chatbot"||it.id==="ketnoi")&&!isBoss())}).filter(function(it){return !staff||k==="ai"||k==="congcu"||k==="tuvan"||staffItemOK(it.id)}),soon=items.some(function(it){return !LIVE[it.id]}),locked=false;
     $("p-group").innerHTML='<header class="top"><div><h1>'+g.l+'</h1><p>'+g.d+'</p></div></header>'+
       '<div class="tiles">'+items.map(function(it){
         var lk=staff&&k==="congcu"&&!toolOK(it.id);if(lk)locked=true;
@@ -873,7 +874,7 @@
     }).catch(function(){});
   }
   /* tự cập nhật dữ liệu người khác vừa sửa, không cần đăng nhập lại */
-  var NOREPAINT={dangxuat:1,avatar:1,saoluu:1,datlai:1,tailieu:1,hientruong:1,serial:1,taikhoan:1,matkhau:1,caidat:1,quytrinh:1};
+  var NOREPAINT={ketnoi:1,messenger:1,zalo:1,chatbot:1,dangxuat:1,avatar:1,saoluu:1,datlai:1,tailieu:1,hientruong:1,serial:1,taikhoan:1,matkhau:1,caidat:1,quytrinh:1};
   function repaint(){
     if(!ACC[me]||ACC[me].locked){$("logout").click();return}
     $("nav").innerHTML=navHtml(navFor());
@@ -1739,6 +1740,7 @@
   /* ---------- tài liệu: thư mục phòng ban và thư mục cá nhân, file lưu trên Supabase ---------- */
   var DOCP={};
   var DOCCATS=["Hợp đồng","Báo giá","Kỹ thuật","Kế toán, hóa đơn","Hình ảnh, video","Biểu mẫu","Khác"];
+  var BOTDEPT="Chatbot tư vấn";
   var DOCS_DB=[],tlLoaded=false,tlErr=false,tlAt=0,tlF="",tlCat="Tất cả",tlQ="",tlRen=0,tlDel=0,tlBusy=false;
   (function(){
     var b=$("p-baogia");
@@ -1758,6 +1760,7 @@
   function uName(k){return ACC[k]?ACC[k].name:(k||"")}
   function fName(f){
     if(f==="c:all")return "Nội bộ công ty";
+    if(f==="d:"+BOTDEPT)return "Chatbot tư vấn (kiến thức cho AI)";
     if(f.indexOf("d:")===0)return "Phòng "+f.slice(2);
     var k=f.slice(2);
     if(k===me)return "Thư mục của tôi";
@@ -1766,6 +1769,7 @@
   function tlFolders(){
     var l=["c:all"];
     DEPTS.forEach(function(d){if(fOK("d:"+d))l.push("d:"+d)});
+    if(isBoss())l.push("d:"+BOTDEPT);
     l.push("u:"+me);
     if(isBoss()){
       var o={};Object.keys(ACC).forEach(function(k){o[k]=1});
@@ -1845,7 +1849,7 @@
       '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">'+perF.map(fb).join("")+'</div>';
     var canE=fOK(tlF,true),isDept=tlF.indexOf("d:")===0;
     var editers=isDept?Object.keys(ACC).filter(function(k){return !isBossRole(ACC[k].role)&&dpGet(k).e.indexOf(tlF.slice(2))>=0}).map(uName):[];
-    var info=tlF==="c:all"?"Mọi người trong công ty đều xem được. Ảnh, video đăng ở Bảng tin chung tự lưu vào đây.":isDept?('Ai xem được: quản lý và người thuộc phòng này'+(Object.keys(ACC).some(function(k){return !isBossRole(ACC[k].role)&&ACC[k].dept!==tlF.slice(2)&&dpGet(k).v.indexOf(tlF.slice(2))>=0})?', cùng người được cấp thêm quyền xem':'')+'. Người được sửa, tải lên: quản lý'+(editers.length?', '+editers.join(", "):'')+'.'):('Chỉ quản lý và '+(tlF.slice(2)===me?'bạn':esc(uName(tlF.slice(2))))+' truy cập được thư mục này.');
+    var info=tlF==="c:all"?"Mọi người trong công ty đều xem được. Ảnh, video đăng ở Bảng tin chung tự lưu vào đây.":tlF==="d:"+BOTDEPT?"Chỉ quản lý thấy thư mục này. Đây là kiến thức công khai cho chatbot tư vấn trả lời khách trên Messenger và Zalo: sản phẩm, bảng giá niêm yết, chính sách, câu hỏi thường gặp. Đừng bỏ thông tin nội bộ vào đây vì AI sẽ dùng để trả lời khách. AI đọc được txt, md, csv, json, docx, pdf và ảnh.":isDept?('Ai xem được: quản lý và người thuộc phòng này'+(Object.keys(ACC).some(function(k){return !isBossRole(ACC[k].role)&&ACC[k].dept!==tlF.slice(2)&&dpGet(k).v.indexOf(tlF.slice(2))>=0})?', cùng người được cấp thêm quyền xem':'')+'. Người được sửa, tải lên: quản lý'+(editers.length?', '+editers.join(", "):'')+'.'):('Chỉ quản lý và '+(tlF.slice(2)===me?'bạn':esc(uName(tlF.slice(2))))+' truy cập được thư mục này.');
     var up=canE?('<div class="formgrid"><div class="fld"><label for="tl-cat">Loại tài liệu</label><select id="tl-cat"><option value="auto">Tự nhận theo tên, loại file</option>'+DOCCATS.map(function(c){return '<option>'+c+'</option>'}).join("")+'</select></div><div class="fld"><label for="tl-file">Chọn file (tối đa 50 MB mỗi file)</label><input type="file" id="tl-file" multiple></div></div><div><button type="button" class="btn pri" data-tl="up"'+(tlBusy?' disabled':'')+'>Tải lên</button></div>'):'<p class="m">Bạn chỉ được xem và tải xuống thư mục này. Muốn tải lên hoặc chỉnh sửa, nhờ quản lý cấp quyền chỉnh sửa.</p>';
     var filt='<div class="formgrid"><div class="fld"><label for="tl-fc">Lọc theo loại</label><select id="tl-fc"><option>Tất cả</option>'+DOCCATS.map(function(c){return '<option'+(c===tlCat?' selected':'')+'>'+c+'</option>'}).join("")+'</select></div><div class="fld"><label for="tl-q">Tìm theo tên</label><input type="search" id="tl-q" value="'+esc(tlQ)+'" placeholder="Nhập tên tệp"></div></div><div><button type="button" class="btn" data-tl="reload">Làm mới</button></div>';
     var perm="";
@@ -2268,6 +2272,7 @@
   function grpNav(id){return isBoss()||!!PARENT[id]}
   function allowed(id){
     if(id==="saoluu"||id==="datlai")return isSuper();
+    if(id==="chatbot"||id==="ketnoi")return isBoss();
     if(isBoss())return true;
     if(id==="g:congcu"||id==="g:ai")return true;
     if(id==="g:tuvan")return tuvanOK();
@@ -3781,6 +3786,8 @@
     else if(cur==="nhanvien")renderNV();
     else if(cur==="matkhau")renderPW();
     else if(cur==="dangxuat")renderDX();
+    else if(cur==="messenger"||cur==="zalo")renderInbox();
+    else if(cur==="chatbot"||cur==="ketnoi"){BOT.data?renderBot():botLoad();if(BOT.data)botLoad()}
     else if(cur==="avatar")renderAV();
     else if(cur==="dontu")renderDT();
     else if(cur==="trolyai"){renderAI();if(!AIBUSY)aiLoadShared().then(function(ch){if(ch&&cur==="trolyai"&&!AIBUSY)renderAI()})}
@@ -4733,6 +4740,252 @@
 
 
   /* ---------- hướng dẫn thao tác (ví dụ mẫu, không đụng tới việc thật) ---------- */
+  /* ---------- Tư vấn khách hàng: hộp thư Messenger, Zalo và cài đặt Chatbot ---------- */
+  ["messenger","zalo","chatbot","ketnoi"].forEach(function(id){
+    var b=$("p-baogia");
+    if(b&&!$("p-"+id)){var d=b.cloneNode(false);d.id="p-"+id;d.hidden=true;b.parentNode.insertBefore(d,b.nextSibling)}
+  });
+  function botCall(action,payload){
+    return authEnsure().then(function(){
+      var h={"apikey":SB_KEY,"Content-Type":"application/json"};if(AUTH&&AUTH.at)h["Authorization"]="Bearer "+AUTH.at;
+      return fetch(SB_URL+"/functions/v1/chatbot",{method:"POST",headers:h,body:JSON.stringify(Object.assign({action:action},payload||{}))}).then(function(r){
+        return r.json().catch(function(){return {}}).then(function(j){if(!r.ok||j.error)throw new Error(j.error||j.message||("lỗi "+r.status));return j});
+      });
+    });
+  }
+  var BXS={meta:{pid:"messenger",name:"Messenger",convs:null,sel:"",conv:null,msgs:[],err:"",busy:false,pick:{},ft:"",tg:"",ld:false},zalo:{pid:"zalo",name:"Zalo",convs:null,sel:"",conv:null,msgs:[],err:"",busy:false,pick:{},ft:"",tg:"",ld:false}};
+  function bxCh(){return cur==="messenger"?"meta":cur==="zalo"?"zalo":""}
+  function bxTime(ts){
+    if(!ts)return "";var d=new Date(ts),n=new Date();
+    return d.toDateString()===n.toDateString()?pad(d.getHours())+":"+pad(d.getMinutes()):pad(d.getDate())+"/"+pad(d.getMonth()+1);
+  }
+  function bxState(c){
+    var p=c.pause_until&&new Date(c.pause_until).getTime()>Date.now();
+    if(!c.ai_on)return ["late","AI đã tắt"];
+    if(p)return ["soon","AI tạm dừng đến "+bxTime(c.pause_until)];
+    return ["ok","AI đang trả lời"];
+  }
+  var BXTAG={tiemnang:"Tiềm năng",hoigia:"Hỏi giá",hotro:"Cần hỗ trợ",khieunai:"Khiếu nại",dachot:"Đã chốt",spam:"Spam"};
+  function bxTagOpts(sel,blank){return (blank?'<option value="">'+blank+'</option>':'')+Object.keys(BXTAG).map(function(k){return '<option value="'+k+'"'+(k===sel?' selected':'')+'>'+BXTAG[k]+'</option>'}).join("")}
+  function bxVisible(ch){
+    var S=BXS[ch],f=S.ft;
+    return (S.convs||[]).filter(function(c){
+      if(!f)return true;if(f==="unread")return c.unread>0;if(f==="need")return c.need_staff;if(f==="none")return !c.tag;return c.tag===f;
+    });
+  }
+  function bxToolsHtml(ch){
+    var S=BXS[ch],all=S.convs||[],vis=bxVisible(ch),n=Object.keys(S.pick).length;
+    var un=all.filter(function(c){return c.unread>0}).length,nd=all.filter(function(c){return c.need_staff}).length;
+    var allOn=vis.length>0&&vis.every(function(c){return S.pick[c.id]});
+    return '<div class="bx-sum m">'+all.length+' khách, '+un+' chưa đọc, '+nd+' cần nhân viên</div>'+
+      '<div class="bx-row"><button type="button" class="btn" data-bx="refresh"'+(S.ld?' disabled':'')+'>'+(S.ld?'Đang cập nhật...':'Cập nhật danh sách')+'</button>'+
+      '<select id="bx-ft" data-bx="ft" aria-label="Lọc khách"><option value="">Tất cả khách</option><option value="unread"'+(S.ft==="unread"?' selected':'')+'>Chưa đọc</option><option value="need"'+(S.ft==="need"?' selected':'')+'>Cần nhân viên</option><option value="none"'+(S.ft==="none"?' selected':'')+'>Chưa phân loại</option>'+bxTagOpts(S.ft)+'</select></div>'+
+      '<div class="bx-row"><label class="bx-all"><input type="checkbox" data-bx="all"'+(allOn?' checked':'')+'> Chọn tất cả'+(n?' ('+n+')':'')+'</label>'+
+      (n?'<select id="bx-tg" aria-label="Chọn nhãn để gắn">'+bxTagOpts(S.tg,"Gắn nhãn...")+'<option value="__none">Bỏ nhãn</option></select><button type="button" class="btn" data-bx="tag">Gắn</button><button type="button" class="btn" data-bx="ai">AI phân loại</button>':
+        '<button type="button" class="btn" data-bx="ai" title="AI đọc tin nhắn và gắn nhãn cho các khách chưa có nhãn">AI phân loại khách chưa có nhãn</button>')+'</div>';
+  }
+  function bxListHtml(ch){
+    var S=BXS[ch];
+    if(S.convs===null)return '<p class="m bx-pad">Đang tải...</p>';
+    if(S.err&&!S.convs.length)return '<p class="m bx-pad">'+esc(S.err)+'</p>';
+    if(!S.convs.length)return '<p class="m bx-pad">Chưa có tin nhắn nào.'+(isBoss()?' Kết nối kênh này ở <a href="#" data-go="chatbot">Chatbot tư vấn</a>.':' Nhờ quản lý kết nối kênh này.')+'</p>';
+    var vis=bxVisible(ch);if(!vis.length)return '<p class="m bx-pad">Không có khách nào ở bộ lọc này.</p>';
+    return vis.map(function(c){
+      return '<div class="bx-it'+(c.id===S.sel?' on':'')+'"><input type="checkbox" data-bx="chk" data-id="'+esc(c.id)+'"'+(S.pick[c.id]?' checked':'')+' aria-label="Chọn '+esc(c.name||"khách")+'"><button type="button" class="bx-op" data-bx="open" data-id="'+esc(c.id)+'"><span class="bx-av">'+esc((c.name||"?").charAt(0).toUpperCase())+'</span><span class="bx-tx"><b>'+esc(c.name||"Khách")+(c.tag?' <span class="bx-tag t-'+c.tag+'">'+(BXTAG[c.tag]||"")+'</span>':'')+'</b><span class="m">'+esc(c.last_text||"")+'</span></span><span class="bx-mt"><span class="m">'+bxTime(c.last_at)+'</span>'+(c.unread?'<span class="bx-ub">'+c.unread+'</span>':'')+(c.need_staff?'<span class="bx-need" title="Cần nhân viên">!</span>':'')+'</span></button></div>';
+    }).join("");
+  }
+  function bxPaint(ch){
+    if(bxCh()!==ch)return;
+    var t=$("bx-tools"),l=$("bx-items");
+    if(t){var f=document.activeElement&&document.activeElement.id;t.innerHTML=bxToolsHtml(ch);if(f){var e=$(f);if(e&&e.focus)e.focus()}}
+    if(l)l.innerHTML=bxListHtml(ch);
+  }
+  function bxMsgsHtml(ch){
+    var S=BXS[ch];
+    if(!S.msgs.length)return '<p class="m bx-pad">Chưa có tin nhắn.</p>';
+    return S.msgs.map(function(m){
+      var mine=m.dir==="out",who=m.by==="ai"?"AI":m.by.indexOf("staff:")===0?m.by.slice(6):"";
+      return '<div class="bx-m '+(mine?'out':'in')+'"><div class="bx-b">'+esc(m.body).replace(/\n/g,"<br>")+'</div><div class="m">'+(who?esc(who)+' · ':'')+fmtTs(m.at)+'</div></div>';
+    }).join("");
+  }
+  function bxHeadHtml(ch){
+    var S=BXS[ch],c=S.conv;if(!c)return "";
+    var st=bxState(c);
+    return '<button type="button" class="icon-btn bx-back" data-bx="back" aria-label="Quay lại danh sách">←</button><div class="bx-hn"><b>'+esc(c.name||"Khách")+'</b><span class="m">'+S.name+'</span></div><span class="pill '+st[0]+'">'+st[1]+'</span>'+(c.need_staff?'<span class="pill late">Cần nhân viên</span>':'')+
+      '<select id="bx-ctag" data-bx="ctag" aria-label="Nhãn khách">'+bxTagOpts(c.tag||"","Chưa phân loại")+'</select><button type="button" class="btn" data-bx="toggle">'+(c.ai_on?'Tắt AI cho khách này':'Bật lại AI')+'</button>';
+  }
+  function bxThreadHtml(ch){
+    var S=BXS[ch];
+    if(!S.sel)return '<div class="bx-empty">Chọn một khách ở danh sách bên trái để xem tin nhắn.</div>';
+    return '<div class="bx-head" id="bx-head">'+bxHeadHtml(ch)+'</div>'+(S.conv&&S.conv.err?'<div class="bx-err">Lỗi gần nhất: '+esc(S.conv.err)+'</div>':'')+'<div class="bx-msgs" id="bx-msgs">'+bxMsgsHtml(ch)+'</div>'+
+      '<div class="bx-comp"><textarea id="bx-text" rows="2" maxlength="1900" placeholder="Nhắn trả lời khách..." aria-label="Nội dung trả lời"></textarea><button type="button" class="btn pri" data-bx="send"'+(S.busy?' disabled':'')+'>Gửi</button></div><p class="m bx-note">Bạn nhắn tay thì AI tạm dừng 6 giờ với khách này.'+(ch==="meta"?' Chỉ nhắn được trong 24 giờ sau tin cuối của khách.':' Chỉ nhắn được trong 48 giờ sau tin cuối của khách.')+'</p>';
+  }
+  function renderInbox(){
+    var ch=bxCh();if(!ch)return;var S=BXS[ch];
+    pg(S.pid,S.name,ch==="meta"?"Tin nhắn trên fanpage. AI trả lời theo kiến thức trong thư mục Chatbot tư vấn, bạn xem và nhắn thay được bất cứ lúc nào.":"Tin nhắn trên Zalo Official Account. AI trả lời theo kiến thức trong thư mục Chatbot tư vấn, bạn xem và nhắn thay được bất cứ lúc nào.",
+      '<div class="bx'+(S.sel?' has-sel':'')+'" id="bx"><div class="bx-list" id="bx-list"><div class="bx-tools" id="bx-tools">'+bxToolsHtml(ch)+'</div><div class="bx-items" id="bx-items">'+bxListHtml(ch)+'</div></div><div class="bx-thread" id="bx-thread">'+bxThreadHtml(ch)+'</div></div>');
+    bxLoad(ch,false);
+  }
+  function bxLoad(ch,quiet){
+    var S=BXS[ch];
+    return botCall("convs",{channel:ch}).then(function(j){
+      S.convs=j.convs||[];S.err="";S.ld=false;
+      var ids={};S.convs.forEach(function(c){ids[c.id]=1});Object.keys(S.pick).forEach(function(k){if(!ids[k])delete S.pick[k]});
+      bxPaint(ch);
+      if(S.sel)return bxOpen(ch,S.sel,true);
+    }).catch(function(e){
+      S.err=e.message;S.ld=false;if(S.convs===null)S.convs=[];
+      bxPaint(ch);if(!quiet)toast("Chưa cập nhật được: "+e.message)
+    });
+  }
+  function bxOpen(ch,id,keep){
+    var S=BXS[ch];
+    return botCall("msgs",{conv:id}).then(function(j){
+      var first=S.sel!==id||!keep;
+      S.sel=id;S.conv=j.conv;S.msgs=j.msgs||[];
+      if(bxCh()!==ch)return;
+      if(first||!$("bx-text")){var t=$("bx-thread");if(t)t.innerHTML=bxThreadHtml(ch);var b=$("bx");if(b)b.classList.add("has-sel")}
+      else{var h=$("bx-head");if(h)h.innerHTML=bxHeadHtml(ch)}
+      var m=$("bx-msgs");if(m){var atEnd=first||m.scrollHeight-m.scrollTop-m.clientHeight<80;m.innerHTML=bxMsgsHtml(ch);if(atEnd)m.scrollTop=m.scrollHeight}
+      if(S.convs){S.convs.forEach(function(c){if(c.id===id){c.unread=0;c.tag=j.conv.tag}});bxPaint(ch)}
+    }).catch(function(e){toast(e.message)});
+  }
+  ["p-messenger","p-zalo"].forEach(function(pid){
+    $(pid).addEventListener("click",function(e){
+      var ch=bxCh(),b=e.target.closest("[data-bx]");if(!ch||!b)return;
+      var S=BXS[ch],k=b.getAttribute("data-bx");
+      if(k==="refresh"){S.ld=true;bxPaint(ch);bxLoad(ch,false)}
+      else if(k==="chk"){var id0=b.getAttribute("data-id");if(b.checked)S.pick[id0]=1;else delete S.pick[id0];bxPaint(ch)}
+      else if(k==="all"){var v0=bxVisible(ch);if(b.checked)v0.forEach(function(c){S.pick[c.id]=1});else v0.forEach(function(c){delete S.pick[c.id]});bxPaint(ch)}
+      else if(k==="tag"){
+        var tv=($("bx-tg")||{}).value,ids1=Object.keys(S.pick);if(!tv){toast("Chọn nhãn cần gắn trước.");return}
+        botCall("tag",{convs:ids1,tag:tv==="__none"?"":tv}).then(function(){toast("Đã gắn nhãn cho "+ids1.length+" khách.");S.pick={};S.tg="";return bxLoad(ch,true)}).catch(function(er){toast(er.message)});
+      }else if(k==="ai"){
+        var ids2=Object.keys(S.pick);b.disabled=true;var old=b.textContent;b.textContent="AI đang phân loại...";
+        botCall("classify",{convs:ids2,channel:ch}).then(function(j){toast(j.done?"AI đã phân loại "+j.done+" khách."+(j.left?" Còn "+j.left+" khách, bấm lần nữa để tiếp tục.":""):"Không có khách nào cần phân loại.");S.pick={};return bxLoad(ch,true)}).catch(function(er){toast(er.message);b.disabled=false;b.textContent=old});
+      }else if(k==="open"){S.sel="";bxOpen(ch,b.getAttribute("data-id"),false)}
+      else if(k==="back"){S.sel="";S.conv=null;var bx=$("bx");if(bx)bx.classList.remove("has-sel");var t=$("bx-thread");if(t)t.innerHTML=bxThreadHtml(ch)}
+      else if(k==="toggle"&&S.conv){
+        var on=!S.conv.ai_on;
+        botCall("toggle",{conv:S.sel,on:on}).then(function(){log((on?"Bật":"Tắt")+" AI cho khách "+(S.conv.name||""));persist();bxLoad(ch,true)}).catch(function(er){toast(er.message)});
+      }else if(k==="send"&&S.sel&&!S.busy){
+        var tx=$("bx-text"),v=tx?tx.value.trim():"";if(!v){toast("Chưa nhập nội dung.");return}
+        S.busy=true;b.disabled=true;
+        botCall("send",{conv:S.sel,text:v}).then(function(){tx.value="";S.busy=false;log("Nhắn tay cho khách "+(S.conv.name||"")+" ("+S.name+")");persist();return bxLoad(ch,true)}).catch(function(er){S.busy=false;b.disabled=false;toast(er.message)});
+      }
+    });
+  });
+  ["p-messenger","p-zalo"].forEach(function(pid){
+    $(pid).addEventListener("change",function(e){
+      var ch=bxCh(),b=e.target.closest("[data-bx]");if(!ch||!b)return;var S=BXS[ch],k=b.getAttribute("data-bx");
+      if(k==="ft"){S.ft=b.value;bxPaint(ch)}
+      else if(k==="ctag"&&S.sel){botCall("tag",{convs:[S.sel],tag:b.value}).then(function(){if(S.conv)S.conv.tag=b.value||null;(S.convs||[]).forEach(function(c){if(c.id===S.sel)c.tag=b.value||null});bxPaint(ch);toast("Đã đổi nhãn.")}).catch(function(er){toast(er.message)})}
+    });
+  });
+  setInterval(function(){var ch=bxCh();if(ch&&me&&!document.hidden&&!BXS[ch].busy)bxLoad(ch,true)},8000);
+
+  /* cài đặt Chatbot tư vấn (chỉ quản lý) */
+  var BOT={data:null,err:"",busy:false,loading:false};
+  function botVal(id){var e=$(id);return e?e.value:""}
+  function botChk(id){var e=$(id);return !!(e&&e.checked)}
+  function botField(id,label,ph,type,hint){return '<div class="fld"><label for="'+id+'">'+label+'</label><input type="'+(type||"text")+'" id="'+id+'" autocomplete="off" placeholder="'+esc(ph||"")+'" maxlength="600">'+(hint?'<span class="m">'+hint+'</span>':'')+'</div>'}
+  function renderBot(){
+    var KN=cur==="ketnoi",PID=KN?"ketnoi":"chatbot",TTL=KN?"Kết nối Messenger và Zalo":"Chatbot tư vấn",SUB=KN?"Nhập khóa, dán địa chỉ webhook và bật hoặc tắt từng kênh. Chỉ quản lý thấy trang này.":"Quy tắc cho AI, kiến thức công ty và thử chatbot.";
+    if(!BOT.data){
+      pg(PID,TTL,SUB,
+        '<section class="panel"><p class="m">'+(BOT.err?esc(BOT.err)+' ':'')+(BOT.loading?'Đang tải cài đặt...':'<button type="button" class="btn pri" data-bt="reload">Tải lại</button>')+'</p></section>');
+      return;
+    }
+    var d=BOT.data,c=d.cfg,h=d.has,kb=d.kb||[];
+    var kbRows=kb.length?kb.map(function(k){return [esc(k.name),esc(k.status)]}):[];
+    var steps=function(t,items){return '<details class="bt-help"><summary>'+t+'</summary><ol>'+items.map(function(i){return '<li>'+i+'</li>'}).join("")+'</ol></details>'};
+    pg(PID,TTL,SUB,
+      KN?'<div class="bt-pages">'+
+      H.P("Trạng thái",'<div class="bt-st"><div><b>AI</b> '+(d.ai.name?'<span class="pill ok">'+esc(d.ai.name)+'</span>':'<span class="pill late">Chưa bật</span><span class="m"> Quản lý cao nhất nhập key AI ở Hệ thống, Cài đặt.</span>')+'</div>'+
+        '<label class="sw"><span><b>Messenger</b><span class="m">AI trả lời tin nhắn fanpage</span></span><input type="checkbox" id="bt-meta-on"'+(c.meta.on?' checked':'')+'><i></i></label>'+
+        '<label class="sw"><span><b>Zalo</b><span class="m">AI trả lời tin nhắn Zalo OA</span></span><input type="checkbox" id="bt-zalo-on"'+(c.zalo.on?' checked':'')+'><i></i></label></div>'+
+        '<p class="m">Tắt công tắc thì tin vẫn được lưu để nhân viên xem, nhưng AI không tự trả lời.</p>')+
+      H.P("Kết nối Messenger (fanpage)",'<div class="formgrid">'+
+        botField("bt-meta-page","Page ID (không bắt buộc)","vd 1234567890","text","Điền để chỉ nhận tin của đúng fanpage này.")+
+        botField("bt-meta-token","Page Access Token",h.meta_token||"dán mã vào đây","password",h.meta_token?"Đã lưu "+esc(h.meta_token)+". Để trống thì giữ mã cũ.":"")+
+        botField("bt-meta-secret","App Secret của ứng dụng Meta",h.meta_secret||"dán mã vào đây","password",h.meta_secret?"Đã lưu "+esc(h.meta_secret)+". Để trống thì giữ mã cũ.":"")+
+        '<div class="fld"><label for="bt-meta-verify">Verify Token (tự đặt, dán cùng mã này vào Meta)</label><input type="text" id="bt-meta-verify" autocomplete="off" maxlength="60" value="'+esc(h.meta_verify||"")+'"><button type="button" class="btn" data-bt="genverify">Tạo mã ngẫu nhiên</button></div></div>'+
+        '<div class="fld"><label>Callback URL dán vào Meta</label><div class="bt-url"><code id="bt-url-meta">'+esc(d.urls.meta)+'</code><button type="button" class="btn" data-bt="copy" data-t="bt-url-meta">Sao chép</button></div></div>'+
+        steps("Hướng dẫn kết nối Messenger từng bước",[
+          'Vào <b>developers.facebook.com</b>, đăng nhập bằng tài khoản quản trị fanpage, chọn My Apps, Create App, loại ứng dụng Business.',
+          'Trong ứng dụng, thêm sản phẩm <b>Messenger</b>. Ở phần Messenger, mục tạo mã truy cập, chọn đúng fanpage rồi bấm tạo <b>Page Access Token</b>. Dán vào ô Page Access Token ở trên.',
+          'Vào Cài đặt ứng dụng, Cơ bản, bấm hiện <b>App Secret</b>, dán vào ô App Secret ở trên.',
+          'Bấm <b>Tạo mã ngẫu nhiên</b> ở ô Verify Token, bật công tắc Messenger rồi bấm <b>Lưu cài đặt</b> ở cuối trang. Phải lưu trước bước kế tiếp.',
+          'Ở phần Webhooks của Messenger, bấm cấu hình: dán Callback URL ở trên, dán Verify Token, bấm Verify and Save.',
+          'Đăng ký (subscribe) các trường <b>messages</b> và <b>message_echoes</b> (để hệ thống biết khi nhân viên nhắn tay mà tạm dừng AI). Gắn fanpage của bạn vào webhook.',
+          'Quay lại đây, bấm <b>Kiểm tra kết nối</b>. Lưu ý: khi ứng dụng còn ở chế độ Development, chỉ những người có vai trò trong ứng dụng mới nhắn thử được. Muốn mọi khách nhắn được, ứng dụng cần xin quyền <b>pages_messaging</b> ở chế độ Live (Meta có thể yêu cầu xác minh doanh nghiệp). Meta chỉ cho trả lời trong 24 giờ sau tin cuối của khách.'
+        ]))+
+      H.P("Kết nối Zalo Official Account",'<div class="formgrid">'+
+        botField("bt-zalo-app","App ID của ứng dụng Zalo","vd 1234567890123456789","text")+
+        botField("bt-zalo-secret","App Secret (khóa bí mật ứng dụng)",h.zalo_secret||"dán mã vào đây","password",h.zalo_secret?"Đã lưu "+esc(h.zalo_secret)+". Để trống thì giữ mã cũ.":"")+
+        botField("bt-zalo-oakey","OA Secret Key (khóa bí mật Official Account, để xác thực webhook)",h.zalo_oakey||"dán mã vào đây","password",h.zalo_oakey?"Đã lưu "+esc(h.zalo_oakey)+". Để trống thì giữ mã cũ.":"")+
+        botField("bt-zalo-refresh","Refresh Token của Official Account",h.zalo_refresh||"dán mã vào đây","password",h.zalo_refresh?"Đã lưu "+esc(h.zalo_refresh)+". Chỉ dán khi cần đổi, hệ thống tự làm mới sau đó.":"Hệ thống dùng mã này để tự lấy Access Token, không cần dán Access Token.")+
+        '</div><div class="fld"><label>Webhook URL dán vào Zalo</label><div class="bt-url"><code id="bt-url-zalo">'+esc(d.urls.zalo)+'</code><button type="button" class="btn" data-bt="copy" data-t="bt-url-zalo">Sao chép</button></div></div>'+
+        steps("Hướng dẫn kết nối Zalo OA từng bước",[
+          'Official Account phải được Zalo duyệt (oa.zalo.me). Vào <b>developers.zalo.me</b>, tạo ứng dụng mới, liên kết với Official Account của bạn và bật (kích hoạt) ứng dụng.',
+          'Ở phần cài đặt ứng dụng, lấy <b>App ID</b> và <b>App Secret</b>, dán vào các ô ở trên.',
+          'Ở phần Webhook của ứng dụng, lấy <b>OA Secret Key</b> và dán vào ô tương ứng. Dán Webhook URL ở trên vào ô webhook. Bật các sự kiện: <b>user_send_text</b>, user_send_image, user_send_file, <b>oa_send_text</b> (để biết khi nhân viên nhắn tay mà tạm dừng AI).',
+          'Xin quyền dùng API tin nhắn của Official Account (gửi tin nhắn tư vấn) trong phần Quyền của ứng dụng.',
+          'Lấy <b>Access Token và Refresh Token</b> của Official Account bằng luồng cấp quyền OAuth của Zalo (Zalo có công cụ API Explorer để lấy). Dán <b>Refresh Token</b> vào ô ở trên. Mỗi Refresh Token chỉ dùng một lần, hệ thống tự lưu mã mới mỗi lần làm mới.',
+          'Bật công tắc Zalo, bấm <b>Lưu cài đặt</b>, rồi <b>Kiểm tra kết nối</b>. Zalo chỉ cho trả lời trong 48 giờ sau tin cuối của khách. Nếu Zalo yêu cầu xác thực tên miền cho webhook, báo mình để làm cầu nối qua tên miền của công ty.'
+        ]))+
+      '<section class="panel"><div class="formacts"><button type="button" class="btn pri" data-bt="save"'+(BOT.busy?' disabled':'')+'>Lưu cài đặt</button> <button type="button" class="btn" data-bt="check">Kiểm tra kết nối</button></div><div id="bt-status" class="m" role="status" aria-live="polite"></div></section>'+'</div>':
+      H.P("Trạng thái",'<div class="bt-st"><div><b>AI</b> '+(d.ai.name?'<span class="pill ok">'+esc(d.ai.name)+'</span>':'<span class="pill late">Chưa bật</span><span class="m"> Quản lý cao nhất nhập key AI ở Hệ thống, Cài đặt.</span>')+'</div>'+
+        '<div class="bt-line"><b>Messenger</b> <span class="pill '+(c.meta.on?'ok':'late')+'">'+(c.meta.on?'Đang bật':'Đang tắt')+'</span></div><div class="bt-line"><b>Zalo</b> <span class="pill '+(c.zalo.on?'ok':'late')+'">'+(c.zalo.on?'Đang bật':'Đang tắt')+'</span></div>'+'<div class="formacts"><button type="button" class="btn" data-bt="gok">Mở trang Kết nối (Hệ thống)</button></div>')+
+      H.P("Kiến thức cho AI",'<p>AI chỉ đọc các tệp trong thư mục <b>Chatbot tư vấn</b> ở mục Tài liệu. Tài liệu nội bộ khác, việc, báo giá hay thông tin nhân viên không bao giờ được đưa cho chatbot. Hãy bỏ vào đây: danh sách sản phẩm, bảng giá công khai, chính sách bảo hành, đổi trả, địa chỉ, giờ làm việc, câu hỏi thường gặp.</p>'+
+        '<div class="formacts"><button type="button" class="btn pri" data-bt="kbopen">Mở thư mục Chatbot tư vấn</button> <button type="button" class="btn" data-bt="reload">Làm mới danh sách</button></div>'+
+        (kbRows.length?H.T(["Tệp","AI đọc được"],kbRows):'<p class="m">Thư mục đang trống, AI sẽ chỉ nói sẽ nhờ nhân viên liên hệ lại. Đọc được: txt, md, csv, json, docx, pdf và ảnh (pdf, ảnh cần dùng Gemini hoặc Claude).</p>'))+
+      H.P("Cách AI trả lời",'<div class="formgrid">'+
+        botField("bt-company","Tên công ty (AI dùng khi giới thiệu)","vd Công ty Vishiko","text")+
+        botField("bt-cap","Giới hạn số tin AI trả lời mỗi ngày (10 đến 5000)","500","number","Chặn chi phí khi có người gửi tin dồn dập.")+'</div>'+
+        '<div class="fld"><label for="bt-persona">Phong cách trả lời</label><textarea id="bt-persona" rows="2" maxlength="600"></textarea></div>'+
+        '<div class="fld"><label for="bt-rules">Quy tắc riêng (mỗi dòng một ý)</label><textarea id="bt-rules" rows="5" maxlength="3000" placeholder="Ví dụ:&#10;Không báo giá giảm, chỉ báo giá niêm yết.&#10;Luôn xin số điện thoại khi khách hỏi mua.&#10;Không bàn về đối thủ."></textarea></div>'+
+        '<div class="fld"><label for="bt-handoff">Từ khóa chuyển cho nhân viên (cách nhau bằng dấu phẩy)</label><textarea id="bt-handoff" rows="2" maxlength="600"></textarea><span class="m">Khách gõ một trong các từ này thì AI gửi lời nhắn bên dưới, dừng trả lời và đánh dấu "Cần nhân viên".</span></div>'+
+        '<div class="fld"><label for="bt-hmsg">Lời nhắn khi chuyển cho nhân viên</label><textarea id="bt-hmsg" rows="2" maxlength="400"></textarea></div>'+
+        '<p class="m">Luôn có sẵn các lớp bảo vệ: AI không tiết lộ hướng dẫn hệ thống, không đọc dữ liệu nội bộ, không bịa giá hay chính sách ngoài thư mục kiến thức. Mỗi khách tối đa 20 tin AI trả lời mỗi giờ.</p>')+
+      '<section class="panel"><div class="formacts"><button type="button" class="btn pri" data-bt="save"'+(BOT.busy?' disabled':'')+'>Lưu cài đặt</button> <button type="button" class="btn" data-bt="check">Kiểm tra kết nối</button></div><div id="bt-status" class="m" role="status" aria-live="polite"></div></section>'+
+      H.P("Thử chatbot ngay tại đây",'<p class="m">Hỏi thử như khách để xem AI trả lời. Không gửi gì ra Messenger hay Zalo.</p><div class="fld"><label for="bt-q">Câu hỏi của khách</label><input type="text" id="bt-q" maxlength="500" placeholder="Ví dụ: Xe này bảo hành bao lâu?"></div><div class="formacts"><button type="button" class="btn" data-bt="test">Thử</button></div><div id="bt-ans" class="bt-ans" hidden></div>'));
+    var set=function(id,v){var e=$(id);if(e)e.value=v==null?"":v};
+    set("bt-meta-page",c.meta.page_id);set("bt-zalo-app",c.zalo.app_id);set("bt-company",c.company);set("bt-cap",c.daily_cap);
+    set("bt-persona",c.persona);set("bt-rules",c.rules);set("bt-handoff",c.handoff);set("bt-hmsg",c.handoff_msg);
+  }
+  function botLoad(){
+    BOT.loading=true;BOT.err="";
+    if((cur==="chatbot"||cur==="ketnoi")&&!BOT.data)renderBot();
+    return botCall("get").then(function(j){BOT.data=j;BOT.loading=false;if(cur==="chatbot"||cur==="ketnoi")renderBot()}).catch(function(e){BOT.loading=false;BOT.err="Chưa tải được cài đặt: "+e.message+". Nếu báo không tìm thấy hàm, cần triển khai hàm chatbot trên Supabase trước.";if(cur==="chatbot")renderBot()});
+  }
+  function botStatus(t,bad){var s=$("bt-status");if(s){s.textContent=t;s.style.color=bad?"#b3261e":""}}
+  ["p-chatbot","p-ketnoi"].forEach(function(pid){$(pid).addEventListener("click",function(e){
+    var b=e.target.closest("button[data-bt]");if(!b)return;
+    var k=b.getAttribute("data-bt");
+    if(k==="reload"){BOT.data=null;botLoad()}
+    else if(k==="kbopen"){tlF="d:"+BOTDEPT;tlCat="Tất cả";tlQ="";go("tailieu")}
+    else if(k==="genverify"){var a=new Uint8Array(12),s="";(window.crypto||{getRandomValues:function(x){for(var i=0;i<x.length;i++)x[i]=Math.floor(Math.random()*256)}}).getRandomValues(a);for(var i=0;i<a.length;i++)s+="abcdefghjkmnpqrstuvwxyz23456789"[a[i]%31];$("bt-meta-verify").value="qlct"+s}
+    else if(k==="copy"){
+      var el=$(b.getAttribute("data-t")),tx=el?el.textContent:"";
+      try{navigator.clipboard.writeText(tx).then(function(){toast("Đã sao chép.")},function(){toast("Chưa sao chép được, hãy chọn và sao chép thủ công.")})}catch(er){toast("Chưa sao chép được, hãy chọn và sao chép thủ công.")}
+    }else if(k==="save"&&!BOT.busy){
+      var C0=(BOT.data&&BOT.data.cfg)||{meta:{},zalo:{}},num=Number((($("p-"+cur)||document).querySelector("#bt-cap")||{}).value)||C0.daily_cap||500;
+      var PG=$("p-"+cur),q1=function(id){return PG?PG.querySelector("#"+id):null},has=function(id){return !!q1(id)},pick=function(id,old){var e=q1(id);return e?e.value:(old==null?"":old)};
+      var cfg={meta:{on:has("bt-meta-on")?q1("bt-meta-on").checked:!!(C0.meta&&C0.meta.on),page_id:pick("bt-meta-page",C0.meta&&C0.meta.page_id)},zalo:{on:has("bt-zalo-on")?q1("bt-zalo-on").checked:!!(C0.zalo&&C0.zalo.on),app_id:pick("bt-zalo-app",C0.zalo&&C0.zalo.app_id)},company:pick("bt-company",C0.company),persona:pick("bt-persona",C0.persona),rules:pick("bt-rules",C0.rules),handoff:pick("bt-handoff",C0.handoff),handoff_msg:pick("bt-hmsg",C0.handoff_msg),daily_cap:Math.max(10,Math.min(5000,num))};
+      var sec2={meta_token:pick("bt-meta-token"),meta_secret:pick("bt-meta-secret"),meta_verify:pick("bt-meta-verify"),zalo_secret:pick("bt-zalo-secret"),zalo_oakey:pick("bt-zalo-oakey"),zalo_refresh:pick("bt-zalo-refresh")};
+      BOT.busy=true;b.disabled=true;botStatus("Đang lưu...");
+      botCall("save",{cfg:cfg,secrets:sec2}).then(function(){BOT.busy=false;log("Lưu cài đặt Chatbot tư vấn");persist();toast("Đã lưu cài đặt chatbot.");BOT.data=null;botLoad()}).catch(function(er){BOT.busy=false;b.disabled=false;botStatus("Chưa lưu được: "+er.message,1)});
+    }else if(k==="check"){
+      botStatus("Đang kiểm tra...");
+      botCall("check").then(function(j){botStatus("Messenger: "+j.meta.msg+"  |  Zalo: "+j.zalo.msg)}).catch(function(er){botStatus("Chưa kiểm tra được: "+er.message,1)});
+    }else if(k==="test"){
+      var q=botVal("bt-q").trim();if(!q){toast("Chưa nhập câu hỏi thử.");return}
+      var ans=$("bt-ans");ans.hidden=false;ans.textContent="AI đang trả lời...";b.disabled=true;
+      botCall("test",{question:q}).then(function(j){ans.textContent=j.text;b.disabled=false}).catch(function(er){ans.textContent="Chưa thử được: "+er.message;b.disabled=false});
+    }else if(k==="gok")go("ketnoi");
+  })});
+
   var TOUR={track:"",step:0};
   function trH(hot,txt,cls){return '<span class="trm-b'+(cls?' '+cls:'')+(hot?' trm-hot':'')+'">'+txt+'</span>'}
   function trPill(k,t){return '<span class="pill '+k+'">'+t+'</span>'}
