@@ -3144,13 +3144,26 @@
 
   /* ---------- chi tiết việc: trao đổi và lịch sử ---------- */
   var drId=null,drFile="",drObj=null,drBusy=false;
-  var drDel=0;
+  var drDel=0,drEdit=0;
   /* ai được xóa việc: quản lý, hoặc chính người đã giao việc đó */
   function canDelTask(t){
     var a=ACC[me];if(!a||!t)return false;
     if(isBoss())return true;
     var h=t.hist&&t.hist[0];
     return !!h&&h.who===a.name&&visTasks().indexOf(t)>=0;
+  }
+  function editTaskBlock(t){
+    if(!canDelTask(t))return "";
+    if(drEdit!==t.id)return '<div class="cmrow"><button type="button" class="btn" id="dr-edit">Sửa việc này</button><span class="m">Đổi tên việc, người nhận, hạn, ghi chú hoặc xóa việc.</span></div>';
+    var opts=personOpts(false);
+    if(opts.indexOf('value="'+t.who+'"')<0)opts='<option value="'+esc(t.who)+'">'+esc(t.who)+'</option>'+opts;
+    opts=opts.replace('value="'+t.who+'"','value="'+t.who+'" selected');
+    return '<h3>Sửa việc</h3><div class="cmform"><label class="m" for="ed-title">Tên việc</label><input id="ed-title" type="text" value="'+esc(t.title)+'">'+
+      '<label class="m" for="ed-who">Người nhận</label><select id="ed-who">'+opts+'</select>'+
+      '<label class="m" for="ed-due">Hạn hoàn thành</label><input id="ed-due" type="date" value="'+esc(t.due)+'">'+
+      '<label class="m" for="ed-note">Ghi chú</label><textarea id="ed-note" rows="3">'+esc(t.note||"")+'</textarea>'+
+      '<p class="m" id="ed-err" style="color:#b3261e" hidden></p>'+
+      '<div class="cmrow"><button type="button" class="btn" id="dr-editno">Hủy</button><button type="button" class="btn pri" id="dr-editok">Lưu thay đổi</button></div></div>';
   }
   function delTaskBlock(t){
     if(!canDelTask(t))return "";
@@ -3166,7 +3179,7 @@
     $("dr-body").innerHTML=
       '<dl class="meta"><dt>Người nhận</dt><dd>'+t.who+' · '+PEOPLE[t.who].dept+'</dd><dt>Hạn</dt><dd>'+fmtDate(t.due)+' ('+dueText(t)+')</dd>'+
       '<dt>Trạng thái</dt><dd><span class="pill '+p[0]+'">'+p[1]+'</span>'+prioTag(t)+'</dd>'+
-      (prioOf(t)?'<dt>Ưu tiên</dt><dd>'+prioOf(t)+'</dd>':'')+(t.note?'<dt>Ghi chú</dt><dd>'+esc(t.note)+'</dd>':'')+'</dl>'+delTaskBlock(t)+
+      (prioOf(t)?'<dt>Ưu tiên</dt><dd>'+prioOf(t)+'</dd>':'')+(t.note?'<dt>Ghi chú</dt><dd>'+esc(t.note)+'</dd>':'')+'</dl>'+(drDel===t.id?"":editTaskBlock(t))+((drEdit===t.id||drDel===t.id)?delTaskBlock(t):"")+
       '<h3>Trao đổi ('+t.cmts.length+')</h3><ul class="cms">'+(t.cmts.length?t.cmts.map(function(c){
         return '<li class="cm"><div class="m"><b>'+esc(c.who)+'</b> · '+c.when+'</div>'+(c.text?'<div>'+esc(c.text)+'</div>':'')+(c.file?'<div class="att">Đính kèm: '+(c.fpath?'<a href="#" data-cmopen="'+esc(c.fpath)+'" data-n="'+esc(c.file)+'">'+esc(c.file)+'</a> <span class="m">· đã lưu trong Tài liệu</span>':esc(c.file)+' <span class="m">(file này gửi trước khi có tính năng lưu, không mở được)</span>')+'</div>':'')+'</li>';
       }).join(""):'<li class="empty">Chưa có trao đổi. Viết bên dưới để trao đổi ngay trên việc này.</li>')+'</ul>'+
@@ -3179,7 +3192,7 @@
   function openTask(id){
     if(ACC[me]&&!byId(id)){toast("Việc này đã bị xóa.");return}
     if(!ACC[me]||visTasks().indexOf(byId(id))<0)return;
-    drId=id;drFile="";drObj=null;drDel=0;
+    drId=id;drFile="";drObj=null;drDel=0;drEdit=0;
     renderDrawer();
     $("drawer").hidden=false;$("dr-scrim").hidden=false;
     $("dr-close").focus();
@@ -3218,6 +3231,29 @@
     var op=e.target.closest("a[data-cmopen]");
     if(op){e.preventDefault();openStored(op.getAttribute("data-cmopen"),op.getAttribute("data-n"));return}
     var tid=e.target.id;
+    if(tid==="dr-edit"){drEdit=drId;drDel=0;renderDrawer();return}
+    if(tid==="dr-editno"){drEdit=0;renderDrawer();return}
+    if(tid==="dr-editok"){
+      var et=byId(drId);if(!et||!canDelTask(et)){drEdit=0;return}
+      var nt=$("ed-title").value.trim(),nw=$("ed-who").value,nd=$("ed-due").value,nn=$("ed-note").value.trim(),er=$("ed-err");
+      if(!nt||!nd||!PEOPLE[nw]){er.textContent=!nt?"Nhập tên việc.":!nd?"Chọn hạn hoàn thành.":"Chọn người nhận.";er.hidden=false;return}
+      var ch=[],ow=et.who;
+      if(nt!==et.title)ch.push("tên việc");
+      if(nw!==et.who)ch.push("người nhận: "+et.who+" → "+nw);
+      if(nd!==et.due)ch.push("hạn: "+fmtDate(et.due)+" → "+fmtDate(nd));
+      if(nn!==(et.note||""))ch.push("ghi chú");
+      if(!ch.length){drEdit=0;renderDrawer();return}
+      var oldTitle=et.title;
+      et.title=nt;et.who=nw;et.due=nd;et.note=nn;
+      hist(et,ACC[me].name,"Sửa việc ("+ch.join(", ")+")");
+      var nk=PEOPLE[nw]&&PEOPLE[nw].key,ok0=PEOPLE[ow]&&PEOPLE[ow].key;
+      if(nw!==ow){
+        if(nk&&nk!==me)notify(nk,ACC[me].name+" đã giao việc cho bạn: "+nt,{t:et.id});
+        if(ok0&&ok0!==me)notify(ok0,ACC[me].name+" đã chuyển việc “"+oldTitle+"” sang "+nw);
+      }else if(nk&&nk!==me)notify(nk,ACC[me].name+" đã sửa việc: "+nt,{t:et.id});
+      log("Sửa việc “"+oldTitle+"” ("+ch.join(", ")+")");
+      drEdit=0;refresh();renderDrawer();toast("Đã lưu thay đổi.");return;
+    }
     if(tid==="dr-del"){drDel=drId;renderDrawer();var sc=$("dr-body");if(sc)sc.scrollTop=0;return}
     if(tid==="dr-delno"){drDel=0;renderDrawer();return}
     if(tid==="dr-delok"){
