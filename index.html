@@ -724,6 +724,9 @@ body.tr-open{overflow:hidden}
 }
 /* Đăng xuất chuyển vào Hệ thống: ẩn nút trên thanh đầu trang (vẫn dùng nội bộ) */
 #logout{display:none!important}
+.tdel{font:inherit;font-size:12px;font-weight:600;color:#b3261e;background:transparent;border:1px solid #e3b4b0;border-radius:8px;padding:2px 9px;margin-left:auto;cursor:pointer;min-height:28px}
+.tdel:hover,.tdel:focus-visible{background:#fbeceb}
+.tf{flex-wrap:wrap}
 </style>
 
 
@@ -3452,14 +3455,14 @@ body.tr-open{overflow:hidden}
           (items.length?items.map(function(t){
             var late=isLate(t),today=t.due===TODAY&&t.status!=="done";
             return '<div class="tcard'+(late?' late':'')+'" data-open="'+t.id+'" tabindex="0" role="button"><div class="tt">'+esc(t.title)+'</div><div class="tm">'+t.who+' · '+PEOPLE[t.who].dept+'</div>'+
-              '<div class="tf"><span class="due'+(late?' bad':today?' warn':'')+'">'+dueText(t)+'</span>'+prioTag(t)+cmtTag(t)+'</div></div>';
+              '<div class="tf"><span class="due'+(late?' bad':today?' warn':'')+'">'+dueText(t)+'</span>'+prioTag(t)+cmtTag(t)+(canDelTask(t)?'<button type="button" class="tdel" data-deltask="'+t.id+'" aria-label="Xóa việc '+esc(t.title)+'">Xóa</button>':'')+'</div></div>';
           }).join(""):'<div class="empty">Không có việc</div>')+'</div>';
       }).join("")+'</div>';
     }else{
       $("gv-body").innerHTML='<div class="tw"><table><thead><tr><th>Việc</th><th>Người nhận</th><th>Bộ phận</th><th>Hạn</th><th>Trạng thái</th></tr></thead><tbody>'+
         (list.length?list.map(function(t){
           var p=pillOf(t);
-          return '<tr data-open="'+t.id+'" tabindex="0"><td>'+esc(t.title)+prioTag(t)+' '+cmtTag(t)+'</td><td>'+t.who+'</td><td>'+PEOPLE[t.who].dept+'</td><td>'+dueText(t)+'</td><td><span class="pill '+p[0]+'">'+p[1]+'</span></td></tr>';
+          return '<tr data-open="'+t.id+'" tabindex="0"><td>'+esc(t.title)+prioTag(t)+' '+cmtTag(t)+'</td><td>'+t.who+'</td><td>'+PEOPLE[t.who].dept+'</td><td>'+dueText(t)+'</td><td><span class="pill '+p[0]+'">'+p[1]+'</span>'+(canDelTask(t)?' <button type="button" class="tdel" data-deltask="'+t.id+'" aria-label="Xóa việc '+esc(t.title)+'">Xóa</button>':'')+'</td></tr>';
         }).join(""):'<tr><td colspan="5" class="empty">Không có việc</td></tr>')+'</tbody></table></div>';
     }
   }
@@ -4302,7 +4305,7 @@ body.tr-open{overflow:hidden}
     $("dr-body").innerHTML=
       '<dl class="meta"><dt>Người nhận</dt><dd>'+t.who+' · '+PEOPLE[t.who].dept+'</dd><dt>Hạn</dt><dd>'+fmtDate(t.due)+' ('+dueText(t)+')</dd>'+
       '<dt>Trạng thái</dt><dd><span class="pill '+p[0]+'">'+p[1]+'</span>'+prioTag(t)+'</dd>'+
-      (prioOf(t)?'<dt>Ưu tiên</dt><dd>'+prioOf(t)+'</dd>':'')+(t.note?'<dt>Ghi chú</dt><dd>'+esc(t.note)+'</dd>':'')+'</dl>'+
+      (prioOf(t)?'<dt>Ưu tiên</dt><dd>'+prioOf(t)+'</dd>':'')+(t.note?'<dt>Ghi chú</dt><dd>'+esc(t.note)+'</dd>':'')+'</dl>'+delTaskBlock(t)+
       '<h3>Trao đổi ('+t.cmts.length+')</h3><ul class="cms">'+(t.cmts.length?t.cmts.map(function(c){
         return '<li class="cm"><div class="m"><b>'+esc(c.who)+'</b> · '+c.when+'</div>'+(c.text?'<div>'+esc(c.text)+'</div>':'')+(c.file?'<div class="att">Đính kèm: '+(c.fpath?'<a href="#" data-cmopen="'+esc(c.fpath)+'" data-n="'+esc(c.file)+'">'+esc(c.file)+'</a> <span class="m">· đã lưu trong Tài liệu</span>':esc(c.file)+' <span class="m">(file này gửi trước khi có tính năng lưu, không mở được)</span>')+'</div>':'')+'</li>';
       }).join(""):'<li class="empty">Chưa có trao đổi. Viết bên dưới để trao đổi ngay trên việc này.</li>')+'</ul>'+
@@ -4310,7 +4313,7 @@ body.tr-open{overflow:hidden}
       '<div class="cmrow"><label class="btn" for="dr-file">Gắn file</label><input type="file" id="dr-file" hidden><span class="m" id="dr-fname"></span><button type="button" class="btn pri" id="dr-send">Gửi</button></div></div>'+
       '<h3>Lịch sử thay đổi</h3><ul class="hist">'+t.hist.slice().reverse().map(function(x){
         return '<li><span>'+esc(x.text)+'</span><span class="m">'+esc(x.who)+' · '+x.when+'</span></li>';
-      }).join("")+'</ul>'+delTaskBlock(t);
+      }).join("")+'</ul>';
   }
   function openTask(id){
     if(ACC[me]&&!byId(id)){toast("Việc này đã bị xóa.");return}
@@ -4354,7 +4357,7 @@ body.tr-open{overflow:hidden}
     var op=e.target.closest("a[data-cmopen]");
     if(op){e.preventDefault();openStored(op.getAttribute("data-cmopen"),op.getAttribute("data-n"));return}
     var tid=e.target.id;
-    if(tid==="dr-del"){drDel=drId;renderDrawer();var sc=$("dr-body");if(sc)sc.scrollTop=sc.scrollHeight;return}
+    if(tid==="dr-del"){drDel=drId;renderDrawer();var sc=$("dr-body");if(sc)sc.scrollTop=0;return}
     if(tid==="dr-delno"){drDel=0;renderDrawer();return}
     if(tid==="dr-delok"){
       var dt=byId(drId);if(!dt||!canDelTask(dt)){drDel=0;return}
@@ -4387,6 +4390,8 @@ body.tr-open{overflow:hidden}
     });
   });
   document.addEventListener("click",function(e){
+    var dx=e.target.closest("[data-deltask]");
+    if(dx){e.preventDefault();e.stopPropagation();var did=Number(dx.getAttribute("data-deltask"));openTask(did);if(drId===did){drDel=did;renderDrawer()}return}
     var o=e.target.closest("[data-open]");
     if(!o||e.target.closest("button[data-act]"))return;
     openTask(Number(o.getAttribute("data-open")));

@@ -484,4 +484,7 @@ body.tr-open{overflow:hidden}
 }
 /* Đăng xuất chuyển vào Hệ thống: ẩn nút trên thanh đầu trang (vẫn dùng nội bộ) */
 #logout{display:none!important}
+.tdel{font:inherit;font-size:12px;font-weight:600;color:#b3261e;background:transparent;border:1px solid #e3b4b0;border-radius:8px;padding:2px 9px;margin-left:auto;cursor:pointer;min-height:28px}
+.tdel:hover,.tdel:focus-visible{background:#fbeceb}
+.tf{flex-wrap:wrap}
 </style>
