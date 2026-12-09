@@ -591,7 +591,7 @@
       var base=b.dept[k]||[0,0,0,0,0],l=L.dept[k]||[0,0,0,0,0];
       out.dept[k]=base.map(function(v,i){return cl(v+l[i])});
     });
-    Object.keys(d.lines).forEach(function(k){out.lines[k]=b.lines[k].map(function(v,i){return cl(v+L.lines[k][i])})});
+    Object.keys(d.lines).forEach(function(k){out.lines[k]=d.lines[k].map(function(v,i){return cl(v+L.lines[k][i])})});
     Object.keys(PEOPLE).filter(function(n){return PEOPLE[n].active!==false}).forEach(function(n){
       var base=b.people[n]||[0,0,0,0],l=L.people[n]||[0,0,0,0];
       out.people.push([n,PEOPLE[n].dept,cl(base[0]+l[0]),cl(base[1]+l[1]),cl(base[2]+l[2]),cl(base[3]+l[3])]);

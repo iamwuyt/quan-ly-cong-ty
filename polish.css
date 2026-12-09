@@ -558,4 +558,8 @@ body.tr-open{overflow:hidden}
 .chk input{width:18px;height:18px;accent-color:var(--accent);flex:none}
 .chkrow{display:flex;gap:18px;flex-wrap:wrap;margin:8px 0 4px 26px}
 .bar span.c-other,.c-other{background:var(--done);color:#fff}
+
+.field .chk{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;text-align:left;gap:10px;width:auto;margin:0}
+.field .chk input{width:18px;height:18px;margin:0;flex:none}
+.field .chkrow{justify-content:flex-start;margin-left:28px}
 </style>
