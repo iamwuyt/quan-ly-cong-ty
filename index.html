@@ -5674,8 +5674,9 @@ body.tr-open{overflow:hidden}
     var act='<span class="chact"><button type="button" data-ch="reply" data-m="'+m.id+'">Trả lời</button>'+(can?'<button type="button" data-ch="recall" data-m="'+m.id+'">Thu hồi</button>':'')+'</span>';
     return '<div class="chmsg '+(mine?'out':ai?'ai':'in')+'">'+who+q+im+(body?'<div class="chtxt">'+body+'</div>':'')+'<span class="chtm">'+chTime(m.created_at)+'</span>'+act+'</div>';
   }
-  function chCardHtml(rid){
+  function chCardHtml(rid,pred){
     return (CH.cards[rid]||[]).map(function(c,i){
+      if(pred&&!pred(c))return "";
       if(c.note)return '<div class="chmsg ai"><span class="chwho">Trợ lý AI</span><div class="chtxt m">'+esc(c.m.res)+'</div></div>';
       var m=c.m,h='<div class="aict"><b>'+AIL[m.c.k]+'</b><div>'+aiDesc(m)+'</div>';
       if(m.st==="wait")h+='<div class="formacts"><button type="button" class="btn pri" data-ch="airun" data-i="'+i+'">Đồng ý, làm ngay</button> <button type="button" class="btn" data-ch="aiskip" data-i="'+i+'">Bỏ qua</button></div>';
@@ -5714,7 +5715,9 @@ body.tr-open{overflow:hidden}
     $("ch-info").innerHTML=inf;
     var box=$("ch-msgs"),atBottom=first||(box.scrollHeight-box.scrollTop-box.clientHeight<80);
     var list=CH.msgs[r.id]||[];
-    box.innerHTML=(list.length?list.map(function(m){return chMsgHtml(m,r)}).join(""):'<p class="m" style="text-align:center;margin:20px">Chưa có tin nhắn. Hãy gửi lời chào.</p>')+chCardHtml(r.id)+(CH.wait[r.id]?'<div class="chmsg ai"><span class="chwho">Trợ lý AI</span><div class="chtxt m">Đang đọc và trả lời...</div></div>':"");
+    var ids={};list.forEach(function(m){ids[m.id]=1});
+    var shown=function(c){return c.after!=null&&ids[c.after]};
+    box.innerHTML=(list.length?list.map(function(m){return chMsgHtml(m,r)+chCardHtml(r.id,function(c){return c.after===m.id})}).join(""):'<p class="m" style="text-align:center;margin:20px">Chưa có tin nhắn. Hãy gửi lời chào.</p>')+chCardHtml(r.id,function(c){return !shown(c)})+(CH.wait[r.id]?'<div class="chmsg ai"><span class="chwho">Trợ lý AI</span><div class="chtxt m">Đang đọc và trả lời...</div></div>':"");
     if(atBottom)box.scrollTop=box.scrollHeight;
     chLoadImgs();chPaintRep();
     if(!document.hidden)chMark(r.id);
@@ -5835,9 +5838,10 @@ body.tr-open{overflow:hidden}
       var txt=(res.text||"").trim()||(res.calls.length?"Mình đã chuẩn bị việc bên dưới, bạn xem và xác nhận nhé.":"AI không trả lời được câu này.");
       var p=chPost(rid,txt.slice(0,3900),null,"AI");
       var arr=CH.cards[rid]||(CH.cards[rid]=[]);
-      var chain=Promise.resolve();
+      var chain=Promise.resolve(),mine=[];
+      p.then(function(row){if(row&&row.id!=null){mine.forEach(function(o){o.after=row.id});if(CH.open===rid&&cur==="tinnhan")chPaintMain()}}).catch(function(){});
       res.calls.forEach(function(c){
-        var m={r:"x",c:c,st:"wait"},o={m:m};arr.push(o);
+        var m={r:"x",c:c,st:"wait"},o={m:m};arr.push(o);mine.push(o);
         if(AIRULES.mode[c.k]==="auto")chain=chain.then(function(){return chRunCard(rid,o)});
       });
       return p.then(function(){return chain});
@@ -5848,7 +5852,8 @@ body.tr-open{overflow:hidden}
   }
   function chLocal(rid,txt){
     var arr=CH.cards[rid]||(CH.cards[rid]=[]);
-    arr.push({m:{r:"x",c:{k:"thongbao",args:{}},st:"err",res:txt},note:true});
+    var lm=(CH.msgs[rid]||[]).slice(-1)[0];
+    arr.push({m:{r:"x",c:{k:"thongbao",args:{}},st:"err",res:txt},note:true,after:lm?lm.id:null});
     if(CH.open===rid)chPaintMain();
   }
   function chRunCard(rid,o){
