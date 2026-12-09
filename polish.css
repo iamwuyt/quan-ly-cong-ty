@@ -562,4 +562,14 @@ body.tr-open{overflow:hidden}
 .field .chk{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;text-align:left;gap:10px;width:auto;margin:0}
 .field .chk input{width:18px;height:18px;margin:0;flex:none}
 .field .chkrow{justify-content:flex-start;margin-left:28px}
+
+.chat-mn{font-weight:600;color:var(--accent2,#1a6a9a)}
+.chat-mn.me{background:rgba(212,154,31,.25);border-radius:4px;padding:0 3px;color:inherit}
+.chmsg.out .chat-mn{color:inherit;text-decoration:underline}
+.chmn{display:flex;flex-direction:column;max-height:176px;overflow:auto;border-top:1px solid var(--line);background:var(--surface);padding:4px}
+.chmn[hidden]{display:none}
+.chmn button{text-align:left;font:inherit;font-size:14px;padding:8px 10px;border:0;border-radius:8px;background:none;color:var(--ink);cursor:pointer}
+.chmn button.on,.chmn button:hover{background:var(--bg)}
+.chwarn{border:1px solid #b3261e;background:#fdf1f0}
+.chwarn b{color:#b3261e}
 </style>
