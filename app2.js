@@ -126,8 +126,8 @@
   var DEPTS=["Kinh doanh","Kỹ thuật","Kế toán","Truyền thông"];
   // [hoàn thành, đang làm, chờ duyệt, trễ hạn, hoàn thành đúng hạn]
   var D={
-    week:{label:"",dept:{},lines:{"Cân điện tử":[0,0,0,0],"Xe điện vận chuyển":[0,0,0,0]},avg:0,prev:{ontime:0,late:0,avg:0},trendLabels:["T1","T2","T3","T4","T5","T6","T7","T8"],trend:[0,0,0,0,0,0,0,0],trendNote:"Chưa có dữ liệu",people:[]},
-    month:{label:"",dept:{},lines:{"Cân điện tử":[0,0,0,0],"Xe điện vận chuyển":[0,0,0,0]},avg:0,prev:{ontime:0,late:0,avg:0},trendLabels:["Th1","Th2","Th3","Th4","Th5","Th6"],trend:[0,0,0,0,0,0],trendNote:"Chưa có dữ liệu",people:[]}
+    week:{label:"",dept:{},lines:{"Cân điện tử":[0,0,0,0],"Xe điện vận chuyển":[0,0,0,0],"Việc khác":[0,0,0,0]},avg:0,prev:{ontime:0,late:0,avg:0},trendLabels:["T1","T2","T3","T4","T5","T6","T7","T8"],trend:[0,0,0,0,0,0,0,0],trendNote:"Chưa có dữ liệu",people:[]},
+    month:{label:"",dept:{},lines:{"Cân điện tử":[0,0,0,0],"Xe điện vận chuyển":[0,0,0,0],"Việc khác":[0,0,0,0]},avg:0,prev:{ontime:0,late:0,avg:0},trendLabels:["Th1","Th2","Th3","Th4","Th5","Th6"],trend:[0,0,0,0,0,0],trendNote:"Chưa có dữ liệu",people:[]}
   };
   DEPTS.forEach(function(k){D.week.dept[k]=[0,0,0,0,0];D.month.dept[k]=[0,0,0,0,0]});
   var LATE=[];
@@ -400,8 +400,8 @@
     var keys=Object.keys(d.lines),lmax=0;
     keys.forEach(function(k){var t=d.lines[k].reduce(function(a,b){return a+b},0);if(t>lmax)lmax=t});
     $("lines").innerHTML=keys.map(function(k){
-      var v=d.lines[k];
-      return '<div class="line"><h3>'+k+'</h3><div class="bar">'+seg(v,lmax,CLS)+'</div><ul>'+
+      var v=d.lines[k],oth=k===LINE_OTHER,tot=v[0]+v[1]+v[2]+v[3],bar=oth?(tot?'<span class="c-other" style="width:'+(tot/lmax*100).toFixed(2)+'%" title="Tổng: '+tot+'">'+(tot/lmax>0.07?tot:"")+'</span>':""):seg(v,lmax,CLS);
+      return '<div class="line'+(oth?' other':'')+'"><h3>'+k+'</h3><div class="bar">'+bar+'</div><ul>'+
         '<li>Hoàn thành <b>'+v[0]+'</b></li><li>Đang làm <b>'+v[1]+'</b></li><li>Chờ duyệt <b>'+v[2]+'</b></li><li>Trễ hạn <b>'+v[3]+'</b></li></ul></div>';
     }).join("");
     renderTrend("trend","trend-sub",d.trendLabels,d.trend,d.trendNote);
@@ -523,7 +523,8 @@
     if(p==="Cao"&&d>0)return ' <span class="prio">Ưu tiên cao</span>';
     return "";
   }
-  function lineOf(t){return t.line||(/xe điện|pin xe|bàn giao xe/i.test(t.title)?"Xe điện vận chuyển":"Cân điện tử")}
+  var LINE_OTHER="Việc khác",LINE_KD=["Cân điện tử","Xe điện vận chuyển"];
+  function lineOf(t){return LINE_KD.indexOf(t.line)>=0?t.line:LINE_OTHER}
 
   /* mẫu việc hay gặp, song song hai mảng */
   var TPL=[
@@ -537,6 +538,15 @@
     {line:"Xe điện vận chuyển",title:"Bài truyền thông xe điện mới",dept:"Truyền thông",days:3,note:"Viết bài, duyệt, đăng đúng ngày (ghi kênh: Facebook, TikTok, website), báo cáo link."}
   ];
   var gvLine="";
+  function gvRelOn(){var c=$("gv-rel");return !!c&&c.checked&&!$("gv-tpl").value}
+  function gvRelVal(){var r=document.querySelector('input[name="gv-line"]:checked');return r?r.value:LINE_KD[0]}
+  function gvRelSync(){
+    var box=$("gv-relbox");if(!box)return;
+    var noTpl=!$("gv-tpl").value;
+    box.hidden=!noTpl;
+    if(!noTpl)$("gv-rel").checked=false;
+    $("gv-relpick").hidden=!($("gv-rel").checked&&noTpl);
+  }
   function tplOpts(){
     var h='<option value="">Không dùng mẫu</option>';
     ["Cân điện tử","Xe điện vận chuyển"].forEach(function(l){
@@ -549,7 +559,7 @@
   var BASE=null,ONT0={};
   function cat(t){return t.status==="done"?0:t.status==="review"?2:isLate(t)?3:1}
   function liveAll(){
-    var dept={},people={},lines={"Cân điện tử":[0,0,0,0],"Xe điện vận chuyển":[0,0,0,0]};
+    var dept={},people={},lines={"Cân điện tử":[0,0,0,0],"Xe điện vận chuyển":[0,0,0,0],"Việc khác":[0,0,0,0]};
     DEPTS.forEach(function(k){dept[k]=[0,0,0,0,0]});
     Object.keys(PEOPLE).forEach(function(n){people[n]=[0,0,0,0]});
     TASKS.forEach(function(t){
@@ -2330,13 +2340,13 @@
   function openForm(){
     $("gv-form").hidden=false;
     $("gv-due").value="2026-12-10";
-    $("gv-tpl").innerHTML=tplOpts();gvLine="";
+    $("gv-tpl").innerHTML=tplOpts();gvLine="";gvRelSync();
     $("gv-prio-hint").textContent="Mức ưu tiên tự tính theo hạn: Khẩn khi hạn trong hôm nay, Cao khi còn đến "+PRIO_SET.cao+" ngày.";
     $("gv-title").focus();
   }
   function closeForm(){
     $("gv-form").hidden=true;$("gv-err").hidden=true;
-    $("gv-title").value="";$("gv-note").value="";gvLine="";
+    $("gv-title").value="";$("gv-note").value="";gvLine="";gvRelSync();
   }
   $("gv-new").addEventListener("click",openForm);
   $("gv-cancel").addEventListener("click",closeForm);
@@ -2344,19 +2354,20 @@
     e.preventDefault();
     var title=$("gv-title").value.trim(),who=$("gv-who").value,due=$("gv-due").value;
     if(!title||!due){$("gv-err").textContent=!title?"Nhập tên việc.":"Chọn hạn hoàn thành.";$("gv-err").hidden=false;return}
-    TASKS.unshift({id:nid++,who:who,title:title,status:"new",due:due,line:gvLine||undefined,note:$("gv-note").value.trim(),hist:[{who:ACC[me].name,text:"Giao việc cho "+who,when:nowLabel()}],cmts:[]});
+    TASKS.unshift({id:nid++,who:who,title:title,status:"new",due:due,line:gvLine||(gvRelOn()?gvRelVal():undefined),note:$("gv-note").value.trim(),hist:[{who:ACC[me].name,text:"Giao việc cho "+who,when:nowLabel()}],cmts:[]});
     notify(PEOPLE[who].key,ACC[me].name+" giao việc mới: "+title,{t:nid-1});log("Giao việc cho "+who+": "+title);
     toast(PEOPLE[who].key?"Đã giao cho "+who+". Vào Hệ thống, Đăng xuất rồi đăng nhập tài khoản của "+who+" để thấy việc.":who+" chưa có tài khoản. Vào Hệ thống, Tạo tài khoản để cấp.");
     closeForm();gv.who="Tất cả";gv.q="";refresh();
   });
   function isLead(n){var k=PEOPLE[n].key;return k&&ACC[k]&&ACC[k].role==="truongbp"?1:0}
   $("gv-tpl").addEventListener("change",function(){
-    if(this.value===""){gvLine="";return}
-    var t=TPL[Number(this.value)];gvLine=t.line;
+    if(this.value===""){gvLine="";gvRelSync();return}
+    var t=TPL[Number(this.value)];gvLine=t.line;gvRelSync();
     $("gv-title").value=t.title;$("gv-note").value=t.note;$("gv-due").value=addDays(TODAY,t.days);
     var c=scopePeople().filter(function(n){return PEOPLE[n].dept===t.dept}).sort(function(a,b){return isLead(b)-isLead(a)});
     if(c.length)$("gv-who").value=c[0];
   });
+  $("gv-rel").addEventListener("change",gvRelSync);
   $("gv-who-f").addEventListener("change",function(){gv.who=this.value;renderGV()});
   document.querySelectorAll("[data-gview]").forEach(function(b){
     b.addEventListener("click",function(){gv.view=b.getAttribute("data-gview");renderGV()});
@@ -3161,6 +3172,7 @@
     return '<h3>Sửa việc</h3><div class="cmform"><label class="m" for="ed-title">Tên việc</label><input id="ed-title" type="text" value="'+esc(t.title)+'">'+
       '<label class="m" for="ed-who">Người nhận</label><select id="ed-who">'+opts+'</select>'+
       '<label class="m" for="ed-due">Hạn hoàn thành</label><input id="ed-due" type="date" value="'+esc(t.due)+'">'+
+      '<label class="m" for="ed-line">Mảng (tính vào hiệu suất)</label><select id="ed-line"><option value="">Việc khác</option>'+LINE_KD.map(function(l){return '<option value="'+l+'"'+(lineOf(t)===l?' selected':'')+'>'+l+'</option>'}).join("")+'</select>'+
       '<label class="m" for="ed-note">Ghi chú</label><textarea id="ed-note" rows="3">'+esc(t.note||"")+'</textarea>'+
       '<p class="m" id="ed-err" style="color:#b3261e" hidden></p>'+
       '<div class="cmrow"><button type="button" class="btn" id="dr-editno">Hủy</button><button type="button" class="btn pri" id="dr-editok">Lưu thay đổi</button></div></div>';
@@ -3179,7 +3191,7 @@
     $("dr-body").innerHTML=
       '<dl class="meta"><dt>Người nhận</dt><dd>'+t.who+' · '+PEOPLE[t.who].dept+'</dd><dt>Hạn</dt><dd>'+fmtDate(t.due)+' ('+dueText(t)+')</dd>'+
       '<dt>Trạng thái</dt><dd><span class="pill '+p[0]+'">'+p[1]+'</span>'+prioTag(t)+'</dd>'+
-      (prioOf(t)?'<dt>Ưu tiên</dt><dd>'+prioOf(t)+'</dd>':'')+(t.note?'<dt>Ghi chú</dt><dd>'+esc(t.note)+'</dd>':'')+'</dl>'+(drDel===t.id?"":editTaskBlock(t))+((drEdit===t.id||drDel===t.id)?delTaskBlock(t):"")+
+      (prioOf(t)?'<dt>Ưu tiên</dt><dd>'+prioOf(t)+'</dd>':'')+'<dt>Mảng</dt><dd>'+lineOf(t)+'</dd>'+(t.note?'<dt>Ghi chú</dt><dd>'+esc(t.note)+'</dd>':'')+'</dl>'+(drDel===t.id?"":editTaskBlock(t))+((drEdit===t.id||drDel===t.id)?delTaskBlock(t):"")+
       '<h3>Trao đổi ('+t.cmts.length+')</h3><ul class="cms">'+(t.cmts.length?t.cmts.map(function(c){
         return '<li class="cm"><div class="m"><b>'+esc(c.who)+'</b> · '+c.when+'</div>'+(c.text?'<div>'+esc(c.text)+'</div>':'')+(c.file?'<div class="att">Đính kèm: '+(c.fpath?'<a href="#" data-cmopen="'+esc(c.fpath)+'" data-n="'+esc(c.file)+'">'+esc(c.file)+'</a> <span class="m">· đã lưu trong Tài liệu</span>':esc(c.file)+' <span class="m">(file này gửi trước khi có tính năng lưu, không mở được)</span>')+'</div>':'')+'</li>';
       }).join(""):'<li class="empty">Chưa có trao đổi. Viết bên dưới để trao đổi ngay trên việc này.</li>')+'</ul>'+
@@ -3241,10 +3253,12 @@
       if(nt!==et.title)ch.push("tên việc");
       if(nw!==et.who)ch.push("người nhận: "+et.who+" → "+nw);
       if(nd!==et.due)ch.push("hạn: "+fmtDate(et.due)+" → "+fmtDate(nd));
+      var nl=$("ed-line").value;
+      if(nl!==(LINE_KD.indexOf(et.line)>=0?et.line:""))ch.push("mảng: "+(nl||LINE_OTHER));
       if(nn!==(et.note||""))ch.push("ghi chú");
       if(!ch.length){drEdit=0;renderDrawer();return}
       var oldTitle=et.title;
-      et.title=nt;et.who=nw;et.due=nd;et.note=nn;
+      et.title=nt;et.who=nw;et.due=nd;et.note=nn;if(nl)et.line=nl;else delete et.line;
       hist(et,ACC[me].name,"Sửa việc ("+ch.join(", ")+")");
       var nk=PEOPLE[nw]&&PEOPLE[nw].key,ok0=PEOPLE[ow]&&PEOPLE[ow].key;
       if(nw!==ow){

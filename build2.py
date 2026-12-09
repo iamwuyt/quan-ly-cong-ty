@@ -248,6 +248,7 @@ giaoviec='''
     <form id="gv-form-el" novalidate>
       <div class="formgrid">
         <div class="field full"><label for="gv-tpl">Dùng mẫu việc (không bắt buộc)</label><div class="inp"><select id="gv-tpl"></select></div></div>
+        <div class="field full" id="gv-relbox"><label class="chk"><input type="checkbox" id="gv-rel"> Việc này liên quan đến mảng kinh doanh (tính vào hiệu suất hai mảng)</label><div class="chkrow" id="gv-relpick" hidden><label class="chk"><input type="radio" name="gv-line" value="Cân điện tử" checked> Cân điện tử</label><label class="chk"><input type="radio" name="gv-line" value="Xe điện vận chuyển"> Xe điện vận chuyển</label></div><p class="m">Không tích thì việc được xếp vào "Việc khác" và không tính vào hai mảng trên.</p></div>
         <div class="field full"><label for="gv-title">Tên việc</label><div class="inp"><input id="gv-title" type="text" placeholder="Ví dụ: Lắp cân sàn cho khách B" autocomplete="off"></div></div>
         <div class="field"><label for="gv-who">Người nhận</label><div class="inp"><select id="gv-who"></select></div></div>
         <div class="field"><label for="gv-due">Hạn hoàn thành</label><div class="inp"><input id="gv-due" type="date"></div></div>
