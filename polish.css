@@ -572,4 +572,8 @@ body.tr-open{overflow:hidden}
 .chmn button.on,.chmn button:hover{background:var(--bg)}
 .chwarn{border:1px solid #b3261e;background:#fdf1f0}
 .chwarn b{color:#b3261e}
+.bx-prev{display:flex;align-items:center;gap:10px;padding:8px 12px;border-top:1px solid var(--line)}
+.bx-prev[hidden]{display:none}
+.bx-prev img{width:56px;height:56px;object-fit:cover;border-radius:8px}
+.bx-prev .m{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>

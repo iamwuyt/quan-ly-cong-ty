@@ -812,6 +812,10 @@ body.tr-open{overflow:hidden}
 .chmn button.on,.chmn button:hover{background:var(--bg)}
 .chwarn{border:1px solid #b3261e;background:#fdf1f0}
 .chwarn b{color:#b3261e}
+.bx-prev{display:flex;align-items:center;gap:10px;padding:8px 12px;border-top:1px solid var(--line)}
+.bx-prev[hidden]{display:none}
+.bx-prev img{width:56px;height:56px;object-fit:cover;border-radius:8px}
+.bx-prev .m{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
 
 
@@ -6154,7 +6158,7 @@ body.tr-open{overflow:hidden}
       });
     });
   }
-  var BXS={meta:{pid:"messenger",name:"Messenger",convs:null,sel:"",conv:null,msgs:[],err:"",busy:false,pick:{},ft:"",tg:"",ld:false},zalo:{pid:"zalo",name:"Zalo",convs:null,sel:"",conv:null,msgs:[],err:"",busy:false,pick:{},ft:"",tg:"",ld:false}};
+  var BXS={meta:{pid:"messenger",name:"Messenger",convs:null,sel:"",conv:null,msgs:[],err:"",busy:false,pick:{},ft:"",tg:"",ld:false,img:null},zalo:{pid:"zalo",name:"Zalo",convs:null,sel:"",conv:null,msgs:[],err:"",busy:false,pick:{},ft:"",tg:"",ld:false,img:null}};
   function bxCh(){return cur==="messenger"?"meta":cur==="zalo"?"zalo":""}
   function bxTime(ts){
     if(!ts)return "";var d=new Date(ts),n=new Date();
@@ -6215,11 +6219,30 @@ body.tr-open{overflow:hidden}
     return '<button type="button" class="icon-btn bx-back" data-bx="back" aria-label="Quay lại danh sách">←</button><div class="bx-hn"><b>'+esc(c.name||"Khách")+'</b><span class="m">'+S.name+'</span></div><span class="pill '+st[0]+'">'+st[1]+'</span>'+(c.need_staff?'<span class="pill late">Cần nhân viên</span>':'')+
       '<select id="bx-ctag" data-bx="ctag" aria-label="Nhãn khách">'+bxTagOpts(c.tag||"","Chưa phân loại")+'</select><button type="button" class="btn" data-bx="toggle">'+(c.ai_on?'Tắt AI cho khách này':'Bật lại AI')+'</button>';
   }
+  function bxPrevHtml(ch){
+    var S=BXS[ch];
+    return S.img?'<div class="bx-prev" id="bx-prev"><img src="'+S.img.url+'" alt="Ảnh đính kèm"><span class="m">'+esc(S.img.name)+'</span><button type="button" class="btn" data-bx="unpick">Bỏ ảnh</button></div>':'<div class="bx-prev" id="bx-prev" hidden></div>';
+  }
+  function bxPrev(ch){var e=$("bx-prev");if(e)e.outerHTML=bxPrevHtml(ch)}
+  function bxFile(ch,inp){
+    var S=BXS[ch],f=inp.files&&inp.files[0];inp.value="";if(!f)return;
+    if(!/^image\//.test(f.type)){toast("Chỉ đính kèm được ảnh.");return}
+    var im=new Image(),u=URL.createObjectURL(f);
+    im.onload=function(){
+      var w=im.naturalWidth,h=im.naturalHeight,m=Math.max(w,h),k=m>1600?1600/m:1,cv=document.createElement("canvas");
+      cv.width=Math.max(1,Math.round(w*k));cv.height=Math.max(1,Math.round(h*k));
+      var cx=cv.getContext("2d");cx.fillStyle="#fff";cx.fillRect(0,0,cv.width,cv.height);cx.drawImage(im,0,0,cv.width,cv.height);
+      var du=cv.toDataURL("image/jpeg",.85);URL.revokeObjectURL(u);
+      S.img={name:(f.name||"anh").replace(/\.[^.]+$/,"")+".jpg",mime:"image/jpeg",data:du.split(",")[1],url:du};bxPrev(ch);
+    };
+    im.onerror=function(){URL.revokeObjectURL(u);toast("Không đọc được ảnh này.")};
+    im.src=u;
+  }
   function bxThreadHtml(ch){
     var S=BXS[ch];
     if(!S.sel)return '<div class="bx-empty">Chọn một khách ở danh sách bên trái để xem tin nhắn.</div>';
-    return '<div class="bx-head" id="bx-head">'+bxHeadHtml(ch)+'</div>'+(S.conv&&S.conv.err?'<div class="bx-err">Lỗi gần nhất: '+esc(S.conv.err)+'</div>':'')+'<div class="bx-msgs" id="bx-msgs">'+bxMsgsHtml(ch)+'</div>'+
-      '<div class="bx-comp"><textarea id="bx-text" rows="2" maxlength="1900" placeholder="Nhắn trả lời khách..." aria-label="Nội dung trả lời"></textarea><button type="button" class="btn pri" data-bx="send"'+(S.busy?' disabled':'')+'>Gửi</button></div><p class="m bx-note">Bạn nhắn tay thì AI tạm dừng 6 giờ với khách này.'+(ch==="meta"?' Chỉ nhắn được trong 24 giờ sau tin cuối của khách.':' Chỉ nhắn được trong 48 giờ sau tin cuối của khách.')+'</p>';
+    return '<div class="bx-head" id="bx-head">'+bxHeadHtml(ch)+'</div>'+(S.conv&&S.conv.err?'<div class="bx-err">Lỗi gần nhất: '+esc(S.conv.err)+'</div>':'')+'<div class="bx-msgs" id="bx-msgs">'+bxMsgsHtml(ch)+'</div>'+bxPrevHtml(ch)+
+      '<div class="bx-comp"><textarea id="bx-text" rows="2" maxlength="1900" placeholder="Nhắn trả lời khách..." aria-label="Nội dung trả lời"></textarea>'+(ch==="meta"?'<button type="button" class="btn" data-bx="pick" title="Đính kèm ảnh" aria-label="Đính kèm ảnh">Ảnh</button><input type="file" id="bx-file" data-bx="file" accept="image/*" hidden>':'')+'<button type="button" class="btn pri" data-bx="send"'+(S.busy?' disabled':'')+'>Gửi</button></div><p class="m bx-note">Bạn nhắn tay thì AI tạm dừng 6 giờ với khách này.'+(ch==="meta"?' Chỉ nhắn được trong 24 giờ sau tin cuối của khách.':' Chỉ nhắn được trong 48 giờ sau tin cuối của khách.')+'</p>';
   }
   function renderInbox(){
     var ch=bxCh();if(!ch)return;var S=BXS[ch];
@@ -6264,22 +6287,26 @@ body.tr-open{overflow:hidden}
       }else if(k==="ai"){
         var ids2=Object.keys(S.pick);b.disabled=true;var old=b.textContent;b.textContent="AI đang phân loại...";
         botCall("classify",{convs:ids2,channel:ch}).then(function(j){toast(j.done?"AI đã phân loại "+j.done+" khách."+(j.left?" Còn "+j.left+" khách, bấm lần nữa để tiếp tục.":""):"Không có khách nào cần phân loại.");S.pick={};return bxLoad(ch,true)}).catch(function(er){toast(er.message);b.disabled=false;b.textContent=old});
-      }else if(k==="open"){S.sel="";bxOpen(ch,b.getAttribute("data-id"),false)}
+      }else if(k==="open"){S.sel="";S.img=null;bxOpen(ch,b.getAttribute("data-id"),false)}
       else if(k==="back"){S.sel="";S.conv=null;var bx=$("bx");if(bx)bx.classList.remove("has-sel");var t=$("bx-thread");if(t)t.innerHTML=bxThreadHtml(ch)}
       else if(k==="toggle"&&S.conv){
         var on=!S.conv.ai_on;
         botCall("toggle",{conv:S.sel,on:on}).then(function(){log((on?"Bật":"Tắt")+" AI cho khách "+(S.conv.name||""));persist();bxLoad(ch,true)}).catch(function(er){toast(er.message)});
-      }else if(k==="send"&&S.sel&&!S.busy){
-        var tx=$("bx-text"),v=tx?tx.value.trim():"";if(!v){toast("Chưa nhập nội dung.");return}
+      }else if(k==="pick"){var fi=$("bx-file");if(fi)fi.click()}
+      else if(k==="unpick"){S.img=null;bxPrev(ch)}
+      else if(k==="send"&&S.sel&&!S.busy){
+        var tx=$("bx-text"),v=tx?tx.value.trim():"";if(!v&&!S.img){toast("Chưa nhập nội dung hoặc chọn ảnh.");return}
         S.busy=true;b.disabled=true;
-        botCall("send",{conv:S.sel,text:v}).then(function(){tx.value="";S.busy=false;log("Nhắn tay cho khách "+(S.conv.name||"")+" ("+S.name+")");persist();return bxLoad(ch,true)}).catch(function(er){S.busy=false;b.disabled=false;toast(er.message)});
+        var pl={conv:S.sel,text:v};if(S.img)pl.img={name:S.img.name,mime:S.img.mime,data:S.img.data};
+        botCall("send",pl).then(function(){tx.value="";S.img=null;bxPrev(ch);S.busy=false;b.disabled=false;log("Nhắn tay cho khách "+(S.conv.name||"")+" ("+S.name+")"+(pl.img?" kèm ảnh":""));persist();return bxLoad(ch,true)}).catch(function(er){S.busy=false;b.disabled=false;toast(er.message)});
       }
     });
   });
   ["p-messenger","p-zalo"].forEach(function(pid){
     $(pid).addEventListener("change",function(e){
       var ch=bxCh(),b=e.target.closest("[data-bx]");if(!ch||!b)return;var S=BXS[ch],k=b.getAttribute("data-bx");
-      if(k==="ft"){S.ft=b.value;bxPaint(ch)}
+      if(k==="file"){bxFile(ch,b)}
+      else if(k==="ft"){S.ft=b.value;bxPaint(ch)}
       else if(k==="ctag"&&S.sel){botCall("tag",{convs:[S.sel],tag:b.value}).then(function(){if(S.conv)S.conv.tag=b.value||null;(S.convs||[]).forEach(function(c){if(c.id===S.sel)c.tag=b.value||null});bxPaint(ch);toast("Đã đổi nhãn.")}).catch(function(er){toast(er.message)})}
     });
   });
