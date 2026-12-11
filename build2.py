@@ -323,6 +323,7 @@ giaoviec='''
 <div class="page stack" id="p-trangchu" hidden></div>
 <div class="page stack" id="p-taiquan" hidden></div>
 <div class="page stack" id="p-avatar" hidden></div>
+<div class="page stack" id="p-giaodien" hidden></div>
 <div class="page stack" id="p-datlai" hidden></div>
 <div class="page stack" id="p-quytrinh" hidden></div>
 <div class="page stack" id="p-bangtin" hidden></div>
@@ -410,6 +411,7 @@ shell='''<div id="dash-view" class="app" hidden>
 '''+dash_page+giaoviec+'''
     </main>
   </div>
+  <nav class="tabbar" id="tabbar" aria-label="Điều hướng nhanh"></nav>
 </div>
 <div class="toast" id="toast" role="status" hidden></div>
 <div class="drawer-scrim" id="dr-scrim" hidden></div>
