@@ -1955,37 +1955,105 @@
       if(ch&&cur==="tailieu"&&me){var ae=document.activeElement,fi=$("tl-file");if(!(ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))&&!(fi&&fi.files&&fi.files.length))renderTL()}
     }).catch(function(){tlErr=true;if(!quiet&&cur==="tailieu"&&me)renderTL()});
   }
+  var tlView="list",tlSort="new",tlShut={},TLBLOB={},TLTH={},TLSHOW=[],tlPvId=0,tlUpOpen=false;
+  function tlShort(f){
+    if(f==="c:all")return "Nội bộ công ty";
+    if(f==="d:"+BOTDEPT)return "Chatbot tư vấn";
+    if(f.indexOf("d:")===0)return f.slice(2);
+    var k=f.slice(2);return k===me?"Thư mục của tôi":uName(k);
+  }
+  function tlExt(r){var m=/\.([A-Za-z0-9]{1,6})$/.exec(r.name||"");return m?m[1].toLowerCase():""}
+  function tlKind(r){
+    var e=tlExt(r),m=r.mime||"";
+    if(/^image\//.test(m)||/^(png|jpe?g|gif|webp|bmp|svg|heic)$/.test(e))return "img";
+    if(/^video\//.test(m)||/^(mp4|mov|webm|mkv|avi)$/.test(e))return "vid";
+    if(/pdf/.test(m)||e==="pdf")return "pdf";
+    if(/^(doc|docx|odt|rtf)$/.test(e))return "doc";
+    if(/^(xls|xlsx|csv|ods)$/.test(e))return "xls";
+    if(/^(ppt|pptx|odp)$/.test(e))return "ppt";
+    if(/^(zip|rar|7z|tar|gz)$/.test(e))return "zip";
+    if(/^text\//.test(m)||/^(txt|md|json|log|xml|html|css|js)$/.test(e))return "txt";
+    if(/^(dwg|dxf|step|stp)$/.test(e))return "cad";
+    return "file";
+  }
+  function tlBadge(r,big){
+    var k=tlKind(r),lb={img:"ẢNH",vid:"VIDEO",pdf:"PDF",doc:"DOC",xls:"XLS",ppt:"PPT",zip:"ZIP",txt:"TXT",cad:"CAD",file:(tlExt(r)||"FILE").toUpperCase().slice(0,4)}[k];
+    if(k==="img")return '<span class="tlic k-img'+(big?' big':'')+'"><img alt="" data-th="'+r.id+'"'+(TLTH[r.id]?' src="'+TLTH[r.id]+'"':'')+'><b>'+lb+'</b></span>';
+    return '<span class="tlic k-'+k+(big?' big':'')+'"><b>'+lb+'</b></span>';
+  }
+  function tlVisible(r){return fOK(rowF(r))}
   function tlRows(){
-    return DOCS_DB.filter(function(r){
+    var q=tlNorm(tlQ).toLowerCase().trim();
+    var rows=DOCS_DB.filter(function(r){
+      if(q){if(!tlVisible(r))return false;return tlNorm(r.name).toLowerCase().indexOf(q)>=0||tlNorm(r.cat||"").toLowerCase().indexOf(q)>=0}
       if(rowF(r)!==tlF)return false;
       if(tlCat!=="Tất cả"&&r.cat!==tlCat)return false;
-      if(tlQ&&tlNorm(r.name).toLowerCase().indexOf(tlNorm(tlQ).toLowerCase())<0)return false;
       return true;
     });
+    var by={new:function(a,b){return String(b.created_at).localeCompare(String(a.created_at))},old:function(a,b){return String(a.created_at).localeCompare(String(b.created_at))},name:function(a,b){return String(a.name).localeCompare(String(b.name),"vi")},size:function(a,b){return (+b.size||0)-(+a.size||0)}};
+    return rows.sort(by[tlSort]||by.new);
+  }
+  function tlBlob(r){
+    if(TLBLOB[r.id])return Promise.resolve(TLBLOB[r.id]);
+    return fetch(SB_URL+"/storage/v1/object/tailieu/"+encodeURI(r.path),{headers:sbk()}).then(function(x){if(!x.ok)throw new Error("net");return x.blob()}).then(function(b){
+      var ks=Object.keys(TLBLOB);if(ks.length>25)delete TLBLOB[ks[0]];
+      TLBLOB[r.id]=b;return b;
+    });
+  }
+  var thBusy=false;
+  function tlThumbs(){
+    if(thBusy||cur!=="tailieu")return;
+    var im=[].slice.call(document.querySelectorAll("#p-tailieu img[data-th]")).filter(function(i){return !i.getAttribute("src")});
+    if(!im.length)return;
+    var id=+im[0].getAttribute("data-th"),r=tlById(id);thBusy=true;
+    var done=function(){thBusy=false;setTimeout(tlThumbs,30)};
+    if(!r||(+r.size||0)>8388608||/^demo\//.test(r.path||"")){TLTH[id]=TLTH[id]||"data:image/gif;base64,R0lGODlhAQABAAAAACw=";[].forEach.call(document.querySelectorAll('#p-tailieu img[data-th="'+id+'"]'),function(i){i.setAttribute("src",TLTH[id])});return done()}
+    tlBlob(r).then(function(b){var u=URL.createObjectURL(b);TLTH[id]=u;[].forEach.call(document.querySelectorAll('#p-tailieu img[data-th="'+id+'"]'),function(i){i.setAttribute("src",u)})}).catch(function(){TLTH[id]="data:image/gif;base64,R0lGODlhAQABAAAAACw=";[].forEach.call(document.querySelectorAll('#p-tailieu img[data-th="'+id+'"]'),function(i){i.setAttribute("src",TLTH[id])})}).then(done);
+  }
+  function tlRowActs(r,canE){
+    if(tlRen===r.id)return '<button type="button" class="btn pri" data-tl="rensave" data-id="'+r.id+'">Lưu</button> <button type="button" class="btn" data-tl="cancel">Hủy</button>';
+    if(tlDel===r.id)return '<button type="button" class="btn pri" data-tl="delok" data-id="'+r.id+'">Xác nhận xóa</button> <button type="button" class="btn" data-tl="cancel">Hủy</button>';
+    return '<button type="button" class="btn" data-tl="view" data-id="'+r.id+'">Xem</button> <button type="button" class="btn" data-tl="dl" data-id="'+r.id+'">Tải xuống</button>'+(canE?' <button type="button" class="btn" data-tl="ren" data-id="'+r.id+'">Đổi tên</button> <button type="button" class="btn" data-tl="del" data-id="'+r.id+'">Xóa</button>':'');
   }
   function tlListHtml(){
-    var rows=tlRows(),canE=fOK(tlF,true);
-    if(tlErr)return '<p class="m">Chưa tải được danh sách tài liệu, kiểm tra mạng rồi bấm Làm mới.</p>';
-    if(!tlLoaded)return '<p class="m">Đang tải danh sách...</p>';
-    if(!rows.length)return '<p class="m">'+(tlQ||tlCat!=="Tất cả"?'Không có tài liệu phù hợp.':'Thư mục này chưa có tài liệu.')+'</p>';
-    var groups={},order=[];
-    rows.forEach(function(r){var k=String(r.created_at||"").slice(0,7);if(!groups[k]){groups[k]=[];order.push(k)}groups[k].push(r)});
-    return order.map(function(k){
-      var p=k.split("-"),title="Tháng "+(p[1]||"?")+"/"+p[0]+" ("+groups[k].length+")";
-      var body=groups[k].map(function(r){
-        var nameCell=tlRen===r.id?'<input type="text" id="tl-ren" value="'+esc(r.name)+'" maxlength="120" aria-label="Tên mới">':esc(r.name);
-        var acts='';
-        if(tlRen===r.id)acts='<button type="button" class="btn pri" data-tl="rensave" data-id="'+r.id+'">Lưu</button> <button type="button" class="btn" data-tl="cancel">Hủy</button>';
-        else if(tlDel===r.id)acts='<button type="button" class="btn pri" data-tl="delok" data-id="'+r.id+'">Xác nhận xóa</button> <button type="button" class="btn" data-tl="cancel">Hủy</button>';
-        else{
-          if(/^(image\/|video\/|application\/pdf|text\/)/.test(r.mime||""))acts+='<button type="button" class="btn" data-tl="view" data-id="'+r.id+'">Xem</button> ';
-          acts+='<button type="button" class="btn" data-tl="dl" data-id="'+r.id+'">Tải xuống</button>';
-          if(canE)acts+=' <button type="button" class="btn" data-tl="ren" data-id="'+r.id+'">Đổi tên</button> <button type="button" class="btn" data-tl="del" data-id="'+r.id+'">Xóa</button>';
-        }
-        return [nameCell,esc(r.cat||"Khác"),fmtTs(r.created_at),fmtSize(r.size),esc(uName(r.uploader)),acts];
-      });
-      return '<h3 style="font-size:13.5px;margin:6px 0">'+title+'</h3>'+H.T(["Tên tệp","Loại","Ngày tải","Dung lượng","Người tải",""],body);
-    }).join("");
+    var rows=tlRows(),canE=fOK(tlF,true),srch=!!tlQ.trim();
+    TLSHOW=rows;
+    if(tlErr)return '<p class="m tlemp">Chưa tải được danh sách tài liệu, kiểm tra mạng rồi bấm Làm mới.</p>';
+    if(!tlLoaded)return '<p class="m tlemp">Đang tải danh sách...</p>';
+    if(!rows.length)return '<div class="tlemp"><b>'+(srch?'Không tìm thấy tài liệu nào khớp “'+esc(tlQ)+'”.':tlCat!=="Tất cả"?'Chưa có tài liệu loại này.':'Thư mục này chưa có tài liệu.')+'</b><span class="m">'+(srch?'Thử gõ ngắn hơn, hoặc tên loại tài liệu như “báo giá”.':canE?'Bấm “Tải lên” để thêm tệp đầu tiên.':'')+'</span></div>';
+    var head=srch?'<p class="m tlres">Kết quả tìm “'+esc(tlQ)+'” trong tất cả thư mục bạn xem được: '+rows.length+' tệp.</p>':'';
+    if(tlView==="grid")return head+'<div class="tlgrid">'+rows.map(function(r){
+      var ren=tlRen===r.id;
+      return '<div class="tlcard" data-tl="view" data-id="'+r.id+'" tabindex="0" role="button" aria-label="Xem '+esc(r.name)+'">'+tlBadge(r,true)+'<div class="tln">'+(ren?'<input type="text" id="tl-ren" value="'+esc(r.name)+'" maxlength="120" aria-label="Tên mới">':esc(r.name))+'</div><div class="m tls">'+fmtSize(r.size)+' · '+fmtTs(r.created_at).slice(0,10)+(srch?'<br>'+esc(tlShort(rowF(r))):'')+'</div>'+(ren||tlDel===r.id?'<div class="tlca">'+tlRowActs(r,canE)+'</div>':'')+'</div>';
+    }).join("")+'</div>';
+    return head+'<div class="tltab" role="table"><div class="tlr tlh" role="row"><span>Tên tệp</span><span>Ngày tải</span><span>Dung lượng</span><span></span></div>'+rows.map(function(r){
+      var ren=tlRen===r.id,ce=fOK(rowF(r),true);
+      return '<div class="tlr" role="row"><span class="tlnm" data-tl="view" data-id="'+r.id+'" tabindex="0" role="button">'+tlBadge(r)+'<span class="tlt">'+(ren?'<input type="text" id="tl-ren" value="'+esc(r.name)+'" maxlength="120" aria-label="Tên mới">':esc(r.name))+'<small class="m">'+esc((srch?tlShort(rowF(r))+' · ':'')+(r.cat||"Khác")+' · '+uName(r.uploader))+'</small></span></span><span class="m">'+fmtTs(r.created_at)+'</span><span class="m">'+fmtSize(r.size)+'</span><span class="tlac">'+tlRowActs(r,ce)+'</span></div>';
+    }).join("")+'</div>';
+  }
+  function tlTreeHtml(fs){
+    var cnt={},cc={};
+    DOCS_DB.forEach(function(r){var f=rowF(r);if(!fOK(f))return;cnt[f]=(cnt[f]||0)+1;if(f===tlF)cc[r.cat||"Khác"]=(cc[r.cat||"Khác"]||0)+1});
+    var node=function(f){
+      var on=f===tlF&&!tlQ.trim(),kids="";
+      if(on){
+        var cats=Object.keys(cc).sort();
+        kids='<div class="tlkids"><button type="button" class="tln2'+(tlCat==="Tất cả"?' on':'')+'" data-tl="cat" data-c="Tất cả"><span class="fi sm"></span>Tất cả loại<em>'+(cnt[f]||0)+'</em></button>'+cats.map(function(c){return '<button type="button" class="tln2'+(tlCat===c?' on':'')+'" data-tl="cat" data-c="'+esc(c)+'"><span class="fi sm"></span>'+esc(c)+'<em>'+cc[c]+'</em></button>'}).join("")+'</div>';
+      }
+      return '<button type="button" class="tln1'+(on?' on':'')+'" data-tl="open" data-f="'+esc(f)+'"><span class="fi'+(on?' open':'')+'"></span><span class="tx">'+esc(tlShort(f))+'</span><em>'+(cnt[f]||0)+'</em></button>'+kids;
+    };
+    var deptF=fs.filter(function(f){return f.indexOf("d:")===0}),perF=fs.filter(function(f){return f.indexOf("u:")===0});
+    var grp=function(id,label,items){
+      if(!items.length)return "";
+      var shut=tlShut[id];
+      return '<div class="tlg"><button type="button" class="tlgh" data-tl="tgl" data-g="'+id+'" aria-expanded="'+(shut?'false':'true')+'"><span class="car'+(shut?'':' dn')+'"></span>'+label+'</button>'+(shut?'':'<div class="tlgb">'+items.map(node).join("")+'</div>')+'</div>';
+    };
+    return grp("co","Công ty",["c:all"])+grp("ph","Phòng ban",deptF)+grp("cn","Cá nhân",perF);
+  }
+  function tlCrumb(){
+    if(tlQ.trim())return '<span class="tlcr"><b>Tìm kiếm</b></span>';
+    var g=tlF==="c:all"?"Công ty":tlF.indexOf("d:")===0?"Phòng ban":"Cá nhân";
+    return '<span class="tlcr">Dữ liệu <i>›</i> '+g+' <i>›</i> <b>'+esc(tlShort(tlF))+'</b>'+(tlCat!=="Tất cả"?' <i>›</i> <b>'+esc(tlCat)+'</b>':'')+'</span>';
   }
   function renderTL(){
     var fs=tlFolders();
@@ -1993,16 +2061,14 @@
       var own=ACC[me]&&ACC[me].dept&&"d:"+ACC[me].dept;
       tlF=(own&&fs.indexOf(own)>=0)?own:fs[0];
     }
-    var cnt={};DOCS_DB.forEach(function(r){var f=rowF(r);cnt[f]=(cnt[f]||0)+1});
-    var fb=function(f){return '<button type="button" class="btn'+(f===tlF?' pri':'')+'" data-tl="open" data-f="'+esc(f)+'">'+esc(fName(f))+(cnt[f]?' ('+cnt[f]+')':'')+'</button>'};
-    var deptF=fs.filter(function(f){return f.indexOf("d:")===0}),perF=fs.filter(function(f){return f.indexOf("u:")===0});
-    var fold='<div style="display:flex;flex-wrap:wrap;gap:8px">'+fb("c:all")+deptF.map(fb).join("")+'</div>'+
-      '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">'+perF.map(fb).join("")+'</div>';
     var canE=fOK(tlF,true),isDept=tlF.indexOf("d:")===0;
     var editers=isDept?Object.keys(ACC).filter(function(k){return !isBossRole(ACC[k].role)&&dpGet(k).e.indexOf(tlF.slice(2))>=0}).map(uName):[];
     var info=tlF==="c:all"?"Mọi người trong công ty đều xem được. Ảnh, video đăng ở Bảng tin chung tự lưu vào đây.":tlF==="d:"+BOTDEPT?"Chỉ quản lý thấy thư mục này. Đây là kiến thức công khai cho chatbot tư vấn trả lời khách trên Messenger và Zalo: sản phẩm, bảng giá niêm yết, chính sách, câu hỏi thường gặp. Đừng bỏ thông tin nội bộ vào đây vì AI sẽ dùng để trả lời khách. AI đọc được txt, md, csv, json, docx, pdf và ảnh.":isDept?('Ai xem được: quản lý và người thuộc phòng này'+(Object.keys(ACC).some(function(k){return !isBossRole(ACC[k].role)&&ACC[k].dept!==tlF.slice(2)&&dpGet(k).v.indexOf(tlF.slice(2))>=0})?', cùng người được cấp thêm quyền xem':'')+'. Người được sửa, tải lên: quản lý'+(editers.length?', '+editers.join(", "):'')+'.'):('Chỉ quản lý và '+(tlF.slice(2)===me?'bạn':esc(uName(tlF.slice(2))))+' truy cập được thư mục này.');
-    var up=canE?('<div class="formgrid"><div class="fld"><label for="tl-cat">Loại tài liệu</label><select id="tl-cat"><option value="auto">Tự nhận theo tên, loại file</option>'+DOCCATS.map(function(c){return '<option>'+c+'</option>'}).join("")+'</select></div><div class="fld"><label for="tl-file">Chọn file (tối đa 50 MB mỗi file)</label><input type="file" id="tl-file" multiple></div></div><div><button type="button" class="btn pri" data-tl="up"'+(tlBusy?' disabled':'')+'>Tải lên</button></div>'):'<p class="m">Bạn chỉ được xem và tải xuống thư mục này. Muốn tải lên hoặc chỉnh sửa, nhờ quản lý cấp quyền chỉnh sửa.</p>';
-    var filt='<div class="formgrid"><div class="fld"><label for="tl-fc">Lọc theo loại</label><select id="tl-fc"><option>Tất cả</option>'+DOCCATS.map(function(c){return '<option'+(c===tlCat?' selected':'')+'>'+c+'</option>'}).join("")+'</select></div><div class="fld"><label for="tl-q">Tìm theo tên</label><input type="search" id="tl-q" value="'+esc(tlQ)+'" placeholder="Nhập tên tệp"></div></div><div><button type="button" class="btn" data-tl="reload">Làm mới</button></div>';
+    var up=canE?('<div class="tlup" id="tl-upbox"'+(tlUpOpen?'':' hidden')+'><div class="formgrid"><div class="fld"><label for="tl-cat">Loại tài liệu</label><select id="tl-cat"><option value="auto">Tự nhận theo tên, loại file</option>'+DOCCATS.map(function(c){return '<option>'+c+'</option>'}).join("")+'</select></div><div class="fld"><label for="tl-file">Chọn file (tối đa 50 MB mỗi file)</label><input type="file" id="tl-file" multiple></div></div><div><button type="button" class="btn pri" data-tl="up"'+(tlBusy?' disabled':'')+'>Bắt đầu tải lên</button></div></div>'):'';
+    var tool='<div class="tlbar"><div class="tlsrch"><input type="search" id="tl-q" value="'+esc(tlQ)+'" placeholder="Tìm tài liệu trong mọi thư mục" aria-label="Tìm tài liệu"></div>'+
+      '<select id="tl-sort" aria-label="Sắp xếp"><option value="new"'+(tlSort==="new"?' selected':'')+'>Mới nhất</option><option value="old"'+(tlSort==="old"?' selected':'')+'>Cũ nhất</option><option value="name"'+(tlSort==="name"?' selected':'')+'>Tên A-Z</option><option value="size"'+(tlSort==="size"?' selected':'')+'>Dung lượng lớn</option></select>'+
+      '<span class="tlvw"><button type="button" class="btn'+(tlView==="list"?' pri':'')+'" data-tl="vw" data-v="list" aria-pressed="'+(tlView==="list")+'">Danh sách</button><button type="button" class="btn'+(tlView==="grid"?' pri':'')+'" data-tl="vw" data-v="grid" aria-pressed="'+(tlView==="grid")+'">Ô lưới</button></span>'+
+      '<button type="button" class="btn" data-tl="reload">Làm mới</button>'+(canE?'<button type="button" class="btn pri" data-tl="upt">Tải lên</button>':'')+'</div>';
     var perm="";
     if(isBoss()){
       var us=Object.keys(ACC).filter(function(k){return !isBossRole(ACC[k].role)});
@@ -2016,9 +2082,9 @@
       });
       perm=H.P("Cấp quyền tài liệu",us.length?H.T(head,prow):'<p class="m">Chưa có tài khoản nhân viên.</p>','Mặc định mỗi người xem được tài liệu phòng mình, trưởng bộ phận còn được sửa tài liệu phòng mình. Tích Xem để cho xem phòng khác. Tích Sửa để cho tải lên, đổi tên, xóa trong phòng đó (đã gồm quyền xem).');
     }
-    pg("tailieu","Dữ liệu và tài liệu","Dữ liệu và tài liệu chia theo phòng ban và thư mục cá nhân. Mỗi tài khoản có một thư mục riêng.",
-      H.P("Thư mục",fold)+
-      H.P(esc(fName(tlF)),'<p class="m">'+info+'</p>'+up+filt+'<div id="tl-list">'+tlListHtml()+'</div>')+perm);
+    pg("tailieu","Dữ liệu và tài liệu","Duyệt thư mục theo cây bên trái, tìm nhanh bằng ô tìm kiếm, bấm vào tệp để xem trước.",
+      '<div class="tlw"><aside class="tltree panel" id="tl-tree" aria-label="Cây thư mục">'+tlTreeHtml(fs)+'</aside><section class="tlmain panel">'+tool+'<div class="tlhd">'+tlCrumb()+(tlQ.trim()?'':'<details class="tlinfo"><summary>Quyền truy cập</summary><p class="m">'+info+'</p></details>')+'</div>'+up+'<div id="tl-list">'+tlListHtml()+'</div></section></div>'+perm);
+    tlThumbs();
   }
   function tlById(id){return DOCS_DB.filter(function(r){return r.id===+id})[0]}
   function tlPatch(r,body){
@@ -2043,6 +2109,48 @@
       }
       if(w)w.close();toast("Chưa tải được file, thử lại sau ít phút.")});
   }
+  function tlPvClose(){var o=$("tl-pv");if(o)o.remove();tlPvId=0;document.removeEventListener("keydown",tlPvKey)}
+  function tlPvKey(e){
+    if(e.key==="Escape")return tlPvClose();
+    if(e.key==="ArrowRight")return tlPvStep(1);
+    if(e.key==="ArrowLeft")return tlPvStep(-1);
+  }
+  function tlPvStep(d){
+    var i=TLSHOW.map(function(r){return r.id}).indexOf(tlPvId),n=i+d;
+    if(i<0||n<0||n>=TLSHOW.length)return;
+    tlPreview(TLSHOW[n].id);
+  }
+  function tlPreview(id){
+    var r=tlById(id);if(!r)return;
+    if(!fOK(rowF(r))){toast("Bạn không có quyền mở tài liệu này.");return}
+    tlPvId=r.id;
+    var o=$("tl-pv");
+    if(!o){o=document.createElement("div");o.id="tl-pv";o.className="tlpv";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");document.body.appendChild(o);document.addEventListener("keydown",tlPvKey)}
+    var i=TLSHOW.map(function(x){return x.id}).indexOf(r.id),kind=tlKind(r);
+    o.innerHTML='<div class="tlpvbg" data-pv="close"></div><div class="tlpvbox"><header><div class="tlpvt"><b>'+esc(r.name)+'</b><span class="m">'+esc(r.cat||"Khác")+' · '+fmtSize(r.size)+' · '+fmtTs(r.created_at)+' · '+esc(uName(r.uploader))+' · '+esc(tlShort(rowF(r)))+'</span></div><div class="tlpvb">'+(i>0?'<button type="button" class="btn" data-pv="prev" aria-label="Tệp trước">‹</button>':'')+(i>=0&&i<TLSHOW.length-1?'<button type="button" class="btn" data-pv="next" aria-label="Tệp sau">›</button>':'')+'<button type="button" class="btn pri" data-pv="dl">Tải xuống</button><button type="button" class="btn" data-pv="close">Đóng</button></div></header><div class="tlpvbody" id="tl-pvbody"><p class="m">Đang tải bản xem trước...</p></div></div>';
+    var body=$("tl-pvbody"),fail=function(){
+      if(tlPvId!==r.id)return;
+      body.innerHTML='<div class="tlpvno">'+tlBadge(r,true)+'<b>'+(/^demo\//.test(r.path||"")?'Đây là tệp mẫu của dữ liệu demo, chưa có nội dung thật.':'Chưa xem trước được tệp này.')+'</b><span class="m">Bạn có thể tải xuống để mở bằng ứng dụng trên máy.</span></div>';
+    };
+    if(/^demo\//.test(r.path||""))return fail();
+    var noprev=function(){body.innerHTML='<div class="tlpvno">'+tlBadge(r,true)+'<b>Loại tệp này chưa xem trước ngay trong app được.</b><span class="m">Các tệp Word, Excel, PowerPoint, bản vẽ, nén cần tải xuống để mở. Ảnh, video, PDF và văn bản xem được ngay.</span></div>'};
+    if(kind!=="img"&&kind!=="vid"&&kind!=="pdf"&&kind!=="txt")return noprev();
+    if((+r.size||0)>40*1048576&&kind!=="vid")return noprev();
+    tlBlob(r).then(function(b){
+      if(tlPvId!==r.id)return;
+      var u=URL.createObjectURL(b);
+      if(kind==="img")body.innerHTML='<img class="tlpvimg" alt="'+esc(r.name)+'" src="'+u+'">';
+      else if(kind==="vid")body.innerHTML='<video class="tlpvimg" controls src="'+u+'"></video>';
+      else if(kind==="pdf")body.innerHTML='<iframe class="tlpvfr" title="'+esc(r.name)+'" src="'+u+'"></iframe>';
+      else b.slice(0,300000).text().then(function(t){if(tlPvId===r.id)body.innerHTML='<pre class="tlpvtx">'+esc(t)+(b.size>300000?'\n\n… (chỉ hiện phần đầu, tải xuống để xem đủ)':'')+'</pre>'});
+    }).catch(fail);
+  }
+  document.addEventListener("click",function(e){
+    var b=e.target.closest&&e.target.closest("[data-pv]");if(!b||!$("tl-pv")||!$("tl-pv").contains(b))return;
+    var k=b.getAttribute("data-pv");
+    if(k==="close")tlPvClose();else if(k==="prev")tlPvStep(-1);else if(k==="next")tlPvStep(1);
+    else if(k==="dl"){var r=tlById(tlPvId);if(r)tlGet(r,false)}
+  });
   function tlUpload(){
     var inp=$("tl-file"),fl=inp?[].slice.call(inp.files||[]):[];
     if(tlBusy)return;
@@ -2074,15 +2182,19 @@
     });
   }
   $("p-tailieu").addEventListener("click",function(e){
-    var b=e.target.closest("button[data-tl]");if(!b)return;
+    var b=e.target.closest("[data-tl]");if(!b)return;
     var k=b.getAttribute("data-tl"),r=tlById(b.getAttribute("data-id"));
+    if(k==="tgl"){var g=b.getAttribute("data-g");tlShut[g]=!tlShut[g];renderTL();return}
+    if(k==="cat"){tlCat=b.getAttribute("data-c");tlRen=0;tlDel=0;renderTL();return}
+    if(k==="vw"){tlView=b.getAttribute("data-v");renderTL();return}
+    if(k==="upt"){tlUpOpen=!tlUpOpen;var ub=$("tl-upbox");if(ub)ub.hidden=!tlUpOpen;return}
     if(k==="open"){tlF=b.getAttribute("data-f");if(!fOK(tlF)){toast("Bạn không có quyền xem thư mục này.");tlF="";}tlCat="Tất cả";tlQ="";tlRen=0;tlDel=0;renderTL();return}
     if(k==="up"){tlUpload();return}
     if(k==="reload"){loadDocs(false).then(function(){if(cur==="tailieu")renderTL()});return}
     if(k==="cancel"){tlRen=0;tlDel=0;$("tl-list").innerHTML=tlListHtml();return}
     if(!r)return;
     if(k==="dl"){tlGet(r,false);return}
-    if(k==="view"){tlGet(r,true);return}
+    if(k==="view"){if(!tlRen&&!tlDel)tlPreview(r.id);return}
     if(!fOK(rowF(r),true)){toast("Bạn chưa có quyền chỉnh sửa thư mục này.");return}
     if(k==="ren"){tlRen=r.id;tlDel=0;$("tl-list").innerHTML=tlListHtml();var i=$("tl-ren");if(i)i.focus();return}
     if(k==="del"){tlDel=r.id;tlRen=0;$("tl-list").innerHTML=tlListHtml();return}
@@ -2096,12 +2208,16 @@
       tlPatch(r,{removed:true}).then(function(){log("Xóa tài liệu "+r.name+" khỏi "+fName(rowF(r)));DOCS_DB=DOCS_DB.filter(function(x){return x.id!==r.id});tlDel=0;persist();renderTL();toast("Đã xóa "+r.name+".")}).catch(function(){toast("Chưa xóa được, thử lại sau ít phút.")});
     }
   });
+  $("p-tailieu").addEventListener("keydown",function(e){
+    if((e.key==="Enter"||e.key===" ")&&e.target.getAttribute&&e.target.getAttribute("role")==="button"&&e.target.getAttribute("data-tl")){e.preventDefault();e.target.click()}
+  });
   $("p-tailieu").addEventListener("input",function(e){
-    if(e.target.id==="tl-q"){tlQ=e.target.value;$("tl-list").innerHTML=tlListHtml()}
+    if(e.target.id==="tl-q"){var pos=e.target.selectionStart;tlQ=e.target.value;renderTL();var qi=$("tl-q");if(qi){qi.focus();try{qi.setSelectionRange(pos,pos)}catch(x){}}}
   });
   $("p-tailieu").addEventListener("change",function(e){
     var t=e.target;
     if(t.id==="tl-fc"){tlCat=t.value;$("tl-list").innerHTML=tlListHtml();return}
+    if(t.id==="tl-sort"){tlSort=t.value;$("tl-list").innerHTML=tlListHtml();tlThumbs();return}
     var dp=t.getAttribute&&t.getAttribute("data-dp");
     if(!dp||!isBoss())return;
     var u=t.getAttribute("data-u"),d=t.getAttribute("data-d"),p=DOCP[u]=DOCP[u]||{v:[],e:[]};
