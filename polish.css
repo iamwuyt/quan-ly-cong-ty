@@ -582,7 +582,9 @@ body.ui-photo #ui-bgphoto{display:block}
 body.ui-photo{background:transparent}
 body.ui-photo #dash-view,body.ui-photo #login-view{position:relative;z-index:1;background:transparent}
 body.ui-photo .main-col,body.ui-photo .wrap{background:transparent}
-body.ui-photo :is(.sb,.topbar,.top,.panel,.kpi,.card,.tile,.bx-list,.bx-thread,.tcard,.pop,.tabbar){background:color-mix(in srgb,var(--surface) var(--ui-a,78%),transparent);-webkit-backdrop-filter:blur(var(--ui-blur,16px)) saturate(140%);backdrop-filter:blur(var(--ui-blur,16px)) saturate(140%)}
+body.ui-photo :is(.sb,.topbar,.top,.panel,.kpi,.card,.tile,.bx-list,.bx-thread,.tcard,.pop,.tabbar,.drawer,.paper,.post,.tr-card,.trm-card,.trm-side,.fdc,.fdalb,.fdtop,.fdbar,.chmn,.chmsgs,.chcomp,.bx-comp,.bx-msgs,.hncal,.wkbar,.phbox,.tr-mock,.who,.chwrap,.drf,#login-view main .card){background:var(--surface)}
+body.ui-photo.ui-glass :is(.sb,.topbar,.top,.panel,.kpi,.card,.tile,.bx-list,.bx-thread,.tcard,.pop,.tabbar,.drawer,.paper,.post,.tr-card,.trm-card,.trm-side,.fdc,.fdalb,.fdtop,.fdbar,.chmn,.chmsgs,.chcomp,.bx-comp,.bx-msgs,.hncal,.wkbar,.phbox,.tr-mock,.who,.chwrap,.drf,#login-view main .card){background:color-mix(in srgb,var(--surface) var(--ui-a,78%),transparent);-webkit-backdrop-filter:blur(var(--ui-blur,16px)) saturate(160%);backdrop-filter:blur(var(--ui-blur,16px)) saturate(160%);border-color:rgba(255,255,255,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(255,255,255,.12),0 8px 28px rgba(15,25,45,.14)}
+body.ui-photo.ui-glass :is(.bx-list,.bx-thread,.chmsgs,.bx-msgs,.chwrap,.sb,.tabbar,.topbar){box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
 body.ui-photo .top{padding:12px 16px;border-radius:14px}
 body.ui-fs-0 #dash-view{zoom:.92}
 body.ui-fs-2 #dash-view{zoom:1.1}
@@ -606,7 +608,8 @@ body.ui-fs-2 #dash-view{zoom:1.1}
 .navhd{margin-top:10px;padding:6px 12px 2px}
 .navhd:first-child{margin-top:0}
 .kpi .spk{position:absolute;right:14px;top:16px;color:var(--kc,var(--accent));opacity:.9}
-@media (min-width:0){
+.hero{display:none}
+@media (max-width:760px){
   .hero{display:block;position:relative;overflow:hidden;border:1px solid var(--line);border-radius:18px;color:#12182B;background:var(--surface)}
   .hero-0{color:var(--ink)}
   .hero-1{background:#e6edf8}.hero-2{background:#f2ede4}
@@ -624,14 +627,9 @@ body.ui-fs-2 #dash-view{zoom:1.1}
   .hero-chip.on span{border-color:var(--accent)}
   .hero-chip.c0 span{background:#fff}.hero-chip.c1 span{background:#e6edf8}.hero-chip.c2 span{background:#f2ede4}.hero-chip.c3 span{background:#c9d6ee}
 }
-@media (min-width:0){
+@media (max-width:760px){
   .hero-3 .hero-in{border-radius:26px;border:2px solid rgba(255,255,255,.7);background:rgba(255,255,255,.5);-webkit-backdrop-filter:blur(var(--ui-blur,14px));backdrop-filter:blur(var(--ui-blur,14px))}
   .hero-glass{background:transparent;border:0;overflow:visible}
   .hero-glass .hero-in{margin:0}
-}
-@media (min-width:761px){
-  .hero-in{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 28px;padding:18px 22px}
-  .hero-act{margin:0 0 0 auto}
-  .hero-act .btn{margin-right:0}
 }
 </style>

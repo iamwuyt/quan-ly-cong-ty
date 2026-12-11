@@ -5567,18 +5567,18 @@
   var UI_BG=[{n:"Mặc định",c:"",sw:"#f3f5f7"},{n:"Xanh nhạt",c:"#e6edf8",sw:"#e6edf8"},{n:"Be ấm",c:"#f2ede4",sw:"#f2ede4"},{n:"Tối",c:"dark",sw:"#0f151b"},{n:"Ảnh của bạn",c:"photo",sw:"#c9d6ee"}];
   var UI_BL=[["Nhẹ",6,88],["Vừa",16,78],["Mạnh",28,68]];
   var UI_FS=["Nhỏ","Vừa","Lớn"];
-  var UI={acc:0,bg:0,fs:1,bl:1,hero:0,photo:""},UIB=false;
+  var UI={acc:0,bg:0,fs:1,bl:1,hero:0,gl:1,photo:""},UIB=false;
   function uiKey(){return "qlct-ui-"+(me||"")}
   function uiLoad(){
     var o=null;try{o=JSON.parse(localStorage.getItem(uiKey())||"null")}catch(e){}
-    UI={acc:0,bg:0,fs:1,bl:1,hero:0,photo:""};
+    UI={acc:0,bg:0,fs:1,bl:1,hero:0,gl:1,photo:""};
     if(o)Object.keys(UI).forEach(function(k){if(o[k]!==undefined)UI[k]=o[k]});
     var so=ACC[me]&&ACC[me].ui;
-    if(so)["acc","bg","fs","bl","hero"].forEach(function(k){if(so[k]!==undefined)UI[k]=so[k]});
+    if(so)["acc","bg","fs","bl","hero","gl"].forEach(function(k){if(so[k]!==undefined)UI[k]=so[k]});
     if(!UI_ACC[UI.acc])UI.acc=0;if(!UI_BG[UI.bg])UI.bg=0;if(UI.bg===4&&!UI.photo)UI.bg=0;if(!(UI.hero>=0&&UI.hero<=3))UI.hero=0;
   }
   function uiSave(){try{localStorage.setItem(uiKey(),JSON.stringify(UI));
-      if(ACC[me]){var s={acc:UI.acc,bg:UI.bg,fs:UI.fs,bl:UI.bl,hero:UI.hero},o=ACC[me].ui;if(!o||JSON.stringify(o)!==JSON.stringify(s)){ACC[me].ui=s;persist()}}
+      if(ACC[me]){var s={acc:UI.acc,bg:UI.bg,fs:UI.fs,bl:UI.bl,hero:UI.hero,gl:UI.gl},o=ACC[me].ui;if(!o||JSON.stringify(o)!==JSON.stringify(s)){ACC[me].ui=s;persist()}}
       return true}catch(e){toast("Bộ nhớ trình duyệt đầy, chưa lưu được lựa chọn này.");return false}}
   function uiApply(){
     var r=document.documentElement,b=document.body,bg=UI_BG[UI.bg]||UI_BG[0],ac=UI_ACC[UI.acc]||UI_ACC[0];
@@ -5591,20 +5591,20 @@
     var ph=document.getElementById("ui-bgphoto");
     if(!ph){ph=document.createElement("div");ph.id="ui-bgphoto";ph.setAttribute("aria-hidden","true");b.insertBefore(ph,b.firstChild)}
     var photo=bg.c==="photo"&&UI.photo;
-    b.classList.toggle("ui-photo",!!photo);
+    b.classList.toggle("ui-photo",!!photo);b.classList.toggle("ui-glass",!!photo&&UI.gl!==0);
     if(photo){ph.style.backgroundImage='url("'+UI.photo+'")';var l=UI_BL[UI.bl]||UI_BL[1];r.style.setProperty("--ui-blur",l[1]+"px");r.style.setProperty("--ui-a",l[2]+"%")}
     else{ph.style.backgroundImage="none";r.style.removeProperty("--ui-blur");r.style.removeProperty("--ui-a")}
     b.classList.remove("ui-fs-0","ui-fs-2");if(UI.fs===0)b.classList.add("ui-fs-0");if(UI.fs===2)b.classList.add("ui-fs-2");
     var mt=document.querySelector('meta[name="theme-color"]');if(mt)mt.setAttribute("content",dark?"#0f151b":(ac.c||"#18506f"));
   }
-  function uiReset(){UI={acc:0,bg:0,fs:1,bl:1,hero:0,photo:""};uiApply()}
+  function uiReset(){UI={acc:0,bg:0,fs:1,bl:1,hero:0,gl:1,photo:""};uiApply()}
   function uiCut(file){
     return new Promise(function(res,rej){
       var u=URL.createObjectURL(file),im=new Image();
       im.onload=function(){
-        var m=1280,k=Math.min(1,m/Math.max(im.width,im.height)),w=Math.round(im.width*k),h=Math.round(im.height*k),c=document.createElement("canvas");
+        var m=1600,k=Math.min(1,m/Math.max(im.width,im.height)),w=Math.round(im.width*k),h=Math.round(im.height*k),c=document.createElement("canvas");
         c.width=w;c.height=h;var x=c.getContext("2d");x.drawImage(im,0,0,w,h);URL.revokeObjectURL(u);
-        var q=.7,d=c.toDataURL("image/jpeg",q);while(d.length>700000&&q>.35){q-=.1;d=c.toDataURL("image/jpeg",q)}
+        var q=.7,d=c.toDataURL("image/jpeg",q);while(d.length>800000&&q>.35){q-=.1;d=c.toDataURL("image/jpeg",q)}
         res(d);
       };
       im.onerror=function(){URL.revokeObjectURL(u);rej(new Error("img"))};
@@ -5620,11 +5620,11 @@
       return '<button type="button" class="uibg'+(i===UI.bg?' on':'')+'" data-ui="bg:'+i+'" aria-pressed="'+(i===UI.bg)+'"><span class="sw" style="background:'+a.sw+'"></span>'+a.n+'</button>';
     }).join("");
     var photo="";
-    if(UI.bg===4){
-      photo=H.P("Ảnh nền",'<div class="stack"><div class="fld"><label for="ui-file">Chọn ảnh (JPG, PNG, tối đa 8 MB). Ảnh được thu nhỏ để lưu trên máy này.</label><input type="file" id="ui-file" accept="image/*"></div>'+
+    photo=H.P("Ảnh nền tải lên",'<div class="stack"><div class="fld"><label for="ui-file">Chọn ảnh từ máy (JPG, PNG, tối đa 8 MB)</label><input type="file" id="ui-file" accept="image/*"></div>'+
+        '<div class="m">Kích thước nên dùng: <b>1920 × 1080 px</b> (ảnh ngang, tỉ lệ 16:9) cho máy tính, hoặc <b>1080 × 1920 px</b> (ảnh dọc, tỉ lệ 9:16) cho điện thoại. Ảnh khác tỉ lệ vẫn dùng được nhưng sẽ bị cắt hai bên. Ảnh sẽ tự thu nhỏ còn tối đa 1600 px ở cạnh dài và chỉ lưu trên thiết bị này.</div>'+
+        '<div><div class="m" style="margin-bottom:6px">Hiệu ứng kính lỏng cho các khối nổi trên nền (tắt thì khối là nền đặc)</div><div class="uirow"><button type="button" class="btn'+(UI.gl!==0?' pri':'')+'" data-ui="gl:1" aria-pressed="'+(UI.gl!==0)+'">Bật</button><button type="button" class="btn'+(UI.gl===0?' pri':'')+'" data-ui="gl:0" aria-pressed="'+(UI.gl===0)+'">Tắt</button></div></div>'+
         '<div><div class="m" style="margin-bottom:6px">Lớp mờ phía trên ảnh, giúp chữ dễ đọc</div><div class="uirow">'+UI_BL.map(function(l,i){return '<button type="button" class="btn'+(i===UI.bl?' pri':'')+'" data-ui="bl:'+i+'" aria-pressed="'+(i===UI.bl)+'">'+l[0]+'</button>'}).join("")+'</div></div>'+
         (UI.photo?'<div class="uirow"><button type="button" class="btn" data-ui="nophoto">Gỡ ảnh nền</button></div>':'')+'</div>');
-    }
     var heroOpts=["Trắng","Xanh nhạt","Be ấm","Ảnh của bạn"].map(function(n,i){
       var sw=["#ffffff","#e6edf8","#f2ede4","#c9d6ee"][i];
       return '<button type="button" class="uibg'+(i===UI.hero?' on':'')+'" data-ui="hero:'+i+'" aria-pressed="'+(i===UI.hero)+'"><span class="sw" style="background:'+sw+'"></span>'+n+'</button>';
@@ -5634,7 +5634,7 @@
       H.P("Màu chủ đạo",'<div class="uirow">'+acc+'</div>','Dùng cho nút chính, mục đang chọn ở menu và thanh tiến độ.')+
       H.P("Nền",'<div class="uirow">'+bgs+'</div>','Nền phẳng một màu. “Tối” đổi cả giao diện sang nền tối. “Mặc định” theo cài đặt của máy.')+
       photo+
-      H.P("Nền thẻ “việc trễ hạn” trên trang chủ",'<div class="uirow">'+heroOpts+'</div>','Thẻ tóm tắt ở đầu trang chủ, dùng chung cho máy tính và điện thoại. Chữ trong thẻ luôn màu đen cho dễ đọc.')+
+      H.P("Nền thẻ “việc trễ hạn” trên trang chủ điện thoại",'<div class="uirow">'+heroOpts+'</div>','Thẻ tóm tắt ở đầu trang chủ, chỉ hiện trên điện thoại. Chữ trong thẻ luôn màu đen cho dễ đọc.')+
       H.P("Cỡ chữ",'<div class="uirow">'+fs+'</div>')+
       '<p class="m">Màu, nền và cỡ chữ đi theo tài khoản của bạn trên mọi thiết bị. Riêng ảnh nền chỉ lưu trên thiết bị đã chọn ảnh, máy khác sẽ dùng nền mặc định cho đến khi bạn chọn ảnh ở đó.</p>');
   }
@@ -5645,6 +5645,7 @@
     else if(k==="hero"){if(v===3&&!UI.photo){toast("Chưa có ảnh. Chọn nền “Ảnh của bạn” ở mục Nền phía trên để thêm ảnh.");return}UI.hero=v}
     else if(k==="bg"){if(v===4&&!UI.photo){UI.bg=4;uiApply();renderGD();toast("Chọn một ảnh để dùng làm nền.");return}UI.bg=v}
     else if(k==="bl")UI.bl=v;
+    else if(k==="gl")UI.gl=v;
     else if(k==="fs")UI.fs=v;
     else if(k==="nophoto"){UI.photo="";UI.bg=0}
     uiSave();uiApply();renderGD();
