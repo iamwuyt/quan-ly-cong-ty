@@ -1708,34 +1708,38 @@ ul.log li.empty{display:block;color:var(--muted);padding:10px 0;font-size:13.5px
         if(t.status==="done"){tot++;if(t.ontime!==false)ok++}
         else if(t.status!=="review"&&t.due<TODAY)tot++;
       });
-      var v=tot?Math.round(ok/tot*100):last;
-      if(tot)last=v;
+      var v=tot?Math.round(ok/tot*100):null;
       labels.push(a.slice(8,10)+"/"+a.slice(5,7));vals.push(v);
     }
-    var k=0;while(k<vals.length&&vals[k]===null)k++;
-    return {labels:labels.slice(k),vals:vals.slice(k)};
+    return {labels:labels,vals:vals};
   }
   function renderTrend(svgId,subId,labels,vals,note){
     $(subId).textContent=note;
-    var pos=vals.length;
-    if(pos<2){$(svgId).innerHTML='<text x="260" y="120" text-anchor="middle" fill="currentColor" opacity=".6">Chưa có đủ dữ liệu để vẽ</text>';return}
-    var W=520,H=230,L=46,R=28,T0=16,B=28,hi=100,mn=Math.min.apply(null,vals),lo=mn>=60?60:Math.max(0,Math.floor(mn/20)*20),n=vals.length;
+    var has=vals.filter(function(v){return v!=null});
+    if(!has.length){$(svgId).innerHTML='<text x="260" y="120" text-anchor="middle" fill="currentColor" opacity=".6">Chưa có việc nào đến hạn trong 8 tuần qua</text>';return}
+    var W=520,H=230,L=46,R=28,T0=16,B=28,hi=100,mn=Math.min.apply(null,has),lo=mn>=60?60:Math.max(0,Math.floor(mn/20)*20),n=vals.length;
     var X=function(i){return L+(W-L-R)*i/(n-1)};
     var Y=function(v){return T0+(H-T0-B)*(hi-v)/(hi-lo)};
     var out="";
     (lo===60?[60,70,80,90,100]:lo===0?[0,25,50,75,100]:[lo,lo+(100-lo)/4,lo+(100-lo)/2,lo+(100-lo)*3/4,100]).forEach(function(g){
       out+='<line class="grid" x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(g)+'" y2="'+Y(g)+'"/><text x="'+(L-8)+'" y="'+(Y(g)+4)+'" text-anchor="end">'+g+'%</text>';
     });
-    var pts=vals.map(function(v,i){return X(i)+","+Y(v)}).join(" ");
-    out+='<polygon class="ar" points="'+X(0)+","+Y(lo)+" "+pts+" "+X(n-1)+","+Y(lo)+'"/>';
-    out+='<polyline class="ln" points="'+pts+'"/>';
+    var segs=[],cur=[];
+    vals.forEach(function(v,i){if(v==null){if(cur.length)segs.push(cur);cur=[]}else cur.push(i)});
+    if(cur.length)segs.push(cur);
+    segs.forEach(function(sg){
+      if(sg.length<2)return;
+      var pts=sg.map(function(i){return X(i)+","+Y(vals[i])}).join(" ");
+      out+='<polygon class="ar" points="'+X(sg[0])+","+Y(lo)+" "+pts+" "+X(sg[sg.length-1])+","+Y(lo)+'"/><polyline class="ln" points="'+pts+'"/>';
+    });
+    var lastI=-1;vals.forEach(function(v,i){if(v!=null)lastI=i});
     vals.forEach(function(v,i){
-      if(i<n-1)out+='<circle class="pt" cx="'+X(i)+'" cy="'+Y(v)+'" r="3.5"><title>'+labels[i]+': '+v+'%</title></circle>';
+      if(v!=null&&i!==lastI)out+='<circle class="pt" cx="'+X(i)+'" cy="'+Y(v)+'" r="3.5"><title>Tuần '+labels[i]+': '+v+'%</title></circle>';
       out+='<text x="'+X(i)+'" y="'+(H-8)+'" text-anchor="middle">'+labels[i]+'</text>';
     });
-    var lx=X(n-1),ly=Y(vals[n-1]);
-    out+='<circle class="end" cx="'+lx+'" cy="'+ly+'" r="5.5"><title>'+labels[n-1]+': '+vals[n-1]+'%</title></circle>';
-    out+='<text class="endlab" x="'+lx+'" y="'+(ly-11)+'" text-anchor="middle">'+vals[n-1]+'%</text>';
+    var lx=X(lastI),ly=Y(vals[lastI]);
+    out+='<circle class="end" cx="'+lx+'" cy="'+ly+'" r="5.5"><title>Tuần '+labels[lastI]+': '+vals[lastI]+'%</title></circle>';
+    out+='<text class="endlab" x="'+lx+'" y="'+(ly-11)+'" text-anchor="middle">'+vals[lastI]+'%</text>';
     $(svgId).innerHTML=out;
   }
   function logHtml(list){
