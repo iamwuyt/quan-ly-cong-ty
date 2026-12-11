@@ -872,6 +872,8 @@ body.ui-fs-2 #dash-view{zoom:1.1}
   .hero-glass{background:transparent;border:0;overflow:visible}
   .hero-glass .hero-in{margin:0}
 }
+#ui-bgvid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+@media (prefers-reduced-motion:reduce){#ui-bgvid{display:none}}
 </style>
 
 
@@ -4884,7 +4886,7 @@ body.ui-fs-2 #dash-view{zoom:1.1}
   function heroHtml(n,go){
     var o=[["Trắng"],["Xanh nhạt"],["Be ấm"],["Ảnh của bạn"]],sel=UI.hero,st="";
     var glass=false;
-    if(sel===3&&UI.photo){if(UI.bg===4)glass=true;else st='background-image:url(&quot;'+UI.photo+'&quot;);background-size:cover;background-position:center'}
+    if(sel===3&&(UI.photo||UI.media)){if(UI.bg===4)glass=true;else if(!UI.photo)sel=0;else st='background-image:url(&quot;'+UI.photo+'&quot;);background-size:cover;background-position:center'}
     else if(sel===3)sel=0;
     var cl="hero hero-"+sel+(glass?" hero-glass":"");
     return '<section class="'+cl+'" style="'+st+'"><div class="hero-in"><div class="hero-sub">Hôm nay bạn cần chú ý</div>'+
@@ -6859,15 +6861,15 @@ body.ui-fs-2 #dash-view{zoom:1.1}
   var UI_BG=[{n:"Mặc định",c:"",sw:"#f3f5f7"},{n:"Xanh nhạt",c:"#e6edf8",sw:"#e6edf8"},{n:"Be ấm",c:"#f2ede4",sw:"#f2ede4"},{n:"Tối",c:"dark",sw:"#0f151b"},{n:"Ảnh của bạn",c:"photo",sw:"#c9d6ee"}];
   var UI_BL=[["Nhẹ",6,88],["Vừa",16,78],["Mạnh",28,68]];
   var UI_FS=["Nhỏ","Vừa","Lớn"];
-  var UI={acc:0,bg:0,fs:1,bl:1,hero:0,gl:1,photo:""},UIB=false;
+  var UI={acc:0,bg:0,fs:1,bl:1,hero:0,gl:1,photo:"",media:""},UIB=false;
   function uiKey(){return "qlct-ui-"+(me||"")}
   function uiLoad(){
     var o=null;try{o=JSON.parse(localStorage.getItem(uiKey())||"null")}catch(e){}
-    UI={acc:0,bg:0,fs:1,bl:1,hero:0,gl:1,photo:""};
+    UI={acc:0,bg:0,fs:1,bl:1,hero:0,gl:1,photo:"",media:""};
     if(o)Object.keys(UI).forEach(function(k){if(o[k]!==undefined)UI[k]=o[k]});
     var so=ACC[me]&&ACC[me].ui;
     if(so)["acc","bg","fs","bl","hero","gl"].forEach(function(k){if(so[k]!==undefined)UI[k]=so[k]});
-    if(!UI_ACC[UI.acc])UI.acc=0;if(!UI_BG[UI.bg])UI.bg=0;if(UI.bg===4&&!UI.photo)UI.bg=0;if(!(UI.hero>=0&&UI.hero<=3))UI.hero=0;
+    if(!UI_ACC[UI.acc])UI.acc=0;if(!UI_BG[UI.bg])UI.bg=0;if(UI.bg===4&&!UI.photo&&!UI.media)UI.bg=0;if(!(UI.hero>=0&&UI.hero<=3))UI.hero=0;
   }
   function uiSave(){try{localStorage.setItem(uiKey(),JSON.stringify(UI));
       if(ACC[me]){var s={acc:UI.acc,bg:UI.bg,fs:UI.fs,bl:UI.bl,hero:UI.hero,gl:UI.gl},o=ACC[me].ui;if(!o||JSON.stringify(o)!==JSON.stringify(s)){ACC[me].ui=s;persist()}}
@@ -6882,14 +6884,43 @@ body.ui-fs-2 #dash-view{zoom:1.1}
     else{r.style.removeProperty("--accent");r.style.removeProperty("--accent2");r.style.removeProperty("--on-accent")}
     var ph=document.getElementById("ui-bgphoto");
     if(!ph){ph=document.createElement("div");ph.id="ui-bgphoto";ph.setAttribute("aria-hidden","true");b.insertBefore(ph,b.firstChild)}
-    var photo=bg.c==="photo"&&UI.photo;
+    var photo=bg.c==="photo"&&(UI.photo||UI.media);
     b.classList.toggle("ui-photo",!!photo);b.classList.toggle("ui-glass",!!photo&&UI.gl!==0);
-    if(photo){ph.style.backgroundImage='url("'+UI.photo+'")';var l=UI_BL[UI.bl]||UI_BL[1];r.style.setProperty("--ui-blur",l[1]+"px");r.style.setProperty("--ui-a",l[2]+"%")}
-    else{ph.style.backgroundImage="none";r.style.removeProperty("--ui-blur");r.style.removeProperty("--ui-a")}
+    if(photo){if(UI.photo){uiMediaOff(ph);ph.style.backgroundImage='url("'+UI.photo+'")'}else uiMediaShow(ph);var l=UI_BL[UI.bl]||UI_BL[1];r.style.setProperty("--ui-blur",l[1]+"px");r.style.setProperty("--ui-a",l[2]+"%")}
+    else{uiMediaOff(ph);ph.style.backgroundImage="none";r.style.removeProperty("--ui-blur");r.style.removeProperty("--ui-a")}
     b.classList.remove("ui-fs-0","ui-fs-2");if(UI.fs===0)b.classList.add("ui-fs-0");if(UI.fs===2)b.classList.add("ui-fs-2");
     var mt=document.querySelector('meta[name="theme-color"]');if(mt)mt.setAttribute("content",dark?"#0f151b":(ac.c||"#18506f"));
   }
-  function uiReset(){UI={acc:0,bg:0,fs:1,bl:1,hero:0,gl:1,photo:""};uiApply()}
+  function uiReset(){UI={acc:0,bg:0,fs:1,bl:1,hero:0,gl:1,photo:"",media:""};uiApply()}
+  /* nền ảnh động và video: lưu trong IndexedDB của trình duyệt (không dùng localStorage vì quá lớn) */
+  function idb(){return new Promise(function(res,rej){var r=indexedDB.open("qlct-ui",1);r.onupgradeneeded=function(){r.result.createObjectStore("bg")};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}})}
+  function idbOp(m,k,v){return idb().then(function(d){return new Promise(function(res,rej){var t=d.transaction("bg",m==="get"?"readonly":"readwrite"),s=t.objectStore("bg"),q=m==="get"?s.get(k):m==="put"?s.put(v,k):s.delete(k);t.oncomplete=function(){res(q.result)};t.onerror=function(){rej(t.error)};t.onabort=function(){rej(t.error)}})})}
+  var UIU="",UIT=0;
+  function uiMediaOff(ph){UIT++;ph.removeAttribute("data-k");var v=document.getElementById("ui-bgvid");if(v)v.remove();if(UIU){try{URL.revokeObjectURL(UIU)}catch(e){}UIU=""}}
+  function uiMediaShow(ph){
+    var t=++UIT,want=UI.media;ph.style.backgroundImage="none";
+    if(UIU&&ph.getAttribute("data-k")===me+":"+want){ph.style.backgroundImage=want==="video"?"none":'url("'+UIU+'")';return}
+    idbOp("get",me).then(function(b){
+      if(t!==UIT||!b)return;
+      var old=UIU;UIU=URL.createObjectURL(b);
+      var v=document.getElementById("ui-bgvid");if(v)v.remove();
+      if(want==="video"){
+        v=document.createElement("video");v.id="ui-bgvid";v.muted=true;v.loop=true;v.autoplay=true;v.playsInline=true;v.setAttribute("playsinline","");v.setAttribute("muted","");v.setAttribute("aria-hidden","true");v.setAttribute("data-k",me+":"+want);
+        v.src=UIU;ph.appendChild(v);var p=v.play();if(p&&p.catch)p.catch(function(){});
+      }else{ph.style.backgroundImage='url("'+UIU+'")'}
+      ph.setAttribute("data-k",me+":"+want);
+      if(old)try{URL.revokeObjectURL(old)}catch(e){}
+    }).catch(function(){});
+  }
+  function uiAnimated(f){
+    return f.slice(0,262144).arrayBuffer().then(function(ab){
+      var u=new Uint8Array(ab),s="";for(var i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);
+      if(f.type==="image/gif")return true;
+      if(f.type==="image/webp")return s.indexOf("ANIM")>0;
+      if(f.type==="image/png"||f.type==="image/apng")return s.indexOf("acTL")>0&&s.indexOf("acTL")<s.indexOf("IDAT")+1;
+      return false;
+    });
+  }
   function uiCut(file){
     return new Promise(function(res,rej){
       var u=URL.createObjectURL(file),im=new Image();
@@ -6912,11 +6943,11 @@ body.ui-fs-2 #dash-view{zoom:1.1}
       return '<button type="button" class="uibg'+(i===UI.bg?' on':'')+'" data-ui="bg:'+i+'" aria-pressed="'+(i===UI.bg)+'"><span class="sw" style="background:'+a.sw+'"></span>'+a.n+'</button>';
     }).join("");
     var photo="";
-    photo=H.P("Ảnh nền tải lên",'<div class="stack"><div class="fld"><label for="ui-file">Chọn ảnh từ máy (JPG, PNG, tối đa 8 MB)</label><input type="file" id="ui-file" accept="image/*"></div>'+
-        '<div class="m">Kích thước nên dùng: <b>1920 × 1080 px</b> (ảnh ngang, tỉ lệ 16:9) cho máy tính, hoặc <b>1080 × 1920 px</b> (ảnh dọc, tỉ lệ 9:16) cho điện thoại. Ảnh khác tỉ lệ vẫn dùng được nhưng sẽ bị cắt hai bên. Ảnh sẽ tự thu nhỏ còn tối đa 1600 px ở cạnh dài và chỉ lưu trên thiết bị này.</div>'+
+    photo=H.P("Ảnh nền tải lên",'<div class="stack"><div class="fld"><label for="ui-file">Chọn ảnh, ảnh động (GIF, WebP) hoặc video từ máy</label><input type="file" id="ui-file" accept="image/*,video/mp4,video/webm,video/*"></div>'+
+        '<div class="m">Kích thước nên dùng: <b>1920 × 1080 px</b> (ảnh ngang, tỉ lệ 16:9) cho máy tính, hoặc <b>1080 × 1920 px</b> (ảnh dọc, tỉ lệ 9:16) cho điện thoại. Ảnh khác tỉ lệ vẫn dùng được nhưng sẽ bị cắt hai bên. Ảnh tĩnh (JPG, PNG) tối đa 8 MB, tự thu nhỏ còn 1600 px ở cạnh dài. Ảnh động (GIF, WebP động) tối đa 15 MB, giữ nguyên chuyển động. Video (MP4, WebM) tối đa 40 MB, nên dài 10 đến 30 giây, 1920 × 1080 px, luôn tắt tiếng và tự lặp lại. Nền chỉ lưu trên thiết bị này.</div>'+
         '<div><div class="m" style="margin-bottom:6px">Hiệu ứng kính lỏng cho các khối nổi trên nền (tắt thì khối là nền đặc)</div><div class="uirow"><button type="button" class="btn'+(UI.gl!==0?' pri':'')+'" data-ui="gl:1" aria-pressed="'+(UI.gl!==0)+'">Bật</button><button type="button" class="btn'+(UI.gl===0?' pri':'')+'" data-ui="gl:0" aria-pressed="'+(UI.gl===0)+'">Tắt</button></div></div>'+
         '<div><div class="m" style="margin-bottom:6px">Lớp mờ phía trên ảnh, giúp chữ dễ đọc</div><div class="uirow">'+UI_BL.map(function(l,i){return '<button type="button" class="btn'+(i===UI.bl?' pri':'')+'" data-ui="bl:'+i+'" aria-pressed="'+(i===UI.bl)+'">'+l[0]+'</button>'}).join("")+'</div></div>'+
-        (UI.photo?'<div class="uirow"><button type="button" class="btn" data-ui="nophoto">Gỡ ảnh nền</button></div>':'')+'</div>');
+        ((UI.photo||UI.media)?'<div class="uirow"><button type="button" class="btn" data-ui="nophoto">Gỡ nền</button></div>':'')+'</div>');
     var heroOpts=["Trắng","Xanh nhạt","Be ấm","Ảnh của bạn"].map(function(n,i){
       var sw=["#ffffff","#e6edf8","#f2ede4","#c9d6ee"][i];
       return '<button type="button" class="uibg'+(i===UI.hero?' on':'')+'" data-ui="hero:'+i+'" aria-pressed="'+(i===UI.hero)+'"><span class="sw" style="background:'+sw+'"></span>'+n+'</button>';
@@ -6934,21 +6965,34 @@ body.ui-fs-2 #dash-view{zoom:1.1}
     var b=e.target.closest("[data-ui]");if(!b)return;
     var p=b.getAttribute("data-ui").split(":"),k=p[0],v=+p[1];
     if(k==="acc")UI.acc=v;
-    else if(k==="hero"){if(v===3&&!UI.photo){toast("Chưa có ảnh. Chọn nền “Ảnh của bạn” ở mục Nền phía trên để thêm ảnh.");return}UI.hero=v}
-    else if(k==="bg"){if(v===4&&!UI.photo){UI.bg=4;uiApply();renderGD();toast("Chọn một ảnh để dùng làm nền.");return}UI.bg=v}
+    else if(k==="hero"){if(v===3&&!UI.photo&&!UI.media){toast("Chưa có ảnh. Chọn nền “Ảnh của bạn” ở mục Nền phía trên để thêm ảnh.");return}UI.hero=v}
+    else if(k==="bg"){if(v===4&&!UI.photo&&!UI.media){UI.bg=4;uiApply();renderGD();toast("Chọn một ảnh để dùng làm nền.");return}UI.bg=v}
     else if(k==="bl")UI.bl=v;
     else if(k==="gl")UI.gl=v;
     else if(k==="fs")UI.fs=v;
-    else if(k==="nophoto"){UI.photo="";UI.bg=0}
+    else if(k==="nophoto"){UI.photo="";if(UI.media){UI.media="";idbOp("del",me).catch(function(){})}UI.bg=0}
     uiSave();uiApply();renderGD();
   });
   $("p-giaodien").addEventListener("change",function(e){
     if(e.target.id!=="ui-file")return;
     var f=e.target.files&&e.target.files[0];if(!f||UIB)return;
-    if(!/^image\//.test(f.type||"")){toast("File này không phải ảnh.");return}
-    if(f.size>8388608){toast("Ảnh lớn hơn 8 MB, chọn ảnh nhỏ hơn.");return}
+    var isV=/^video\//.test(f.type||""),isI=/^image\//.test(f.type||"");
+    if(!isV&&!isI){toast("File này không phải ảnh hoặc video.");return}
+    if(isV&&f.size>41943040){toast("Video lớn hơn 40 MB, chọn video nhỏ hơn hoặc nén bớt.");return}
+    if(isV&&f.type!=="video/mp4"&&f.type!=="video/webm"){toast("Chỉ dùng video MP4 hoặc WebM.");return}
+    if(isI&&f.size>15728640){toast("Ảnh lớn hơn 15 MB, chọn ảnh nhỏ hơn.");return}
     UIB=true;
-    uiCut(f).then(function(d){UI.photo=d;UI.bg=4;if(uiSave()){uiApply();toast("Đã đặt ảnh nền.")}}).catch(function(){toast("Không đọc được ảnh này, thử ảnh khác.")}).then(function(){UIB=false;if(cur==="giaodien")renderGD()});
+    var done=function(){UIB=false;if(cur==="giaodien")renderGD()};
+    var useMedia=function(kind){
+      return idbOp("put",me,f).then(function(){UI.photo="";UI.media=kind;UI.bg=4;if(uiSave()){uiApply();toast(kind==="video"?"Đã đặt video làm nền.":"Đã đặt ảnh động làm nền.")}});
+    };
+    var fail=function(){toast("Không lưu được nền này, thử tệp nhỏ hơn.")};
+    if(isV){useMedia("video").catch(fail).then(done);return}
+    uiAnimated(f).then(function(an){
+      if(an)return useMedia("anim");
+      if(f.size>8388608){toast("Ảnh tĩnh lớn hơn 8 MB, chọn ảnh nhỏ hơn.");return}
+      return uiCut(f).then(function(d){if(UI.media){UI.media="";idbOp("del",me).catch(function(){})}UI.photo=d;UI.bg=4;if(uiSave()){uiApply();toast("Đã đặt ảnh nền.")}});
+    }).catch(function(){toast("Không đọc được tệp này, thử tệp khác.")}).then(done);
   });
   /* thanh tab dưới cho điện thoại */
   function tabBuild(){
