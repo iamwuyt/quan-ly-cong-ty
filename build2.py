@@ -6,7 +6,7 @@ js=open('app2.js',encoding='utf-8').read()
 head=dash[dash.index('<head>')+6:dash.index('</head>')]
 head=head.replace('<title>Tổng quan hiệu suất</title>','<title>Hệ thống quản lý công ty</title>')
 head=head.replace('<meta name="viewport" content="width=device-width, initial-scale=1">','<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">')
-head=head.replace('</title>','</title>\n<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#18506f"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Quản lý CT"><meta name="apple-mobile-web-app-status-bar-style" content="default">',1)
+head=head.replace('</title>','</title>\n<link rel="icon" type="image/png" sizes="32x32" href="/favicon-light-32.png" media="(prefers-color-scheme: light)"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" media="(prefers-color-scheme: dark)"><link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#18506f"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Quản lý CT"><meta name="apple-mobile-web-app-status-bar-style" content="default">',1)
 extra='''
 [hidden]{display:none!important}
 .stack{display:flex;flex-direction:column;gap:20px}
@@ -392,7 +392,7 @@ giaoviec='''
 
 shell='''<div id="dash-view" class="app" hidden>
   <aside class="sb" id="sb">
-    <div class="sb-brand"><span class="mark"><img src="/icon-192.png" alt="" width="34" height="34"></span><span class="bn">Quản lý công ty</span></div>
+    <div class="sb-brand"><span class="mark"><img class="lg-l" src="/logo-light-96.png" alt="" width="34" height="34"><img class="lg-d" src="/logo-dark-96.png" alt="" width="34" height="34"></span><span class="bn">Quản lý công ty</span></div>
     <nav class="sb-nav" id="nav" aria-label="Menu chính"></nav>
     <div class="sb-user"><span class="ava2" id="u-ava"></span><div class="info"><b id="u-name"></b><span class="r" id="u-role"></span></div></div>
   </aside>

@@ -655,4 +655,9 @@ section.panel.rptb{flex-direction:row;align-items:center;justify-content:flex-st
 section.panel.rptb .btn{margin-left:auto}
 .qtd{margin:6px 0}.qtd summary{cursor:pointer;font-weight:600;font-size:14px}.qtd div,.qtd ul{margin:6px 0 0;padding-left:18px;font-size:14px;line-height:1.5}
 .mark{background:transparent}.mark img{width:100%;height:100%;object-fit:cover;display:block}
+.mark .lg-d{display:none}
+.mark{box-shadow:inset 0 0 0 1px var(--line)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .mark .lg-l{display:none}:root:not([data-theme="light"]) .mark .lg-d{display:block}}
+:root[data-theme="dark"] .mark .lg-l{display:none}:root[data-theme="dark"] .mark .lg-d{display:block}
+:root[data-theme="light"] .mark .lg-l{display:block}:root[data-theme="light"] .mark .lg-d{display:none}
 </style>
