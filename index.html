@@ -5957,7 +5957,7 @@ section.panel.rptb .btn{margin-left:auto}
       el.setAttribute("data-r",r.id);
       el.innerHTML='<div class="chhead" id="ch-head"></div><div id="ch-info"></div><div class="chmsgs" id="ch-msgs" tabindex="0" aria-live="polite"></div>'+
         '<div class="chemo" id="ch-emo" hidden>'+CH_EMO.map(function(e){return '<button type="button" data-ch="emo" data-e="'+e+'" aria-label="Chèn '+e+'">'+e+'</button>'}).join("")+'</div>'+
-        '<div class="chmn" id="ch-mn" role="listbox" aria-label="Gợi ý tag tên" hidden></div><div id="ch-rep"></div><div class="chcomp"><button type="button" class="icon-btn" data-ch="emot" aria-label="Chọn biểu tượng cảm xúc">😊</button><button type="button" class="icon-btn" data-ch="pic" aria-label="Gửi ảnh">'+ico("camera")+'</button><button type="button" class="icon-btn" data-ch="at" aria-label="Gọi AI">@AI</button>'+
+        '<div class="chmn" id="ch-mn" role="listbox" aria-label="Gợi ý tag tên" hidden></div><div id="ch-rep"></div><div class="chcomp"><button type="button" class="icon-btn" data-ch="emot" aria-label="Chọn biểu tượng cảm xúc">😊</button><button type="button" class="icon-btn" data-ch="pic" aria-label="Gửi ảnh">'+ico("camera")+'</button>'+
         '<textarea id="ch-in" rows="1" maxlength="3000" placeholder="Nhập tin nhắn..." aria-label="Tin nhắn"></textarea><button type="button" class="btn pri" data-ch="send">Gửi</button><input type="file" id="ch-file" accept="image/*" hidden></div>';
     }
     var nm=chRoomName(r),mem=CH.mem[r.id]||[],pp=chPeople();
