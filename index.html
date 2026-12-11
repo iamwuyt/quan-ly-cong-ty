@@ -1410,7 +1410,7 @@ body.tr-open{overflow:hidden}
       {id:"nhapdl",l:"Nhập dữ liệu",i:"imp",ph:2,s:"Từ Excel và tài liệu cũ"}]},
     tuvan:{l:"Tư vấn khách hàng",i:"msg",d:"Messenger, Zalo và chatbot trả lời khách.",items:[
       {id:"messenger",l:"Messenger",i:"msg",ph:3,s:"Tin nhắn trên fanpage"},
-      {id:"zalo",l:"Zalo",i:"chat",ph:3,s:"Tin nhắn trên Zalo"},
+      {id:"zalo",l:"Zalo",i:"chat",ph:3,s:"Tin nhắn Zalo OA và Zalo Bot"},
       {id:"chatbot",l:"Chatbot tư vấn",i:"bot",ph:3,s:"Cài đặt chung cho cả hai"}]},
     ai:{l:"Trợ lý AI",i:"spark",d:"Hỏi đáp, tóm tắt, báo cáo tuần, tìm kiếm; quản lý còn có cảnh báo, nhắc việc, nhật ký và quy tắc AI.",items:[
       {id:"trolyai",l:"Hỏi đáp với AI",i:"spark",ph:2,s:"Hỏi về dữ liệu công ty"},
@@ -6163,15 +6163,16 @@ body.tr-open{overflow:hidden}
     return tries.reduce(function(pr,p){
       return pr.then(function(found){
         if(found)return found;
-        return tdFetch("http://127.0.0.1:"+p+"/api/status",{},1500).then(function(r){return r.json()}).then(function(j){return j&&j.app==="troly-trinhduyet"?{port:p,info:j}:null}).catch(function(){return null});
+        var one=function(h){return tdFetch("http://"+h+":"+p+"/api/status",{cache:"no-store"},3000).then(function(r){return r.json()}).then(function(j){return j&&j.app==="troly-trinhduyet"?{port:p,host:h,info:j}:null}).catch(function(){return null})};
+        return one("127.0.0.1").then(function(f){return f||one("localhost")});
       });
     },Promise.resolve(null)).then(function(f){
       TD.chk=false;
-      if(f){TD.port=f.port;TD.helper=f.info}else{TD.port=0;TD.helper=null}
+      if(f){TD.port=f.port;TD.host=f.host;TD.helper=f.info}else{TD.port=0;TD.helper=null}
       return !!f;
     });
   }
-  function tdBase(){return "http://127.0.0.1:"+TD.port}
+  function tdBase(){return "http://"+(TD.host||"127.0.0.1")+":"+TD.port}
   function tdMsgHtml(m,i){
     if(m.r==="p"){
       var h='<div class="aict"><b>AI xin phép đọc tài liệu trong hệ thống</b><div>Để trả lời, AI muốn tìm theo từ khóa “'+esc(m.q)+'”.'+(m.names.length?' Sẽ đọc tối đa '+m.names.length+' tệp bạn được phép xem: '+m.names.map(esc).join(", ")+'.':'')+'</div>';
@@ -6194,6 +6195,7 @@ body.tr-open{overflow:hidden}
     return '<ol class="bul"><li>Tải <a href="trinh-ho-tro-trinh-duyet.zip" download>Trình hỗ trợ Trình duyệt AI</a> về máy tính (Windows 10/11, cần Google Chrome).</li>'+
       '<li>Giải nén (chuột phải, Extract All), mở thư mục rồi bấm đúp <b>CAI_DAT_VA_CHAY.bat</b>. Lần đầu cần mạng, mất vài phút. Nếu Windows hiện bảng xanh, bấm More info rồi Run anyway.</li>'+
       '<li>Để cửa sổ đen mở, quay lại đây bấm <b>Kiểm tra lại</b>. Nếu Chrome hỏi quyền truy cập thiết bị trong mạng cục bộ, bấm <b>Cho phép</b>.</li></ol>'+
+      '<p class="m"><b>Đã cài rồi mà vẫn báo “Chưa chạy”?</b> (1) Cửa sổ đen phải đang mở; nếu đã tắt, bấm đúp <b>CAI_DAT_VA_CHAY.bat</b> lại, đợi dòng “đang chạy” hiện ra. (2) Mở thử <a href="http://127.0.0.1:8765" target="_blank" rel="noopener">http://127.0.0.1:8765</a>: thấy chữ “Trình hỗ trợ đang chạy” mà app vẫn báo chưa chạy thì Chrome đang chặn kết nối: bấm biểu tượng bên trái thanh địa chỉ của trang app, chọn Cài đặt trang web, đặt “Truy cập thiết bị trong mạng cục bộ” thành Cho phép, rồi bấm Kiểm tra lại. Trang này tự kiểm tra lại mỗi vài giây.</p>'+
       '<p class="m">Trình hỗ trợ chạy ngay trên máy bạn và mở một cửa sổ Chrome riêng cho AI (không đụng Chrome hằng ngày). Đừng đăng nhập ngân hàng hay tài khoản quan trọng trong cửa sổ đó.</p>';
   }
   function tdWebHtml(){
@@ -6322,6 +6324,10 @@ body.tr-open{overflow:hidden}
       else{TD.result={ok:false,text:"Chưa chạy được: "+(e.message||"lỗi")};TD.status="Có lỗi."}
     }).then(function(){TD.run=false;TD.ctl=null;if(cur==="trinhduyet")renderTD();tdProbe().then(function(){if(cur==="trinhduyet"&&!TD.run&&TD.mode==="web")renderTD()})});
   }
+  setInterval(function(){
+    if(cur!=="trinhduyet"||TD.mode!=="web"||TD.helper||TD.chk||TD.run||document.hidden||!tdOK())return;
+    tdProbe().then(function(ok){if(ok&&cur==="trinhduyet"&&TD.mode==="web"&&!TD.run)renderTD()});
+  },5000);
   $("p-trinhduyet").addEventListener("input",function(e){
     if(e.target.id==="td-q"||e.target.id==="td-t")TD.input=e.target.value;
   });
@@ -6451,11 +6457,11 @@ body.tr-open{overflow:hidden}
     var S=BXS[ch];
     if(!S.sel)return '<div class="bx-empty">Chọn một khách ở danh sách bên trái để xem tin nhắn.</div>';
     return '<div class="bx-head" id="bx-head">'+bxHeadHtml(ch)+'</div>'+(S.conv&&S.conv.err?'<div class="bx-err">Lỗi gần nhất: '+esc(S.conv.err)+'</div>':'')+'<div class="bx-msgs" id="bx-msgs">'+bxMsgsHtml(ch)+'</div>'+bxPrevHtml(ch)+
-      '<div class="bx-comp"><textarea id="bx-text" rows="2" maxlength="1900" placeholder="Nhắn trả lời khách..." aria-label="Nội dung trả lời"></textarea>'+(ch==="meta"?'<button type="button" class="btn" data-bx="pick" title="Đính kèm ảnh" aria-label="Đính kèm ảnh">Ảnh</button><input type="file" id="bx-file" data-bx="file" accept="image/*" hidden>':'')+'<button type="button" class="btn pri" data-bx="send"'+(S.busy?' disabled':'')+'>Gửi</button></div><p class="m bx-note">Bạn nhắn tay thì AI tạm dừng 6 giờ với khách này.'+(ch==="meta"?' Chỉ nhắn được trong 24 giờ sau tin cuối của khách.':' Chỉ nhắn được trong 48 giờ sau tin cuối của khách.')+'</p>';
+      '<div class="bx-comp"><textarea id="bx-text" rows="2" maxlength="1900" placeholder="Nhắn trả lời khách..." aria-label="Nội dung trả lời"></textarea>'+(ch==="meta"||(S.conv&&S.conv.channel==="zbot")?'<button type="button" class="btn" data-bx="pick" title="Đính kèm ảnh" aria-label="Đính kèm ảnh">Ảnh</button><input type="file" id="bx-file" data-bx="file" accept="image/*" hidden>':'')+'<button type="button" class="btn pri" data-bx="send"'+(S.busy?' disabled':'')+'>Gửi</button></div><p class="m bx-note">Bạn nhắn tay thì AI tạm dừng 6 giờ với khách này.'+(ch==="meta"?' Chỉ nhắn được trong 24 giờ sau tin cuối của khách.':(S.conv&&S.conv.channel==="zbot"?'':' Chỉ nhắn được trong 48 giờ sau tin cuối của khách.'))+'</p>';
   }
   function renderInbox(){
     var ch=bxCh();if(!ch)return;var S=BXS[ch];
-    pg(S.pid,S.name,ch==="meta"?"Tin nhắn trên fanpage. AI trả lời theo kiến thức trong thư mục Chatbot tư vấn, bạn xem và nhắn thay được bất cứ lúc nào.":"Tin nhắn trên Zalo Official Account. AI trả lời theo kiến thức trong thư mục Chatbot tư vấn, bạn xem và nhắn thay được bất cứ lúc nào.",
+    pg(S.pid,S.name,ch==="meta"?"Tin nhắn trên fanpage. AI trả lời theo kiến thức trong thư mục Chatbot tư vấn, bạn xem và nhắn thay được bất cứ lúc nào.":"Tin nhắn trên Zalo (Zalo OA và Zalo Bot). AI trả lời theo kiến thức trong thư mục Chatbot tư vấn, bạn xem và nhắn thay được bất cứ lúc nào.",
       '<div class="bx'+(S.sel?' has-sel':'')+'" id="bx"><div class="bx-list" id="bx-list"><div class="bx-tools" id="bx-tools">'+bxToolsHtml(ch)+'</div><div class="bx-items" id="bx-items">'+bxListHtml(ch)+'</div></div><div class="bx-thread" id="bx-thread">'+bxThreadHtml(ch)+'</div></div>');
     bxLoad(ch,false);
   }
@@ -6540,7 +6546,8 @@ body.tr-open{overflow:hidden}
       KN?'<div class="bt-pages">'+
       H.P("Trạng thái",'<div class="bt-st"><div><b>AI</b> '+(d.ai.name?'<span class="pill ok">'+esc(d.ai.name)+'</span>':'<span class="pill late">Chưa bật</span><span class="m"> Quản lý cao nhất nhập key AI ở Hệ thống, Cài đặt.</span>')+'</div>'+
         '<label class="sw"><span><b>Messenger</b><span class="m">AI trả lời tin nhắn fanpage</span></span><input type="checkbox" id="bt-meta-on"'+(c.meta.on?' checked':'')+'><i></i></label>'+
-        '<label class="sw"><span><b>Zalo</b><span class="m">AI trả lời tin nhắn Zalo OA</span></span><input type="checkbox" id="bt-zalo-on"'+(c.zalo.on?' checked':'')+'><i></i></label></div>'+
+        '<label class="sw"><span><b>Zalo OA</b><span class="m">AI trả lời tin nhắn Zalo Official Account</span></span><input type="checkbox" id="bt-zalo-on"'+(c.zalo.on?' checked':'')+'><i></i></label>'+
+        '<label class="sw"><span><b>Zalo Bot</b><span class="m">AI trả lời tin nhắn bot tạo bằng Zalo Bot Creator</span></span><input type="checkbox" id="bt-zbot-on"'+(c.zbot&&c.zbot.on?' checked':'')+'><i></i></label></div>'+
         '<p class="m">Tắt công tắc thì tin vẫn được lưu để nhân viên xem, nhưng AI không tự trả lời.</p>')+
       H.P("Kết nối Messenger (fanpage)",'<div class="formgrid">'+
         botField("bt-meta-page","Page ID (không bắt buộc)","vd 1234567890","text","Điền để chỉ nhận tin của đúng fanpage này.")+
@@ -6556,6 +6563,18 @@ body.tr-open{overflow:hidden}
           'Ở phần Webhooks của Messenger, bấm cấu hình: dán Callback URL ở trên, dán Verify Token, bấm Verify and Save.',
           'Đăng ký (subscribe) các trường <b>messages</b> và <b>message_echoes</b> (để hệ thống biết khi nhân viên nhắn tay mà tạm dừng AI). Gắn fanpage của bạn vào webhook.',
           'Quay lại đây, bấm <b>Kiểm tra kết nối</b>. Lưu ý: khi ứng dụng còn ở chế độ Development, chỉ những người có vai trò trong ứng dụng mới nhắn thử được. Muốn mọi khách nhắn được, ứng dụng cần xin quyền <b>pages_messaging</b> ở chế độ Live (Meta có thể yêu cầu xác minh doanh nghiệp). Meta chỉ cho trả lời trong 24 giờ sau tin cuối của khách.'
+        ]))+
+      H.P("Kết nối Zalo Bot (tạo bằng Zalo Bot Creator)",'<div class="formgrid">'+
+        botField("bt-zbot-token","Bot Token",h.zbot_token||"dán mã vào đây","password",h.zbot_token?"Đã lưu "+esc(h.zbot_token)+". Để trống thì giữ mã cũ.":"Mã này chỉ lưu ở máy chủ, không hiện lại sau khi lưu.")+'</div>'+
+        '<div class="fld"><label>Webhook URL (nút bên dưới tự đăng ký với Zalo, không cần dán tay)</label><div class="bt-url"><code id="bt-url-zbot">'+esc(d.urls.zbot)+'</code><button type="button" class="btn" data-bt="copy" data-t="bt-url-zbot">Sao chép</button></div></div>'+
+        '<div class="formacts"><button type="button" class="btn" data-bt="zbothook">Đăng ký webhook với Zalo</button> '+(h.zbot_hook?'<span class="pill ok">Đã đăng ký</span>':'<span class="pill late">Chưa đăng ký</span>')+'</div>'+
+        steps("Hướng dẫn tạo và kết nối Zalo Bot từng bước",[
+          'Mở ứng dụng <b>Zalo</b> trên điện thoại bằng tài khoản Zalo của bạn (tài khoản cá nhân dùng được). Tìm kiếm <b>Zalo Bot Creator</b> và mở lên.',
+          'Chọn tạo tài khoản Zalo Bot, đặt tên bot (ví dụ tên cửa hàng) rồi xác nhận. Đọc kỹ và tự chấp nhận điều khoản của Zalo.',
+          'Sao chép <b>Bot Token</b> mà Zalo cấp, dán vào ô Bot Token ở trên (mã dài có dấu hai chấm ở giữa).',
+          'Bật công tắc <b>Zalo Bot</b> ở mục Trạng thái, bấm <b>Lưu cài đặt</b> ở cuối trang. Phải lưu trước bước kế tiếp.',
+          'Bấm <b>Đăng ký webhook với Zalo</b>. Hệ thống tự tạo khóa bí mật và báo cho Zalo biết chỗ gửi tin. Sau đó bấm <b>Kiểm tra kết nối</b>.',
+          'Dùng một tài khoản Zalo khác tìm bot theo tên và nhắn thử. Lưu ý: bot chỉ nhắn riêng được (không vào nhóm), và ảnh khách gửi có thể chưa đọc được tùy Zalo. Tin nhắn hiện ở mục Zalo trong Tư vấn khách hàng.'
         ]))+
       H.P("Kết nối Zalo Official Account",'<div class="formgrid">'+
         botField("bt-zalo-app","App ID của ứng dụng Zalo","vd 1234567890123456789","text")+
@@ -6573,7 +6592,7 @@ body.tr-open{overflow:hidden}
         ]))+
       '<section class="panel"><div class="formacts"><button type="button" class="btn pri" data-bt="save"'+(BOT.busy?' disabled':'')+'>Lưu cài đặt</button> <button type="button" class="btn" data-bt="check">Kiểm tra kết nối</button></div><div id="bt-status" class="m" role="status" aria-live="polite"></div></section>'+'</div>':
       H.P("Trạng thái",'<div class="bt-st"><div><b>AI</b> '+(d.ai.name?'<span class="pill ok">'+esc(d.ai.name)+'</span>':'<span class="pill late">Chưa bật</span><span class="m"> Quản lý cao nhất nhập key AI ở Hệ thống, Cài đặt.</span>')+'</div>'+
-        '<div class="bt-line"><b>Messenger</b> <span class="pill '+(c.meta.on?'ok':'late')+'">'+(c.meta.on?'Đang bật':'Đang tắt')+'</span></div><div class="bt-line"><b>Zalo</b> <span class="pill '+(c.zalo.on?'ok':'late')+'">'+(c.zalo.on?'Đang bật':'Đang tắt')+'</span></div>'+'<div class="formacts"><button type="button" class="btn" data-bt="gok">Mở trang Kết nối (Hệ thống)</button></div>')+
+        '<div class="bt-line"><b>Messenger</b> <span class="pill '+(c.meta.on?'ok':'late')+'">'+(c.meta.on?'Đang bật':'Đang tắt')+'</span></div><div class="bt-line"><b>Zalo OA</b> <span class="pill '+(c.zalo.on?'ok':'late')+'">'+(c.zalo.on?'Đang bật':'Đang tắt')+'</span></div><div class="bt-line"><b>Zalo Bot</b> <span class="pill '+(c.zbot&&c.zbot.on?'ok':'late')+'">'+(c.zbot&&c.zbot.on?'Đang bật':'Đang tắt')+'</span></div>'+'<div class="formacts"><button type="button" class="btn" data-bt="gok">Mở trang Kết nối (Hệ thống)</button></div>')+
       H.P("Kiến thức cho AI",'<p>AI chỉ đọc các tệp trong thư mục <b>Chatbot tư vấn</b> ở mục Tài liệu. Tài liệu nội bộ khác, việc, báo giá hay thông tin nhân viên không bao giờ được đưa cho chatbot. Hãy bỏ vào đây: danh sách sản phẩm, bảng giá công khai, chính sách bảo hành, đổi trả, địa chỉ, giờ làm việc, câu hỏi thường gặp.</p>'+
         '<div class="formacts"><button type="button" class="btn pri" data-bt="kbopen">Mở thư mục Chatbot tư vấn</button> <button type="button" class="btn" data-bt="reload">Làm mới danh sách</button></div>'+
         (kbRows.length?H.T(["Tệp","AI đọc được"],kbRows):'<p class="m">Thư mục đang trống, AI sẽ chỉ nói sẽ nhờ nhân viên liên hệ lại. Đọc được: txt, md, csv, json, docx, pdf và ảnh (pdf, ảnh cần dùng Gemini hoặc Claude).</p>'))+
@@ -6609,13 +6628,16 @@ body.tr-open{overflow:hidden}
     }else if(k==="save"&&!BOT.busy){
       var C0=(BOT.data&&BOT.data.cfg)||{meta:{},zalo:{}},num=Number((($("p-"+cur)||document).querySelector("#bt-cap")||{}).value)||C0.daily_cap||500;
       var PG=$("p-"+cur),q1=function(id){return PG?PG.querySelector("#"+id):null},has=function(id){return !!q1(id)},pick=function(id,old){var e=q1(id);return e?e.value:(old==null?"":old)};
-      var cfg={meta:{on:has("bt-meta-on")?q1("bt-meta-on").checked:!!(C0.meta&&C0.meta.on),page_id:pick("bt-meta-page",C0.meta&&C0.meta.page_id)},zalo:{on:has("bt-zalo-on")?q1("bt-zalo-on").checked:!!(C0.zalo&&C0.zalo.on),app_id:pick("bt-zalo-app",C0.zalo&&C0.zalo.app_id)},company:pick("bt-company",C0.company),persona:pick("bt-persona",C0.persona),rules:pick("bt-rules",C0.rules),handoff:pick("bt-handoff",C0.handoff),handoff_msg:pick("bt-hmsg",C0.handoff_msg),daily_cap:Math.max(10,Math.min(5000,num))};
-      var sec2={meta_token:pick("bt-meta-token"),meta_secret:pick("bt-meta-secret"),meta_verify:pick("bt-meta-verify"),zalo_secret:pick("bt-zalo-secret"),zalo_oakey:pick("bt-zalo-oakey"),zalo_refresh:pick("bt-zalo-refresh")};
+      var cfg={meta:{on:has("bt-meta-on")?q1("bt-meta-on").checked:!!(C0.meta&&C0.meta.on),page_id:pick("bt-meta-page",C0.meta&&C0.meta.page_id)},zalo:{on:has("bt-zalo-on")?q1("bt-zalo-on").checked:!!(C0.zalo&&C0.zalo.on),app_id:pick("bt-zalo-app",C0.zalo&&C0.zalo.app_id)},zbot:{on:has("bt-zbot-on")?q1("bt-zbot-on").checked:!!(C0.zbot&&C0.zbot.on)},company:pick("bt-company",C0.company),persona:pick("bt-persona",C0.persona),rules:pick("bt-rules",C0.rules),handoff:pick("bt-handoff",C0.handoff),handoff_msg:pick("bt-hmsg",C0.handoff_msg),daily_cap:Math.max(10,Math.min(5000,num))};
+      var sec2={meta_token:pick("bt-meta-token"),meta_secret:pick("bt-meta-secret"),meta_verify:pick("bt-meta-verify"),zalo_secret:pick("bt-zalo-secret"),zalo_oakey:pick("bt-zalo-oakey"),zalo_refresh:pick("bt-zalo-refresh"),zbot_token:pick("bt-zbot-token")};
       BOT.busy=true;b.disabled=true;botStatus("Đang lưu...");
       botCall("save",{cfg:cfg,secrets:sec2}).then(function(){BOT.busy=false;log("Lưu cài đặt Chatbot tư vấn");persist();toast("Đã lưu cài đặt chatbot.");BOT.data=null;botLoad()}).catch(function(er){BOT.busy=false;b.disabled=false;botStatus("Chưa lưu được: "+er.message,1)});
+    }else if(k==="zbothook"){
+      botStatus("Đang đăng ký webhook với Zalo...");b.disabled=true;
+      botCall("zbot_hook").then(function(){b.disabled=false;log("Đăng ký webhook Zalo Bot");persist();toast("Đã đăng ký webhook với Zalo.");BOT.data=null;botLoad().then(function(){botStatus("Đã đăng ký webhook. Hãy bấm Kiểm tra kết nối rồi nhắn thử cho bot.")})}).catch(function(er){b.disabled=false;botStatus("Chưa đăng ký được: "+er.message,1)});
     }else if(k==="check"){
       botStatus("Đang kiểm tra...");
-      botCall("check").then(function(j){botStatus("Messenger: "+j.meta.msg+"  |  Zalo: "+j.zalo.msg)}).catch(function(er){botStatus("Chưa kiểm tra được: "+er.message,1)});
+      botCall("check").then(function(j){botStatus("Messenger: "+j.meta.msg+"  |  Zalo OA: "+j.zalo.msg+"  |  Zalo Bot: "+(j.zbot?j.zbot.msg:"chưa rõ"))}).catch(function(er){botStatus("Chưa kiểm tra được: "+er.message,1)});
     }else if(k==="test"){
       var q=botVal("bt-q").trim();if(!q){toast("Chưa nhập câu hỏi thử.");return}
       var ans=$("bt-ans");ans.hidden=false;ans.textContent="AI đang trả lời...";b.disabled=true;
