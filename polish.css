@@ -668,4 +668,5 @@ section.panel.rptb .btn{margin-left:auto}
 .hnai{background:var(--accent);color:var(--on-accent)}
 body.ui-photo .hnclock{background:color-mix(in srgb,var(--accent) 82%,transparent)}
 body.ui-photo.ui-glass .hnclock{-webkit-backdrop-filter:blur(var(--ui-blur,16px)) saturate(160%);backdrop-filter:blur(var(--ui-blur,16px)) saturate(160%);border:1px solid rgba(255,255,255,.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 8px 28px rgba(15,25,45,.18)}
+ul.log li.empty{display:block;color:var(--muted);padding:10px 0;font-size:13.5px}
 </style>

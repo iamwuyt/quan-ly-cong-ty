@@ -442,7 +442,8 @@
     $("late").innerHTML=lateList().map(function(x){
       return '<li class="item '+x.s+'"><span class="stripe"></span><div><div class="t">'+x.t+'</div><div class="m">'+x.m+'</div></div><span class="pill '+x.s+'">'+x.p+'</span></li>';
     }).join("");
-    $("ai").innerHTML=logHtml(AI);
+    var d0=new Date(),t0=d0.getFullYear()+"-"+("0"+(d0.getMonth()+1)).slice(-2)+"-"+("0"+d0.getDate()).slice(-2),a0=AILOGS.filter(function(l){var q=new Date(l.at);return q.getFullYear()+"-"+("0"+(q.getMonth()+1)).slice(-2)+"-"+("0"+q.getDate()).slice(-2)===t0}).slice(0,12);
+    $("ai").innerHTML=a0.length?a0.map(function(l){var q=new Date(l.at);return '<li><time>'+("0"+q.getHours()).slice(-2)+":"+("0"+q.getMinutes()).slice(-2)+'</time><span><b>'+esc(l.who||"")+'</b> · '+esc(AIL[l.kind]||l.kind)+': '+esc(l.text)+'</span><span class="pill '+(l.ok?"ok":"late")+'">'+(l.ok?"Xong":"Lỗi")+'</span></li>'}).join(""):'<li class="empty">Hôm nay chưa có lệnh nào giao cho AI. Khi nhân viên hoặc quản lý nhờ AI làm việc, lệnh sẽ hiện ở đây.</li>';
   }
   function renderChips(){
     var all=isBoss()?["Tất cả"].concat(DEPTS):scopeDepts();
