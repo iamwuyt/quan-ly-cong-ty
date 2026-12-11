@@ -370,15 +370,31 @@
     var df=(+h[h.length-1].v[i]||0)-(+f.v[i]||0);
     return '<span class="delta">'+(df>0?"▲ "+df:df<0?"▼ "+(-df):"Không đổi")+(df?' so với '+d+' ngày trước':' so với '+d+' ngày trước')+'</span>';
   }
+  function weekTrend(list){
+    var wd=(new Date(TODAY+"T00:00:00").getDay()+6)%7,ws0=addDays(TODAY,-wd),labels=[],vals=[],last=null;
+    for(var i=0;i<8;i++){
+      var a=addDays(ws0,-7*(7-i)),b=addDays(a,6),tot=0,ok=0;
+      list.forEach(function(t){
+        if(t.due<a||t.due>b||t.due>TODAY)return;
+        if(t.status==="done"){tot++;if(t.ontime!==false)ok++}
+        else if(t.status!=="review"&&t.due<TODAY)tot++;
+      });
+      var v=tot?Math.round(ok/tot*100):last;
+      if(tot)last=v;
+      labels.push(a.slice(8,10)+"/"+a.slice(5,7));vals.push(v);
+    }
+    var k=0;while(k<vals.length&&vals[k]===null)k++;
+    return {labels:labels.slice(k),vals:vals.slice(k)};
+  }
   function renderTrend(svgId,subId,labels,vals,note){
     $(subId).textContent=note;
-    var pos=vals.filter(function(v){return v>0}).length;
+    var pos=vals.length;
     if(pos<2){$(svgId).innerHTML='<text x="260" y="120" text-anchor="middle" fill="currentColor" opacity=".6">Chưa có đủ dữ liệu để vẽ</text>';return}
-    var W=520,H=230,L=46,R=28,T0=16,B=28,lo=60,hi=100,n=vals.length;
+    var W=520,H=230,L=46,R=28,T0=16,B=28,hi=100,mn=Math.min.apply(null,vals),lo=mn>=60?60:Math.max(0,Math.floor(mn/20)*20),n=vals.length;
     var X=function(i){return L+(W-L-R)*i/(n-1)};
     var Y=function(v){return T0+(H-T0-B)*(hi-v)/(hi-lo)};
     var out="";
-    [60,70,80,90,100].forEach(function(g){
+    (lo===60?[60,70,80,90,100]:lo===0?[0,25,50,75,100]:[lo,lo+(100-lo)/4,lo+(100-lo)/2,lo+(100-lo)*3/4,100]).forEach(function(g){
       out+='<line class="grid" x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(g)+'" y2="'+Y(g)+'"/><text x="'+(L-8)+'" y="'+(Y(g)+4)+'" text-anchor="end">'+g+'%</text>';
     });
     var pts=vals.map(function(v,i){return X(i)+","+Y(v)}).join(" ");
@@ -437,7 +453,7 @@
       return '<div class="line"><h3>'+k+'</h3><div class="bar">'+seg(v,lmax,CLS)+'</div><ul>'+
         '<li>Hoàn thành <b>'+v[0]+'</b></li><li>Đang làm <b>'+v[1]+'</b></li><li>Chờ duyệt <b>'+v[2]+'</b></li><li>Trễ hạn <b>'+v[3]+'</b></li></ul></div>';
     }).join("");
-    renderTrend("trend","trend-sub",d.trendLabels,d.trend,d.trendNote);
+    var wt=weekTrend(isBoss()?TASKS:TASKS.filter(function(t){return PEOPLE[t.who].dept===ACC[me].dept}));renderTrend("trend","trend-sub",wt.labels,wt.vals,"Tỷ lệ đúng hạn theo tuần (tính theo hạn của việc), 8 tuần gần nhất");
     renderChips();renderPeople(d);
     $("late").innerHTML=lateList().map(function(x){
       return '<li class="item '+x.s+'"><span class="stripe"></span><div><div class="t">'+x.t+'</div><div class="m">'+x.m+'</div></div><span class="pill '+x.s+'">'+x.p+'</span></li>';
@@ -2563,7 +2579,7 @@
       var note=t.note?'<div class="m">'+esc(t.note)+'</div>':"";
       return '<tr data-open="'+t.id+'" tabindex="0"><td>'+esc(t.title)+prioTag(t)+' '+cmtTag(t)+note+'</td><td>'+dueText(t)+'</td><td><span class="pill '+p[0]+'">'+p[1]+'</span></td><td class="n">'+act+'</td></tr>';
     }).join("");
-    renderTrend("e-trend","e-trend-sub",D.week.trendLabels,e.trend,"Tỷ lệ đúng hạn của "+a.name+", 8 tuần gần nhất");
+    var wt2=weekTrend(mine);renderTrend("e-trend","e-trend-sub",wt2.labels,wt2.vals,"Tỷ lệ đúng hạn của "+a.name+" theo tuần, 8 tuần gần nhất");
     var rl=remList(mine);$("e-ai").innerHTML=rl.length?logHtml(rl):'<li class="empty">Hôm nay chưa có gì cần nhắc. Việc nào sắp đến hạn hoặc bị trả lại để sửa sẽ hiện ở đây.</li>';
   }
   function submitReview(t){t.status="review";t.note="";hist(t,ACC[me].name,"Gửi duyệt");approverKeys(t).forEach(function(k){notify(k,ACC[me].name+" gửi duyệt: "+t.title,{t:t.id})});log("Gửi duyệt: "+t.title)}
