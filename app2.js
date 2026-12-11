@@ -2972,6 +2972,7 @@
   var FD_COL=["#e0245e","#2a7da3","#2e9e6a","#c98a0b","#8b4fd0","#14a3ab","#d9534f","#5b6ee1"];
   function chOther(r){return r.kind==="group"?null:(CH.mem[r.id]||[]).filter(function(u){return u!==me})[0]||null}
   function avSrc(u){return (u&&ACC[u]&&ACC[u].av)||""}
+  function chAvaR(r,txt){return r.kind==='group'&&r.avatar?'<span class="ava2"><img class="avimg" alt="" src="'+esc(r.avatar)+'"></span>':chAva(chOther(r),txt)}
   function chAva(u,txt){var a=avSrc(u);return '<span class="ava2">'+(a?'<img class="avimg" alt="" src="'+esc(a)+'">':txt)+'</span>'}
   function fdAv(u,big){var av=avSrc(u);if(av)return '<span class="fdav'+(big?' big':'')+'" aria-hidden="true"><img class="avimg" alt="" src="'+esc(av)+'"></span>';
     return fdAv0(u,big)}
@@ -4441,7 +4442,7 @@
     if(!chOk()||CH.loading)return Promise.resolve();
     if(CH.me!==me)chReset();
     CH.loading=true;CH.err="";
-    return chSb("chat_members?select=room_id,hidden,chat_rooms(id,kind,name,created_by,created_at)&username=eq."+encodeURIComponent(me)).then(function(rows){
+    return chSb("chat_members?select=room_id,hidden,chat_rooms(id,kind,name,created_by,created_at,avatar)&username=eq."+encodeURIComponent(me)).then(function(rows){
       CH.rooms=(rows||[]).map(function(r){var x=r.chat_rooms;if(x)x.hidden=!!r.hidden;return x}).filter(Boolean);
       var ids=CH.rooms.map(function(r){return r.id});
       if(!ids.length){CH.mem={};CH.ready=true;return}
@@ -4541,7 +4542,7 @@
       h+='<div class="chrooms">'+(rs.length?rs.map(function(r){
         var l=chLast(r.id),n=chUnread(r.id),nm=chRoomName(r);
         var sn=l?((l.sender===me?"Bạn: ":(r.kind==="group"&&l.sender!=="AI"?chName(l.sender).split(" ").pop()+": ":l.sender==="AI"?"AI: ":""))+(l.img&&!l.body?"[Hình ảnh]":l.body)):"Chưa có tin nhắn";
-        return '<button type="button" class="chrow'+(CH.open===r.id?' on':'')+'" data-ch="open" data-r="'+r.id+'">'+chAva(chOther(r),r.kind==="group"?'👥':esc(chInit(nm)))+'<span class="chtx"><b>'+esc(nm)+'</b><span class="m">'+esc(sn.slice(0,60))+'</span></span><span class="chmeta"><span class="m">'+(l?chTime(l.created_at):"")+'</span>'+(n?'<span class="chbd">'+n+'</span>':'')+'</span></button>';
+        return '<button type="button" class="chrow'+(CH.open===r.id?' on':'')+'" data-ch="open" data-r="'+r.id+'">'+chAvaR(r,r.kind==="group"?'👥':esc(chInit(nm)))+'<span class="chtx"><b>'+esc(nm)+'</b><span class="m">'+esc(sn.slice(0,60))+'</span></span><span class="chmeta"><span class="m">'+(l?chTime(l.created_at):"")+'</span>'+(n?'<span class="chbd">'+n+'</span>':'')+'</span></button>';
       }).join(""):'<p class="m" style="padding:10px">'+(CH.ready?'Chưa có đoạn chat nào. Vào Danh bạ và bấm vào một người để nhắn tin, hoặc bấm + Nhóm.':CH.err?'Chưa tải được tin nhắn: '+esc(CH.err)+'<br><button type="button" class="btn" data-ch="retry" style="margin-top:8px">Thử lại</button>':'Đang tải...')+'</p>')+'</div>';
     }else{
       var pp=chPeople(),ks=Object.keys(pp).filter(function(k){return k!==me&&(!q||pp[k].name.toLowerCase().indexOf(q)>=0||(pp[k].phone||"").indexOf(q)>=0)}).sort(function(a,b){return pp[a].name.localeCompare(pp[b].name,"vi")});
@@ -4641,13 +4642,14 @@
     }
     var nm=chRoomName(r),mem=CH.mem[r.id]||[],pp=chPeople();
     var sub=r.kind==="group"?mem.length+" thành viên":(function(){var o=mem.filter(function(u){return u!==me})[0];var p=o&&pp[o];return p&&p.phone?'<a href="tel:'+esc(p.phone.replace(/[^0-9+]/g,""))+'">'+esc(p.phone)+'</a>':(p?esc(p.dept||""):"")})();
-    $("ch-head").innerHTML='<button type="button" class="icon-btn chback" data-ch="back" aria-label="Quay lại danh sách">'+ico("back")+'</button>'+chAva(chOther(r),r.kind==="group"?'👥':esc(chInit(nm)))+'<span class="chtx"><b>'+esc(nm)+'</b><span class="m">'+sub+'</span></span>'+(r.kind==="group"?'<button type="button" class="btn" data-ch="info">Thành viên</button>':'')+'<button type="button" class="btn" data-ch="clear">Xóa chat</button>';
+    $("ch-head").innerHTML='<button type="button" class="icon-btn chback" data-ch="back" aria-label="Quay lại danh sách">'+ico("back")+'</button>'+chAvaR(r,r.kind==="group"?'👥':esc(chInit(nm)))+'<span class="chtx"><b>'+esc(nm)+'</b><span class="m">'+sub+'</span></span>'+(r.kind==="group"?'<button type="button" class="btn" data-ch="info">Thành viên</button>':'')+'<button type="button" class="btn" data-ch="clear">Xóa chat</button>';
     var inf="";
     if(CH.panel==="info"&&r.kind==="group"){
       var lead=r.created_by===me;
       var out=Object.keys(pp).filter(function(k){return mem.indexOf(k)<0});
       inf='<div class="chbox"><b>Thành viên</b>'+(lead?' <span class="m">Bạn là trưởng nhóm: có thể mời và đuổi thành viên.</span>':' <span class="m">Chỉ trưởng nhóm mời hoặc đuổi người. Bạn có thể tự rời nhóm.</span>')+'<ul class="chmem">'+mem.map(function(u){var p=pp[u];return '<li>'+esc(chName(u))+(u===r.created_by?' <span class="chlead">Trưởng nhóm</span>':'')+(p&&p.phone?' · <a href="tel:'+esc(p.phone.replace(/[^0-9+]/g,""))+'">'+esc(p.phone)+'</a>':'')+(lead&&u!==me?' <button type="button" class="btn" data-ch="kick" data-u="'+u+'">Đuổi</button>':'')+'</li>'}).join("")+'</ul>'+
         (lead&&out.length?'<div class="fld"><label for="chi-add">Mời thêm người</label><select id="chi-add"><option value="">Chọn người...</option>'+out.map(function(k){return '<option value="'+k+'">'+esc(pp[k].name)+'</option>'}).join("")+'</select></div>':'')+
+        (lead?'<div class="fld"><label>Ảnh nhóm</label><div style="display:flex;align-items:center;gap:12px">'+chAvaR(r,'👥')+'<label class="btn" style="cursor:pointer">Chọn ảnh<input type="file" id="chi-av" accept="image/*" hidden></label>'+(r.avatar?'<button type="button" class="btn" data-ch="avdel">Gỡ ảnh</button>':'')+'</div><span class="m">Ảnh vuông, tự cắt giữa và thu nhỏ.</span></div>':'')+
         (lead?'<div class="fld"><label for="chi-name">Đổi tên nhóm</label><input type="text" id="chi-name" maxlength="60" value="'+esc(r.name||"")+'"></div>':'')+
         '<div class="formacts">'+(lead?'<button type="button" class="btn pri" data-ch="saveg">Lưu</button> ':'')+'<button type="button" class="btn" data-ch="leave">Rời nhóm</button> <button type="button" class="btn" data-ch="closep">Đóng</button></div></div>';
     }
@@ -4851,6 +4853,9 @@
       if(nn&&nn.value.trim())jobs.push(chRpc("chat_rename",{p_room:rid,p_name:nn.value.trim()}));
       Promise.all(jobs).then(function(){CH.panel="";CH.ready=false;return chLoad()}).then(function(){toast("Đã lưu nhóm.")}).catch(function(er){toast("Chưa lưu được: "+er.message)});
     }
+    else if(k==="avdel"&&rid){
+      chRpc("chat_set_avatar",{p_room:rid,p_avatar:""}).then(function(){CH.ready=false;return chLoad()}).then(function(){toast("Đã gỡ ảnh nhóm.")}).catch(function(er){toast("Chưa gỡ được: "+er.message)});
+    }
     else if(k==="leave"&&rid){
       if(!window.confirm("Rời nhóm này? Bạn sẽ không còn xem được tin nhắn của nhóm."))return;
       chRpc("chat_leave",{p_room:rid}).then(function(){CH.open=null;CH.view="list";CH.panel="";CH.ready=false;return chLoad()}).catch(function(er){toast("Chưa rời được: "+er.message)});
@@ -4868,7 +4873,19 @@
   });
   $("p-tinnhan").addEventListener("mousedown",function(e){var mb=e.target.closest("[data-mn]");if(mb){e.preventDefault();mnPick(Number(mb.getAttribute("data-mn")))}});
   $("p-tinnhan").addEventListener("click",function(e){if(e.target.id==="ch-in")mnShow()});
-  $("p-tinnhan").addEventListener("change",function(e){if(e.target.id==="ch-file"&&e.target.files&&e.target.files[0])chSendImg(e.target.files[0])});
+  $("p-tinnhan").addEventListener("change",function(e){
+    if(e.target.id==="chi-av"&&e.target.files&&e.target.files[0]){
+      var f0=e.target.files[0],rid0=CH.open;e.target.value="";
+      if(!/^image\//.test(f0.type)||!rid0)return toast("Hãy chọn một tệp ảnh.");
+      var u0=URL.createObjectURL(f0),im0=new Image();
+      im0.onload=function(){
+        var s=Math.min(im0.width,im0.height),c0=document.createElement("canvas");c0.width=c0.height=160;
+        var x0=c0.getContext("2d");x0.fillStyle="#fff";x0.fillRect(0,0,160,160);x0.drawImage(im0,(im0.width-s)/2,(im0.height-s)/2,s,s,0,0,160,160);
+        var d0=c0.toDataURL("image/jpeg",.8);URL.revokeObjectURL(u0);
+        chRpc("chat_set_avatar",{p_room:rid0,p_avatar:d0}).then(function(){CH.ready=false;return chLoad()}).then(function(){toast("Đã đổi ảnh nhóm.")}).catch(function(er){toast("Chưa đổi được: "+er.message)});
+      };
+      im0.onerror=function(){URL.revokeObjectURL(u0);toast("Không đọc được ảnh này.")};im0.src=u0;return;
+    }if(e.target.id==="ch-file"&&e.target.files&&e.target.files[0])chSendImg(e.target.files[0])});
   $("p-tinnhan").addEventListener("keydown",function(e){
     if(e.target.id==="ch-in"&&MN.items.length&&$("ch-mn")&&!$("ch-mn").hidden){
       if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();MN.sel=(MN.sel+(e.key==="ArrowDown"?1:MN.items.length-1))%MN.items.length;mnShow();return}
