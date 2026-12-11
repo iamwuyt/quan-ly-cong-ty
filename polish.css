@@ -603,4 +603,35 @@ body.ui-fs-2 #dash-view{zoom:1.1}
   #dash-view .wrap{padding-bottom:84px}
   .toast{bottom:84px}
 }
+.navhd{margin-top:10px;padding:6px 12px 2px}
+.navhd:first-child{margin-top:0}
+.kpi .spk{position:absolute;right:14px;top:16px;color:var(--kc,var(--accent));opacity:.9}
+@media (min-width:0){
+  .hero{display:block;position:relative;overflow:hidden;border:1px solid var(--line);border-radius:18px;color:#12182B;background:var(--surface)}
+  .hero-0{color:var(--ink)}
+  .hero-1{background:#e6edf8}.hero-2{background:#f2ede4}
+  .hero-in{position:relative;padding:16px;display:flex;flex-direction:column;gap:6px}
+  .hero-3 .hero-in{margin:8px;border-radius:13px;background:rgba(255,255,255,.58);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.75)}
+  .hero-sub{font-size:13px;opacity:.85}
+  .hero-big{display:flex;align-items:baseline;gap:8px}
+  .hero-big b{font-size:38px;line-height:1;font-weight:700}
+  .hero-big span{font-size:14px;font-weight:600}
+  .hero-act{display:flex;align-items:center;margin-top:8px;gap:2px}
+  .hero-act .btn{margin-right:auto;min-height:44px}
+  .hero-chips{display:flex;align-items:center}
+  .hero-chip{width:44px;height:44px;border:0;background:transparent;padding:0;display:grid;place-items:center;cursor:pointer}
+  .hero-chip span{width:24px;height:24px;border-radius:50%;box-sizing:border-box;border:2px solid #aab4c8;display:block}
+  .hero-chip.on span{border-color:var(--accent)}
+  .hero-chip.c0 span{background:#fff}.hero-chip.c1 span{background:#e6edf8}.hero-chip.c2 span{background:#f2ede4}.hero-chip.c3 span{background:#c9d6ee}
+}
+@media (min-width:0){
+  .hero-3 .hero-in{border-radius:26px;border:2px solid rgba(255,255,255,.7);background:rgba(255,255,255,.5);-webkit-backdrop-filter:blur(var(--ui-blur,14px));backdrop-filter:blur(var(--ui-blur,14px))}
+  .hero-glass{background:transparent;border:0;overflow:visible}
+  .hero-glass .hero-in{margin:0}
+}
+@media (min-width:761px){
+  .hero-in{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 28px;padding:18px 22px}
+  .hero-act{margin:0 0 0 auto}
+  .hero-act .btn{margin-right:0}
+}
 </style>

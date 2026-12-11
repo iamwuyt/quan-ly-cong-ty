@@ -843,6 +843,37 @@ body.ui-fs-2 #dash-view{zoom:1.1}
   #dash-view .wrap{padding-bottom:84px}
   .toast{bottom:84px}
 }
+.navhd{margin-top:10px;padding:6px 12px 2px}
+.navhd:first-child{margin-top:0}
+.kpi .spk{position:absolute;right:14px;top:16px;color:var(--kc,var(--accent));opacity:.9}
+@media (min-width:0){
+  .hero{display:block;position:relative;overflow:hidden;border:1px solid var(--line);border-radius:18px;color:#12182B;background:var(--surface)}
+  .hero-0{color:var(--ink)}
+  .hero-1{background:#e6edf8}.hero-2{background:#f2ede4}
+  .hero-in{position:relative;padding:16px;display:flex;flex-direction:column;gap:6px}
+  .hero-3 .hero-in{margin:8px;border-radius:13px;background:rgba(255,255,255,.58);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.75)}
+  .hero-sub{font-size:13px;opacity:.85}
+  .hero-big{display:flex;align-items:baseline;gap:8px}
+  .hero-big b{font-size:38px;line-height:1;font-weight:700}
+  .hero-big span{font-size:14px;font-weight:600}
+  .hero-act{display:flex;align-items:center;margin-top:8px;gap:2px}
+  .hero-act .btn{margin-right:auto;min-height:44px}
+  .hero-chips{display:flex;align-items:center}
+  .hero-chip{width:44px;height:44px;border:0;background:transparent;padding:0;display:grid;place-items:center;cursor:pointer}
+  .hero-chip span{width:24px;height:24px;border-radius:50%;box-sizing:border-box;border:2px solid #aab4c8;display:block}
+  .hero-chip.on span{border-color:var(--accent)}
+  .hero-chip.c0 span{background:#fff}.hero-chip.c1 span{background:#e6edf8}.hero-chip.c2 span{background:#f2ede4}.hero-chip.c3 span{background:#c9d6ee}
+}
+@media (min-width:0){
+  .hero-3 .hero-in{border-radius:26px;border:2px solid rgba(255,255,255,.7);background:rgba(255,255,255,.5);-webkit-backdrop-filter:blur(var(--ui-blur,14px));backdrop-filter:blur(var(--ui-blur,14px))}
+  .hero-glass{background:transparent;border:0;overflow:visible}
+  .hero-glass .hero-in{margin:0}
+}
+@media (min-width:761px){
+  .hero-in{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 28px;padding:18px 22px}
+  .hero-act{margin:0 0 0 auto}
+  .hero-act .btn{margin-right:0}
+}
 </style>
 
 
@@ -1498,8 +1529,19 @@ body.ui-fs-2 #dash-view{zoom:1.1}
     {id:"tailieu",l:"Tài liệu",i:"folder"},
     {id:"g:ai",l:"Trợ lý AI",i:"spark"}
   ];
+  var NAVG={trangchu:0,dashboard:0,homnay:0,mytasks:0,tinnhan:0,"g:quanly":0,"g:vanhanh":0,"g:nhansu":0,"g:banhang":1,"g:tuvan":1,"g:gocct":2,"g:congcu":2,tailieu:2,"g:ai":2,"g:hethong":3,matkhau:3};
+  var NAVGN=["Công việc","Khách hàng","Công ty và công cụ","Hệ thống"];
   function navHtml(list){
-    return list.map(function(it){
+    var arr=list.map(function(it,i){return {it:it,i:i,g:NAVG[it.id]!==undefined?NAVG[it.id]:2}});
+    arr.sort(function(a,b){return a.g-b.g||a.i-b.i});
+    var multi=arr.some(function(x){return x.g!==arr[0].g}),lastg=-1;
+    return arr.map(function(x){
+      var hd=(multi&&x.g!==lastg)?'<div class="sb-label navhd">'+NAVGN[x.g]+'</div>':'';lastg=x.g;
+      return hd+navItemHtml(x.it);
+    }).join("");
+  }
+  function navItemHtml(it){
+    return [it].map(function(it){
       var bd=it.badge?'<span class="badge" id="badge-'+it.badge+'" hidden></span>':'';
       var soon=it.id.indexOf("g:")!==0&&!LIVE[it.id];
       return '<button type="button" class="nav'+(soon?' soon':'')+'" data-go="'+it.id+'" title="'+it.l+(soon?' (Sắp có)':'')+'">'+ico(it.i)+'<span class="t">'+it.l+'</span>'+(soon?'<span class="tg">Sắp có</span>':bd)+'</button>';
@@ -1599,8 +1641,29 @@ body.ui-fs-2 #dash-view{zoom:1.1}
   }
   function kpiHtml(ks){
     return ks.map(function(k){
-      return '<div class="kpi" data-k="'+k[0]+'"><span class="lab">'+k[1]+'</span><span class="val">'+k[2]+'</span>'+k[3]+'</div>';
+      return '<div class="kpi" data-k="'+k[0]+'"><span class="lab">'+k[1]+'</span><span class="val">'+k[2]+'</span>'+k[3]+(k[4]||"")+'</div>';
     }).join("");
+  }
+  /* lịch sử số liệu theo ngày (lưu trong tài khoản) để vẽ biểu đồ nhỏ và so với những ngày trước */
+  function khRec(vals){
+    var a=ACC[me];if(!a)return null;
+    var kh=a.kh||{},ch=false,p=kh[TODAY];
+    if(!p||p.join()!==vals.join()){kh[TODAY]=vals;ch=true}
+    var ks=Object.keys(kh).sort();while(ks.length>21){delete kh[ks.shift()];ch=true}
+    if(ch){a.kh=kh;persist()}
+    return ks.slice(-7).map(function(d){return {d:d,v:kh[d]}});
+  }
+  function khSpark(h,i){
+    if(!h||h.length<2)return "";
+    var v=h.map(function(r){return +r.v[i]||0}),mn=Math.min.apply(null,v),mx=Math.max.apply(null,v),rg=mx-mn||1;
+    var pts=v.map(function(y,j){return (j*(80/(v.length-1))+3).toFixed(1)+","+(28-((y-mn)/rg)*22).toFixed(1)}).join(" ");
+    return '<svg class="spk" width="86" height="32" viewBox="0 0 86 32" fill="none" aria-hidden="true"><polyline points="'+pts+'" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  }
+  function khDelta(h,i,base){
+    if(!h||h.length<2)return base;
+    var f=h[0],d=Math.round((new Date(TODAY)-new Date(f.d))/864e5);if(d<1)return base;
+    var df=(+h[h.length-1].v[i]||0)-(+f.v[i]||0);
+    return '<span class="delta">'+(df>0?"▲ "+df:df<0?"▼ "+(-df):"Không đổi")+(df?' so với '+d+' ngày trước':' so với '+d+' ngày trước')+'</span>';
   }
   function renderTrend(svgId,subId,labels,vals,note){
     $(subId).textContent=note;
@@ -4820,13 +4883,23 @@ body.ui-fs-2 #dash-view{zoom:1.1}
     var p=pillOf(t);
     return '<li class="req"><div data-open="'+t.id+'" tabindex="0" role="button"><div class="t">'+esc(t.title)+'</div><div class="m">'+(who?esc(t.who)+' · ':'')+dueText(t)+'</div></div><span class="pill '+p[0]+'">'+p[1]+'</span></li>';
   }
+  function heroHtml(n,go){
+    var o=[["Trắng"],["Xanh nhạt"],["Be ấm"],["Ảnh của bạn"]],sel=UI.hero,st="";
+    var glass=false;
+    if(sel===3&&UI.photo){if(UI.bg===4)glass=true;else st='background-image:url(&quot;'+UI.photo+'&quot;);background-size:cover;background-position:center'}
+    else if(sel===3)sel=0;
+    var cl="hero hero-"+sel+(glass?" hero-glass":"");
+    return '<section class="'+cl+'" style="'+st+'"><div class="hero-in"><div class="hero-sub">Hôm nay bạn cần chú ý</div>'+
+      '<div class="hero-big"><b>'+n[0]+'</b><span>việc trễ hạn</span></div><div class="hero-sub">'+(n[1]?"và "+n[1]+(isBoss()?" việc đang chờ bạn duyệt":" việc đang chờ duyệt"):"Không có việc nào chờ duyệt")+'</div>'+
+      '<div class="hero-act"><button type="button" class="btn pri" data-go="'+go+'">Xử lý ngay</button></div></div></section>';
+  }
   function renderHome(){
     var a=ACC[me];if(!a)return;
     var boss=isBoss(),hr=new Date().getHours();
     var greet=hr<11?"Chào buổi sáng":hr<14?"Chào buổi trưa":hr<18?"Chào buổi chiều":"Chào buổi tối";
     var mine=TASKS.filter(function(t){return t.who===a.who});
     var open=mine.filter(function(t){return t.status==="new"||t.status==="doing"});
-    var kp,list,ltitle,lempty;
+    var kp,list,ltitle,lempty,heroN=[0,0],heroGo="trangchu";
     if(boss){
       var all=TASKS.filter(function(t){return t.status!=="done"});
       var wk=wkData();
@@ -4836,14 +4909,18 @@ body.ui-fs-2 #dash-view{zoom:1.1}
         ["ontime","Người còn rảnh",String(wk.filter(function(x){return x.lv==="free"}).length),'<span class="delta">'+wk.filter(function(x){return x.lv==="over"}).length+' người quá tải</span>']];
       list=TASKS.filter(isLate).sort(cmp).slice(0,6).map(function(t){return homeTask(t,true)});
       ltitle="Việc đang trễ hạn";lempty="Không có việc nào trễ hạn.";
+      heroN=[all.filter(isLate).length,reviewCount()];heroGo="choduyet";
     }else{
       kp=[["late","Trễ hạn",String(open.filter(isLate).length),'<span class="delta">làm trước</span>'],
         ["review","Hạn hôm nay",String(open.filter(function(t){return t.due===TODAY}).length),'<span class="delta">cần xong trong ngày</span>'],
         ["doing","Việc đang mở",String(open.length),'<span class="delta">'+mine.filter(function(t){return t.status==="review"}).length+' việc chờ duyệt</span>'],
         ["ontime","Đã hoàn thành",String(mine.filter(function(t){return t.status==="done"}).length),'<span class="delta">từ đầu đến giờ</span>']];
       list=open.sort(cmp).slice(0,6).map(function(t){return homeTask(t,false)});
+      heroN=[open.filter(isLate).length,mine.filter(function(t){return t.status==="review"}).length];heroGo="mytasks";
       ltitle="Việc cần làm của tôi";lempty="Hiện bạn không có việc nào đang mở.";
     }
+    var kh=khRec(kp.map(function(k){return parseInt(k[2],10)||0}));
+    kp=kp.map(function(k,i){return [k[0],k[1],k[2],khDelta(kh,i,k[3]),khSpark(kh,i)]});
     var nf=(NOTIF[me]||[]).slice(0,5);
     var nfH=nf.length?'<ul class="hb">'+nf.map(function(n){return '<li><b>'+esc(ago(n))+'</b><span>'+esc(n.t)+'</span><em>'+(n.u?'Mới':'Đã xem')+'</em></li>'}).join("")+'</ul>':'<p class="m">Chưa có thông báo nào.</p>';
     var fdH;
@@ -4859,6 +4936,7 @@ body.ui-fs-2 #dash-view{zoom:1.1}
     var quick=boss?[["giaoviec","Giao việc mới",1],["choduyet","Chờ duyệt"],["taiquan","Khối lượng việc"],["bantin","Bảng tin"]]:[["mytasks","Việc của tôi",1],["homnay","Hôm nay"],["bantin","Bảng tin"],["tinnhan","Tin nhắn"]];
     quick=quick.filter(function(q){return allowed(q[0])});
     $("p-trangchu").innerHTML='<header class="top"><div><h1>'+greet+', '+esc(a.name)+'</h1><p>'+esc(weekLabel())+(boss?'. Tổng quan của cả công ty.':'. Việc của bạn hôm nay.')+'</p></div></header>'+
+      heroHtml(heroN,heroGo)+
       '<section class="kpis">'+kpiHtml(kp)+'</section>'+
       '<div class="formacts">'+quick.map(function(q){return '<button type="button" class="btn'+(q[2]?' pri':'')+'" data-go="'+q[0]+'">'+q[1]+'</button>'}).join("")+'</div>'+
       '<div class="grid2"><section class="panel"><h2>'+ltitle+'</h2>'+(list.length?'<ul class="cdlist">'+list.join("")+'</ul>':'<p class="m">'+lempty+'</p>')+'</section>'+
@@ -6783,15 +6861,19 @@ body.ui-fs-2 #dash-view{zoom:1.1}
   var UI_BG=[{n:"Mặc định",c:"",sw:"#f3f5f7"},{n:"Xanh nhạt",c:"#e6edf8",sw:"#e6edf8"},{n:"Be ấm",c:"#f2ede4",sw:"#f2ede4"},{n:"Tối",c:"dark",sw:"#0f151b"},{n:"Ảnh của bạn",c:"photo",sw:"#c9d6ee"}];
   var UI_BL=[["Nhẹ",6,88],["Vừa",16,78],["Mạnh",28,68]];
   var UI_FS=["Nhỏ","Vừa","Lớn"];
-  var UI={acc:0,bg:0,fs:1,bl:1,photo:""},UIB=false;
+  var UI={acc:0,bg:0,fs:1,bl:1,hero:0,photo:""},UIB=false;
   function uiKey(){return "qlct-ui-"+(me||"")}
   function uiLoad(){
     var o=null;try{o=JSON.parse(localStorage.getItem(uiKey())||"null")}catch(e){}
-    UI={acc:0,bg:0,fs:1,bl:1,photo:""};
+    UI={acc:0,bg:0,fs:1,bl:1,hero:0,photo:""};
     if(o)Object.keys(UI).forEach(function(k){if(o[k]!==undefined)UI[k]=o[k]});
-    if(!UI_ACC[UI.acc])UI.acc=0;if(!UI_BG[UI.bg])UI.bg=0;if(UI.bg===4&&!UI.photo)UI.bg=0;
+    var so=ACC[me]&&ACC[me].ui;
+    if(so)["acc","bg","fs","bl","hero"].forEach(function(k){if(so[k]!==undefined)UI[k]=so[k]});
+    if(!UI_ACC[UI.acc])UI.acc=0;if(!UI_BG[UI.bg])UI.bg=0;if(UI.bg===4&&!UI.photo)UI.bg=0;if(!(UI.hero>=0&&UI.hero<=3))UI.hero=0;
   }
-  function uiSave(){try{localStorage.setItem(uiKey(),JSON.stringify(UI));return true}catch(e){toast("Bộ nhớ trình duyệt đầy, chưa lưu được lựa chọn này.");return false}}
+  function uiSave(){try{localStorage.setItem(uiKey(),JSON.stringify(UI));
+      if(ACC[me]){var s={acc:UI.acc,bg:UI.bg,fs:UI.fs,bl:UI.bl,hero:UI.hero},o=ACC[me].ui;if(!o||JSON.stringify(o)!==JSON.stringify(s)){ACC[me].ui=s;persist()}}
+      return true}catch(e){toast("Bộ nhớ trình duyệt đầy, chưa lưu được lựa chọn này.");return false}}
   function uiApply(){
     var r=document.documentElement,b=document.body,bg=UI_BG[UI.bg]||UI_BG[0],ac=UI_ACC[UI.acc]||UI_ACC[0];
     var sysDark=false;try{sysDark=window.matchMedia("(prefers-color-scheme:dark)").matches}catch(e){}
@@ -6809,7 +6891,7 @@ body.ui-fs-2 #dash-view{zoom:1.1}
     b.classList.remove("ui-fs-0","ui-fs-2");if(UI.fs===0)b.classList.add("ui-fs-0");if(UI.fs===2)b.classList.add("ui-fs-2");
     var mt=document.querySelector('meta[name="theme-color"]');if(mt)mt.setAttribute("content",dark?"#0f151b":(ac.c||"#18506f"));
   }
-  function uiReset(){UI={acc:0,bg:0,fs:1,bl:1,photo:""};uiApply()}
+  function uiReset(){UI={acc:0,bg:0,fs:1,bl:1,hero:0,photo:""};uiApply()}
   function uiCut(file){
     return new Promise(function(res,rej){
       var u=URL.createObjectURL(file),im=new Image();
@@ -6837,18 +6919,24 @@ body.ui-fs-2 #dash-view{zoom:1.1}
         '<div><div class="m" style="margin-bottom:6px">Lớp mờ phía trên ảnh, giúp chữ dễ đọc</div><div class="uirow">'+UI_BL.map(function(l,i){return '<button type="button" class="btn'+(i===UI.bl?' pri':'')+'" data-ui="bl:'+i+'" aria-pressed="'+(i===UI.bl)+'">'+l[0]+'</button>'}).join("")+'</div></div>'+
         (UI.photo?'<div class="uirow"><button type="button" class="btn" data-ui="nophoto">Gỡ ảnh nền</button></div>':'')+'</div>');
     }
+    var heroOpts=["Trắng","Xanh nhạt","Be ấm","Ảnh của bạn"].map(function(n,i){
+      var sw=["#ffffff","#e6edf8","#f2ede4","#c9d6ee"][i];
+      return '<button type="button" class="uibg'+(i===UI.hero?' on':'')+'" data-ui="hero:'+i+'" aria-pressed="'+(i===UI.hero)+'"><span class="sw" style="background:'+sw+'"></span>'+n+'</button>';
+    }).join("");
     var fs=UI_FS.map(function(n,i){return '<button type="button" class="btn'+(i===UI.fs?' pri':'')+'" data-ui="fs:'+i+'" aria-pressed="'+(i===UI.fs)+'">'+n+'</button>'}).join("");
-    pg("giaodien","Giao diện","Chọn màu, nền và cỡ chữ cho riêng bạn. Đổi là áp dụng ngay, lưu theo tài khoản trên thiết bị này.",
+    pg("giaodien","Giao diện","Chọn màu, nền và cỡ chữ cho riêng bạn. Đổi là áp dụng ngay, lưu theo tài khoản của bạn.",
       H.P("Màu chủ đạo",'<div class="uirow">'+acc+'</div>','Dùng cho nút chính, mục đang chọn ở menu và thanh tiến độ.')+
       H.P("Nền",'<div class="uirow">'+bgs+'</div>','Nền phẳng một màu. “Tối” đổi cả giao diện sang nền tối. “Mặc định” theo cài đặt của máy.')+
       photo+
+      H.P("Nền thẻ “việc trễ hạn” trên trang chủ",'<div class="uirow">'+heroOpts+'</div>','Thẻ tóm tắt ở đầu trang chủ, dùng chung cho máy tính và điện thoại. Chữ trong thẻ luôn màu đen cho dễ đọc.')+
       H.P("Cỡ chữ",'<div class="uirow">'+fs+'</div>')+
-      '<p class="m">Lựa chọn giao diện chỉ lưu trên thiết bị này, không ảnh hưởng người khác.</p>');
+      '<p class="m">Màu, nền và cỡ chữ đi theo tài khoản của bạn trên mọi thiết bị. Riêng ảnh nền chỉ lưu trên thiết bị đã chọn ảnh, máy khác sẽ dùng nền mặc định cho đến khi bạn chọn ảnh ở đó.</p>');
   }
   $("p-giaodien").addEventListener("click",function(e){
     var b=e.target.closest("[data-ui]");if(!b)return;
     var p=b.getAttribute("data-ui").split(":"),k=p[0],v=+p[1];
     if(k==="acc")UI.acc=v;
+    else if(k==="hero"){if(v===3&&!UI.photo){toast("Chưa có ảnh. Chọn nền “Ảnh của bạn” ở mục Nền phía trên để thêm ảnh.");return}UI.hero=v}
     else if(k==="bg"){if(v===4&&!UI.photo){UI.bg=4;uiApply();renderGD();toast("Chọn một ảnh để dùng làm nền.");return}UI.bg=v}
     else if(k==="bl")UI.bl=v;
     else if(k==="fs")UI.fs=v;
