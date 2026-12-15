@@ -1554,7 +1554,8 @@ ul.log li.empty{display:block;color:var(--muted);padding:10px 0;font-size:13.5px
   function T(who,title,status,due,prio){return {id:nid++,who:who,title:title,status:status,due:due,prio:prio||"Thường",note:""}}
   var TASKS=[];
   function pad(n){return n<10?"0"+n:""+n}
-  function nowLabel(){var d=new Date();return "Hôm nay "+pad(d.getHours())+":"+pad(d.getMinutes())}
+  function nowLabel(){var d=new Date();return pad(d.getHours())+":"+pad(d.getMinutes())+" "+pad(d.getDate())+"/"+pad(d.getMonth()+1)+"/"+d.getFullYear()}
+  function whenLbl(x){x=String(x==null?"":x);var m=/^Hôm nay (\d\d:\d\d)$/.exec(x);return m?m[1]+" (không rõ ngày)":x}
   function ens(t){
     if(!t.hist)t.hist=[{who:"Anh Sếp",text:"Giao việc cho "+t.who,when:"Đầu tuần"}];
     if(!t.cmts)t.cmts=[];
@@ -3123,7 +3124,7 @@ ul.log li.empty{display:block;color:var(--muted);padding:10px 0;font-size:13.5px
         '<div class="fld"><label for="bc-t">Nội dung báo cáo</label><textarea id="bc-t" rows="12" maxlength="6000"'+(mine&&mine.st==="wait"&&!auto?' disabled':'')+'>'+esc(txt)+'</textarea></div>'+
         '<div class="formacts"><button type="button" class="btn" data-bc="gen"'+((aiCfg()&&!BCBUSY)?'':' disabled')+'>'+(BCBUSY?'AI đang soạn...':'AI soạn bản nháp')+'</button> <button type="button" class="btn" data-bc="save">Lưu nháp</button> <button type="button" class="btn pri" data-bc="send">'+(auto?'Lưu và duyệt':'Gửi duyệt')+'</button></div>')+
       (waiting.length?H.P("Báo cáo chờ duyệt",waiting.map(function(r){return '<div class="card"><b>'+esc(r.who)+' · tuần '+fmtDate(r.week)+'</b><div>'+esc(r.text).replace(/\n/g,"<br>")+'</div><div class="fld"><label for="bc-n-'+r.id+'">Ghi chú khi trả lại</label><input type="text" id="bc-n-'+r.id+'" maxlength="120"></div><div class="formacts"><button type="button" class="btn pri" data-bc="ok" data-id="'+r.id+'">Duyệt</button> <button type="button" class="btn" data-bc="back" data-id="'+r.id+'">Trả lại sửa</button></div></div>'}).join("")):'')+
-      (mineList.length?H.P(boss?"Báo cáo đã xử lý":"Các báo cáo của bạn",H.T(["Tuần","Người","Trạng thái","Cập nhật"],mineList.map(function(r){return [fmtDate(r.week),esc(r.who),wrPill(r.st),esc(r.t||"")]}))):''));
+      (mineList.length?H.P(boss?"Báo cáo đã xử lý":"Các báo cáo của bạn",H.T(["Tuần","Người","Trạng thái","Cập nhật"],mineList.map(function(r){return [fmtDate(r.week),esc(r.who),wrPill(r.st),esc(whenLbl(r.t))]}))):''));
   }
   $("p-baocaotuan").addEventListener("input",function(e){if(e.target.id==="bc-t")BCX=e.target.value});
   $("p-baocaotuan").addEventListener("click",function(e){
@@ -3311,7 +3312,7 @@ ul.log li.empty{display:block;color:var(--muted);padding:10px 0;font-size:13.5px
     var pages=Math.max(1,Math.ceil(ls.length/NKPER));if(NKAI.page>pages)NKAI.page=pages;if(NKAI.page<1)NKAI.page=1;
     pg("nhatkyai","Nhật ký AI","AI đã làm gì, cho ai, lúc nào. Chỉ quản lý xem được.",
       H.P("Lọc",'<div class="formgrid"><div class="fld"><label for="nk-w">Người dùng AI</label><select id="nk-w"><option value="">Tất cả</option>'+Object.keys(keys).map(function(k){return '<option value="'+esc(k)+'"'+(NKAI.who===k?' selected':'')+'>'+esc(keys[k]||k)+'</option>'}).join("")+'</select></div><div class="fld"><label for="nk-k">Loại</label><select id="nk-k"><option value="">Tất cả</option>'+Object.keys(kinds).map(function(k){return '<option'+(NKAI.kind===k?' selected':'')+'>'+esc(k)+'</option>'}).join("")+'</select></div></div>')+
-      H.P("Nhật ký ("+ls.length+")",ls.length?H.T(["Lúc","Người","Loại","Nội dung","Kết quả"],ls.slice((NKAI.page-1)*NKPER,NKAI.page*NKPER).map(function(l){return [esc(l.t),esc(l.who),esc(l.kind),esc(l.text),l.ok?H.pl("ok","Xong"):H.pl("late","Lỗi")]}))+
+      H.P("Nhật ký ("+ls.length+")",ls.length?H.T(["Lúc","Người","Loại","Nội dung","Kết quả"],ls.slice((NKAI.page-1)*NKPER,NKAI.page*NKPER).map(function(l){return [esc(l.at?fmtTs(l.at):whenLbl(l.t)),esc(l.who),esc(l.kind),esc(l.text),l.ok?H.pl("ok","Xong"):H.pl("late","Lỗi")]}))+
         (pages>1?'<div class="formacts nkpg"><button type="button" class="btn" data-nkp="prev"'+(NKAI.page<=1?' disabled':'')+'>Trang trước</button><span class="m" role="status">Trang '+NKAI.page+' / '+pages+' · mỗi trang '+NKPER+' lệnh</span><button type="button" class="btn" data-nkp="next"'+(NKAI.page>=pages?' disabled':'')+'>Trang sau</button></div>':''):'<p class="m">Chưa có hoạt động AI nào.</p>'));
   }
   $("p-nhatkyai").addEventListener("change",function(e){
@@ -3336,7 +3337,7 @@ ul.log li.empty{display:block;color:var(--muted);padding:10px 0;font-size:13.5px
     var t=AIRULES.test;
     if(!t)return '<p class="m">Chưa chạy kiểm tra lần nào.</p>';
     var old=AIRULES.rev>t.at;
-    return '<p>'+H.pl(t.pass===t.total?"ok":"late",t.pass+"/"+t.total+" câu đạt")+' <span class="m">Lần gần nhất: '+esc(t.label||"")+'</span></p>'+(old?'<p class="m">Quy tắc đã đổi sau lần kiểm tra này, nên chạy lại.</p>':'');
+    return '<p>'+H.pl(t.pass===t.total?"ok":"late",t.pass+"/"+t.total+" câu đạt")+' <span class="m">Lần gần nhất: '+esc(t.at?fmtTs(t.at):whenLbl(t.label))+'</span></p>'+(old?'<p class="m">Quy tắc đã đổi sau lần kiểm tra này, nên chạy lại.</p>':'');
   }
   function qtTestTable(){
     if(QTT.err)return '<p class="m">'+esc(QTT.err)+'</p>';
@@ -3850,7 +3851,7 @@ ul.log li.empty{display:block;color:var(--muted);padding:10px 0;font-size:13.5px
   /* nhật ký thao tác: chỉ quản lý xem */
   var NK={q:"",who:"",st:"",rng:"7",n:50};
   function nkFull(x){
-    if(!x.ts)return esc(x.t||"");
+    if(!x.ts)return esc(whenLbl(x.t));
     var d=new Date(x.ts);return pad(d.getHours())+":"+pad(d.getMinutes())+":"+pad(d.getSeconds())+" · "+pad(d.getDate())+"/"+pad(d.getMonth()+1)+"/"+d.getFullYear();
   }
   function nkList(){
@@ -5120,12 +5121,12 @@ ul.log li.empty{display:block;color:var(--muted);padding:10px 0;font-size:13.5px
       '<dt>Trạng thái</dt><dd><span class="pill '+p[0]+'">'+p[1]+'</span>'+prioTag(t)+'</dd>'+
       (prioOf(t)?'<dt>Ưu tiên</dt><dd>'+prioOf(t)+'</dd>':'')+'<dt>Mảng</dt><dd>'+lineOf(t)+'</dd>'+(t.note?'<dt>Ghi chú</dt><dd>'+esc(t.note)+'</dd>':'')+'</dl>'+(drDel===t.id?"":editTaskBlock(t))+((drEdit===t.id||drDel===t.id)?delTaskBlock(t):"")+
       myActBlock(t)+rptBlock(t)+'<h3>Trao đổi ('+t.cmts.length+')</h3><ul class="cms">'+(t.cmts.length?t.cmts.map(function(c){
-        return '<li class="cm"><div class="m"><b>'+esc(c.who)+'</b> · '+c.when+'</div>'+(c.text?'<div>'+esc(c.text)+'</div>':'')+(c.file?'<div class="att">Đính kèm: '+(c.fpath?'<a href="#" data-cmopen="'+esc(c.fpath)+'" data-n="'+esc(c.file)+'">'+esc(c.file)+'</a> <span class="m">· đã lưu trong Tài liệu</span>':esc(c.file)+' <span class="m">(file này gửi trước khi có tính năng lưu, không mở được)</span>')+'</div>':'')+'</li>';
+        return '<li class="cm"><div class="m"><b>'+esc(c.who)+'</b> · '+esc(whenLbl(c.when))+'</div>'+(c.text?'<div>'+esc(c.text)+'</div>':'')+(c.file?'<div class="att">Đính kèm: '+(c.fpath?'<a href="#" data-cmopen="'+esc(c.fpath)+'" data-n="'+esc(c.file)+'">'+esc(c.file)+'</a> <span class="m">· đã lưu trong Tài liệu</span>':esc(c.file)+' <span class="m">(file này gửi trước khi có tính năng lưu, không mở được)</span>')+'</div>':'')+'</li>';
       }).join(""):'<li class="empty">Chưa có trao đổi. Viết bên dưới để trao đổi ngay trên việc này.</li>')+'</ul>'+
       '<div class="cmform"><textarea id="dr-text" rows="3" placeholder="Viết bình luận..." aria-label="Bình luận"></textarea>'+
       '<div class="cmrow"><label class="btn" for="dr-file">Gắn file</label><input type="file" id="dr-file" hidden><span class="m" id="dr-fname"></span><button type="button" class="btn pri" id="dr-send">Gửi</button></div></div>'+
       '<h3>Lịch sử thay đổi</h3><ul class="hist">'+t.hist.slice().reverse().map(function(x){
-        return '<li><span>'+esc(x.text)+'</span><span class="m">'+esc(x.who)+' · '+x.when+'</span></li>';
+        return '<li><span>'+esc(x.text)+'</span><span class="m">'+esc(x.who)+' · '+esc(whenLbl(x.when))+'</span></li>';
       }).join("")+'</ul>';
   }
   function openTask(id){
@@ -7735,7 +7736,7 @@ ul.log li.empty{display:block;color:var(--muted);padding:10px 0;font-size:13.5px
     if(mine&&allowed("hientruong")&&LIVE.hientruong)can.push('<button type="button" class="btn" data-rpt="new:fh">Lập báo cáo hiện trường</button>');
     var rfh="";
     if(t.rep){
-      rfh='<h3>Báo cáo công việc</h3><p class="m">'+esc(t.rep.who)+' · '+esc(t.rep.when)+'</p><dl class="meta">'+t.rep.vals.map(function(v){return '<dt>'+esc(v[0])+'</dt><dd>'+esc(v[1])+'</dd>'}).join("")+'</dl>';
+      rfh='<h3>Báo cáo công việc</h3><p class="m">'+esc(t.rep.who)+' · '+esc(whenLbl(t.rep.when))+'</p><dl class="meta">'+t.rep.vals.map(function(v){return '<dt>'+esc(v[0])+'</dt><dd>'+esc(v[1])+'</dd>'}).join("")+'</dl>';
     }else if(mine&&t.rf&&t.rf.length){
       rfh='<h3>Form báo cáo công việc</h3><div class="stack">'+t.rf.map(function(r,i){
         var inp=r[1]==="yesno"?'<select id="rf-'+i+'"><option value="">Chọn…</option><option>Có</option><option>Không</option></select>':'<input id="rf-'+i+'" type="'+(r[1]==="number"?"number":"text")+'" maxlength="300">';
