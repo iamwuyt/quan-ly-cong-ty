@@ -742,9 +742,9 @@
     try{[SKEY,BKEY,TSKEY,SESKEY,GKEY].forEach(function(k){localStorage.removeItem(k)})}catch(e){}
   }
   function fnCall(action,payload){
-    var go=function(){
+    var go=function(retry){
       var h={"apikey":SB_KEY,"Content-Type":"application/json"};if(AUTH&&AUTH.at)h["Authorization"]="Bearer "+AUTH.at;
-      return fetch(SB_URL+"/functions/v1/qlct",{method:"POST",headers:h,body:JSON.stringify(Object.assign({action:action},payload||{}))}).then(function(r){return r.json().catch(function(){return {}}).then(function(j){if(!r.ok||j.error)throw new Error(j.error||j.message||("lỗi "+r.status));return j})}).catch(function(er){try{if(action!=="bootstrap")log("Lỗi máy chủ ("+action+"): "+String(er&&er.message||er).slice(0,160),false,undefined,"error")}catch(x){}throw er});
+      return fetch(SB_URL+"/functions/v1/qlct",{method:"POST",headers:h,body:JSON.stringify(Object.assign({action:action},payload||{}))}).then(function(r){return r.json().catch(function(){return {}}).then(function(j){if(r.status===401&&!retry&&action!=="bootstrap"&&AUTH&&AUTH.rt){return authRefresh().then(function(ok){if(ok)return go(true);throw new Error(j.error||"lỗi 401")})}if(!r.ok||j.error)throw new Error(j.error||j.message||("lỗi "+r.status));return j})}).catch(function(er){try{if(action!=="bootstrap")log("Lỗi máy chủ ("+action+"): "+String(er&&er.message||er).slice(0,160),false,undefined,"error")}catch(x){}throw er});
     };
     return action==="bootstrap"?go():authEnsure().then(go);
   }
@@ -2462,7 +2462,7 @@
     var has=l.some(function(m){return m.id===cur});
     return '<select data-akl="'+id+'" aria-label="Chọn model" style="width:170px">'+(has?'':'<option value="">— chọn model —</option>')+l.map(function(m){return '<option value="'+esc(m.id)+'"'+(m.id===cur?' selected':'')+'>'+esc(m.id)+(m.label&&m.label!==m.id?' · '+esc(m.label):'')+'</option>'}).join("")+'</select>';
   }
-  function aiKeysLoad(){return fnCall("ai_keys").then(function(j){AIKEYS=j;return j}).catch(function(){AIKEYS=null})}
+  var AIKERR="";function aiKeysLoad(){return fnCall("ai_keys").then(function(j){AIKEYS=j;AIKERR="";return j}).catch(function(er){AIKEYS=null;AIKERR=String(er&&er.message||er||"lỗi")})}
   function aiKeysPanel(){
     if(!isSuper())return H.P("Kết nối AI",'<p class="m">Key AI nằm trên máy chủ và chỉ quản lý cao nhất xem hoặc đổi được. '+(AISERVER?'Hiện AI đang bật: '+esc(AISERVER.name||"")+'.':'Hiện AI chưa được bật.')+'</p>');
     var okm=secMsg&&/^AI/.test(secMsg)?secMsg:"";
@@ -2471,7 +2471,7 @@
         '<input type="text" data-akm="'+x.id+'" value="'+esc(x.model)+'" maxlength="80" aria-label="Model '+esc(x.name)+'" style="width:170px"><br>'+(x.has?'<span id="ak-ml-'+x.id+'">'+aiModelSel(x.id,x.model)+'</span><br>':'')+'<input type="password" data-akk="'+x.id+'" autocomplete="off" maxlength="400" placeholder="'+(x.has?'Dán key mới để thay':'Dán key vào đây')+'" aria-label="Key '+esc(x.name)+'" style="width:170px">',
         '<button type="button" class="btn pri" data-ak="save" data-p="'+x.id+'">Lưu</button> '+(x.has?'<button type="button" class="btn" data-ak="models" data-p="'+x.id+'">Tải model</button> <button type="button" class="btn" data-ak="mtest" data-p="'+x.id+'">Lưu model và thử kết nối</button> <button type="button" class="btn" data-ak="show" data-p="'+x.id+'">Hiện key</button> <button type="button" class="btn" data-ak="def" data-p="'+x.id+'">Dùng cái này</button> <button type="button" class="btn" data-ak="del" data-p="'+x.id+'">Xóa</button>':'')];
     }):[];
-    return H.P("Kết nối AI (key lưu trên máy chủ, chỉ bạn xem được)",'<p class="sub">Key được lưu trong cơ sở dữ liệu ở bảng bí mật, nhân viên và trình duyệt không đọc được. Nhân viên dùng AI qua máy chủ. Bấm “Tải model” để xem các model key đang dùng được, chọn một model rồi bấm “Lưu model và thử kết nối”. Chọn nền tảng muốn dùng bằng nút “Dùng cái này”.</p>'+(AIKEYS?H.T(["Nền tảng","Key","Model và key mới",""],rows):'<p class="m">Đang tải...</p>')+'<div class="formacts"><button type="button" class="btn" data-ak="test">Thử kết nối nền tảng đang dùng</button></div><p class="m" id="ak-test" role="status"></p>');
+    return H.P("Kết nối AI (key lưu trên máy chủ, chỉ bạn xem được)",'<p class="sub">Key được lưu trong cơ sở dữ liệu ở bảng bí mật, nhân viên và trình duyệt không đọc được. Nhân viên dùng AI qua máy chủ. Bấm “Tải model” để xem các model key đang dùng được, chọn một model rồi bấm “Lưu model và thử kết nối”. Chọn nền tảng muốn dùng bằng nút “Dùng cái này”.</p>'+(AIKEYS?H.T(["Nền tảng","Key","Model và key mới",""],rows):(AIKERR?'<p class="m" role="alert">Không tải được danh sách key: '+esc(AIKERR)+'. Nếu báo chưa đăng nhập, bạn đăng xuất rồi đăng nhập lại.</p><div class="formacts"><button type="button" class="btn pri" data-ak="reload">Tải lại</button></div>':'<p class="m">Đang tải...</p>'))+'<div class="formacts"><button type="button" class="btn" data-ak="test">Thử kết nối nền tảng đang dùng</button></div><p class="m" id="ak-test" role="status"></p>');
   }
   function renderCDat(){
     pg("caidat","Cài đặt chung","Thông tin công ty, bộ phận, ngày làm việc và cách tính mức ưu tiên.",
@@ -2538,6 +2538,7 @@
   $("p-caidat").addEventListener("click",function(e){
     var b=e.target.closest("button[data-ak]");if(!b||!isSuper())return;
     var k=b.getAttribute("data-ak"),pv=b.getAttribute("data-p"),reload=function(){return aiKeysLoad().then(function(){return aiLoadShared()}).then(function(){if(cur==="caidat")renderCDat()})};
+    if(k==="reload"){AIKERR="";renderCDat();reload();return}
     if(k==="save"){
       var kin=document.querySelector('[data-akk="'+pv+'"]'),min=document.querySelector('[data-akm="'+pv+'"]'),key=kin?kin.value.trim():"",model=min?min.value.trim():"";
       var pl={provider:pv,model:model};
