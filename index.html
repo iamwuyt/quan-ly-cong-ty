@@ -847,9 +847,10 @@ body.ui-fs-2 #dash-view{zoom:1.1}
 }
 .navhd{margin-top:10px;padding:6px 12px 2px}
 .navhd:first-child{margin-top:0}
-.kpi .spk{position:absolute;right:14px;top:16px;color:var(--kc,var(--accent));opacity:.9}
+.kpi .spk{position:absolute;right:14px;top:16px;pointer-events:none;color:var(--kc,var(--accent));opacity:.9}
 .hero{display:none}
 @media (max-width:760px){
+  .kpi .spk{display:none}
   .hero{display:block;position:relative;overflow:hidden;border:1px solid var(--line);border-radius:18px;color:#12182B;background:var(--surface)}
   .hero-0{color:var(--ink)}
   .hero-1{background:#e6edf8}.hero-2{background:#f2ede4}
@@ -1002,6 +1003,7 @@ ul.log li.empty{display:block;color:var(--muted);padding:10px 0;font-size:13.5px
   .drawer .meta{grid-template-columns:auto 1fr}
   .drawer .meta dd{min-width:0;overflow-wrap:anywhere}
   .formacts{flex-wrap:wrap}
+  .kpi .spk{display:none}
   .cal{min-width:0!important}
   .calgrid .dh{padding:4px 0;font-size:11px;text-align:center}
   .calgrid .day{min-height:68px;padding:2px;gap:2px}
