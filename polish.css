@@ -802,4 +802,21 @@ ul.log li.empty{display:block;color:var(--muted);padding:10px 0;font-size:13.5px
 .tlh>span{white-space:nowrap}
 .tlr .tlac{justify-self:end}
 @media (max-width:900px){.tlr{grid-template-columns:minmax(0,1fr) auto!important}}
+/* thiết lập tài liệu */
+.tlset{margin:6px 0 22px}
+.tlset h3{font-size:15px;margin:0 0 8px}
+.stsum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:8px 0 12px}
+.stsum div{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stsum small{display:block;color:var(--muted);font-size:12px}
+.stsum b{font-size:17px}
+.stsum b.bad{color:#b3261e}
+.stbar{display:flex;height:18px;border-radius:999px;overflow:hidden;background:#d5dbe3}
+.stbar span{display:block;height:100%;min-width:2px}
+.stleg{list-style:none;margin:10px 0 12px;padding:0;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px}
+.stleg li{display:inline-flex;align-items:center;gap:6px}
+.stleg i{width:11px;height:11px;border-radius:3px;display:inline-block}
+.stleg em{font-style:normal;color:var(--muted)}
+.stcap{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0 8px}
+.stcap input{width:110px;font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+@media (max-width:640px){.stsum{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>

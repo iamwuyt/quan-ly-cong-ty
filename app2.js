@@ -1975,7 +1975,7 @@
       if(ch&&cur==="tailieu"&&me){var ae=document.activeElement,fi=$("tl-file");if(!(ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))&&!(fi&&fi.files&&fi.files.length))renderTL()}
     }).catch(function(){tlErr=true;if(!quiet&&cur==="tailieu"&&me)renderTL()});
   }
-  var tlView="list",tlSort="new",tlShut={},TLBLOB={},TLTH={},TLSHOW=[],tlPvId=0,tlUpOpen=false;
+  var tlSet=false,tlView="list",tlSort="new",tlShut={},TLBLOB={},TLTH={},TLSHOW=[],tlPvId=0,tlUpOpen=false;
   function tlShort(f){
     if(f==="c:all")return "Nội bộ công ty";
     if(f==="d:"+BOTDEPT)return "Chatbot tư vấn";
@@ -2075,6 +2075,29 @@
     var g=tlF==="c:all"?"Công ty":tlF.indexOf("d:")===0?"Phòng ban":"Cá nhân";
     return '<span class="tlcr">Dữ liệu <i>›</i> '+g+' <i>›</i> <b>'+esc(tlShort(tlF))+'</b>'+(tlCat!=="Tất cả"?' <i>›</i> <b>'+esc(tlCat)+'</b>':'')+'</span>';
   }
+  function tlStats(){
+    var o={img:0,doc:0,oth:0,n:0};
+    DOCS_DB.forEach(function(r){
+      if(r.removed)return;
+      var k=tlKind(r),z=+r.size||0;o.n++;
+      if(k==="img"||k==="vid")o.img+=z;else if(/^(pdf|doc|xls|ppt|txt)$/.test(k))o.doc+=z;else o.oth+=z;
+    });
+    return o;
+  }
+  function tlCapBytes(){var g=+SET.docCapGB;return (g>0?g:1)*1073741824}
+  function fmtBig(n){n=+n||0;return n>=1073741824?(n/1073741824).toFixed(2).replace(/\.?0+$/,"")+" GB":fmtSize(n)}
+  function tlStorHtml(){
+    var o=tlStats(),cap=tlCapBytes(),used=o.img+o.doc+o.oth,free=Math.max(0,cap-used),over=used>cap,tot=over?used:cap;
+    var pc=function(v){return Math.max(0,v/tot*100)};
+    var seg=[["Hình ảnh, video",o.img,"#2a7da3"],["Tài liệu",o.doc,"#e0a21b"],["Khác",o.oth,"#7a5af8"],["Còn trống",free,"#d5dbe3"]];
+    var bar='<div class="stbar" role="img" aria-label="Dung lượng đã dùng '+fmtBig(used)+' trên '+fmtBig(cap)+'">'+seg.map(function(x){return x[1]>0?'<span style="width:'+pc(x[1]).toFixed(2)+'%;background:'+x[2]+'" title="'+esc(x[0])+': '+fmtBig(x[1])+'"></span>':''}).join("")+'</div>';
+    var leg='<ul class="stleg">'+seg.map(function(x){return '<li><i style="background:'+x[2]+'"></i><span>'+x[0]+'</span><b>'+fmtBig(x[1])+'</b><em>'+pc(x[1]).toFixed(1)+'%</em></li>'}).join("")+'</ul>';
+    var g=+SET.docCapGB>0?+SET.docCapGB:1;
+    return '<div class="tlset"><h3>Dung lượng lưu trữ</h3>'+
+      '<div class="stsum"><div><small>Tổng dung lượng</small><b>'+fmtBig(cap)+'</b></div><div><small>Đã dùng</small><b>'+fmtBig(used)+'</b></div><div><small>Còn trống</small><b'+(over?' class="bad"':'')+'>'+(over?'Đã vượt':fmtBig(free))+'</b></div><div><small>Số tệp</small><b>'+o.n+'</b></div></div>'+bar+leg+
+      '<div class="stcap"><label for="tl-cap">Tổng dung lượng của gói lưu trữ (GB)</label><input type="number" id="tl-cap" min="0.1" max="100000" step="0.1" value="'+g+'"><button type="button" class="btn" data-tl="cap">Lưu</button></div>'+
+      '<p class="m">Chỉ tính các tệp trong mục Dữ liệu và tài liệu. Gói miễn phí của Supabase thường cho 1 GB, nhập đúng dung lượng gói bạn đang dùng để thanh hiển thị chính xác.</p></div>';
+  }
   function renderTL(){
     var fs=tlFolders();
     if(fs.indexOf(tlF)<0){
@@ -2088,7 +2111,7 @@
     var tool='<div class="tlbar"><div class="tlsrch"><input type="search" id="tl-q" value="'+esc(tlQ)+'" placeholder="Tìm tài liệu trong mọi thư mục" aria-label="Tìm tài liệu"></div>'+
       '<select id="tl-sort" aria-label="Sắp xếp"><option value="new"'+(tlSort==="new"?' selected':'')+'>Mới nhất</option><option value="old"'+(tlSort==="old"?' selected':'')+'>Cũ nhất</option><option value="name"'+(tlSort==="name"?' selected':'')+'>Tên A-Z</option><option value="size"'+(tlSort==="size"?' selected':'')+'>Dung lượng lớn</option></select>'+
       '<span class="tlvw"><button type="button" class="btn'+(tlView==="list"?' pri':'')+'" data-tl="vw" data-v="list" aria-pressed="'+(tlView==="list")+'">Danh sách</button><button type="button" class="btn'+(tlView==="grid"?' pri':'')+'" data-tl="vw" data-v="grid" aria-pressed="'+(tlView==="grid")+'">Ô lưới</button></span>'+
-      '<button type="button" class="btn" data-tl="reload">Làm mới</button>'+(canE?'<button type="button" class="btn pri" data-tl="upt">Tải lên</button>':'')+'</div>';
+      '<button type="button" class="btn" data-tl="reload">Làm mới</button>'+(canE?'<button type="button" class="btn pri" data-tl="upt">Tải lên</button>':'')+(isBoss()?'<button type="button" class="btn" data-tl="set">Thiết lập</button>':'')+'</div>';
     var perm="";
     if(isBoss()){
       var us=Object.keys(ACC).filter(function(k){return !isBossRole(ACC[k].role)});
@@ -2100,10 +2123,10 @@
           return '<label style="white-space:nowrap"><input type="checkbox" class="cb" data-dp="v" data-u="'+esc(k)+'" data-d="'+esc(d)+'"'+((own||p.v.indexOf(d)>=0||p.e.indexOf(d)>=0)?' checked':'')+((own||p.e.indexOf(d)>=0)?' disabled':'')+'> Xem</label> <label style="white-space:nowrap"><input type="checkbox" class="cb" data-dp="e" data-u="'+esc(k)+'" data-d="'+esc(d)+'"'+(p.e.indexOf(d)>=0?' checked':'')+((own&&ACC[k].role==="truongbp")?' disabled':'')+'> Sửa</label>';
         }));
       });
-      perm=H.P("Cấp quyền tài liệu",us.length?H.T(head,prow):'<p class="m">Chưa có tài khoản nhân viên.</p>','Mặc định mỗi người xem được tài liệu phòng mình, trưởng bộ phận còn được sửa tài liệu phòng mình. Tích Xem để cho xem phòng khác. Tích Sửa để cho tải lên, đổi tên, xóa trong phòng đó (đã gồm quyền xem).');
+      perm='<div class="tlset"><h3>Cấp quyền tài liệu</h3><p class="m">Mặc định mỗi người xem được tài liệu phòng mình, trưởng bộ phận còn được sửa tài liệu phòng mình. Tích Xem để cho xem phòng khác. Tích Sửa để cho tải lên, đổi tên, xóa trong phòng đó (đã gồm quyền xem).</p>'+(us.length?H.T(head,prow):'<p class="m">Chưa có tài khoản nhân viên.</p>')+'</div>';
     }
     pg("tailieu","Dữ liệu và tài liệu","Duyệt thư mục theo cây bên trái, tìm nhanh bằng ô tìm kiếm, bấm vào tệp để xem trước.",
-      '<div class="tlw"><aside class="tltree panel" id="tl-tree" aria-label="Cây thư mục">'+tlTreeHtml(fs)+'</aside><section class="tlmain panel">'+tool+'<div class="tlhd">'+tlCrumb()+(tlQ.trim()?'':'<details class="tlinfo"><summary>Quyền truy cập</summary><p class="m">'+info+'</p></details>')+'</div>'+up+'<div id="tl-list">'+tlListHtml()+'</div></section></div>'+perm);
+      '<div class="tlw"><aside class="tltree panel" id="tl-tree" aria-label="Cây thư mục">'+tlTreeHtml(fs)+'</aside><section class="tlmain panel">'+((tlSet&&isBoss())?('<div class="tlhd"><b>Thiết lập dữ liệu và tài liệu</b><button type="button" class="btn" data-tl="set">Quay lại danh sách</button></div>'+tlStorHtml()+perm):(tool+'<div class="tlhd">'+tlCrumb()+(tlQ.trim()?'':'<details class="tlinfo"><summary>Quyền truy cập</summary><p class="m">'+info+'</p></details>')+'</div>'+up+'<div id="tl-list">'+tlListHtml()+'</div>'))+'</section></div>');
     tlThumbs();
   }
   function tlById(id){return DOCS_DB.filter(function(r){return r.id===+id})[0]}
@@ -2208,6 +2231,8 @@
     if(k==="tgl"){var g=b.getAttribute("data-g");tlShut[g]=!tlShut[g];renderTL();return}
     if(k==="cat"){tlCat=b.getAttribute("data-c");tlRen=0;tlDel=0;renderTL();return}
     if(k==="vw"){tlView=b.getAttribute("data-v");renderTL();return}
+    if(k==="set"){if(!isBoss())return;tlSet=!tlSet;renderTL();return}
+    if(k==="cap"){if(!isBoss())return;var cv=parseFloat(String(($("tl-cap")||{}).value).replace(",","."));if(!(cv>=0.1&&cv<=100000)){toast("Nhập dung lượng từ 0,1 GB trở lên.");return}SET.docCapGB=cv;log("Đặt tổng dung lượng lưu trữ tài liệu: "+cv+" GB");persist();renderTL();toast("Đã lưu tổng dung lượng.");return}
     if(k==="upt"){tlUpOpen=!tlUpOpen;var ub=$("tl-upbox");if(ub)ub.hidden=!tlUpOpen;return}
     if(k==="open"){tlF=b.getAttribute("data-f");if(!fOK(tlF)){toast("Bạn không có quyền xem thư mục này.");tlF="";}tlCat="Tất cả";tlQ="";tlRen=0;tlDel=0;renderTL();return}
     if(k==="up"){tlUpload();return}
