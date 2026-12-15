@@ -3598,8 +3598,8 @@
   function isMine(t){var a=ACC[me];return !!a&&!!PEOPLE[t.who]&&(PEOPLE[t.who].key===me||t.who===a.who)}
   function myActBlock(t){
     if(!isMine(t))return "";
-    if(t.status==="new")return '<div class="cmrow"><button type="button" class="btn pri" id="dr-accept">Nhận việc</button><span class="m">Bấm khi bạn bắt đầu làm.</span></div>';
-    if(t.status==="doing")return '<div class="cmrow"><button type="button" class="btn pri" id="dr-submit">Gửi duyệt</button><span class="m">'+(assigneeRole(t)==="admin"?'Gửi tới quản trị viên khác để duyệt.':'Gửi người duyệt khi đã xong.')+'</span></div>';
+    if(t.status==="new")return '<div class="cmrow actrow"><button type="button" class="btn pri" id="dr-accept">Nhận việc</button><span class="m">Bấm khi bạn bắt đầu làm.</span></div>';
+    if(t.status==="doing")return '<div class="cmrow actrow"><button type="button" class="btn pri" id="dr-submit">Gửi duyệt</button><span class="m">'+(assigneeRole(t)==="admin"?'Gửi tới quản trị viên khác để duyệt.':'Gửi người duyệt khi đã xong.')+'</span></div>';
     if(t.status==="review")return '<p class="m">Đã gửi duyệt, đang chờ '+(approverKeys(t).map(uName).join(", ")||"người duyệt")+'.</p>';
     return "";
   }

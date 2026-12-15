@@ -796,4 +796,6 @@ ul.log li.empty{display:block;color:var(--muted);padding:10px 0;font-size:13.5px
 .ptag.hol{background:color-mix(in srgb,#e8590c 16%,transparent);color:#c2410c}
 .ptag.off{background:#b3261e;color:#fff}
 .hnd.rm .ll{color:#c2410c;font-weight:600}
+.cmrow.actrow{margin:10px 0 4px}
+.cmrow.actrow .pri{margin-left:0}
 </style>
