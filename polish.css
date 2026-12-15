@@ -736,7 +736,6 @@ ul.log li.empty{display:block;color:var(--muted);padding:10px 0;font-size:13.5px
 .tt,.tm,.t,.req .t,.drawer h2,#dr-title,.cm,.hist li span,.tcard,.pill{overflow-wrap:anywhere;word-break:break-word}
 .tcard,.bcol,.req>div:first-child{min-width:0}
 @media (max-width:640px){
-  html,body{max-width:100%;overflow-x:hidden}
   .tw{overflow-x:visible}
   .tw table{min-width:0!important;display:block;width:100%}
   .tw thead{display:none}
