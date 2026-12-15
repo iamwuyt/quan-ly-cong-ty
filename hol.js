@@ -554,19 +554,24 @@ function vnKites(){
 
 
 /* ===== khung trang trí + hiệu ứng rơi cho app ===== */
-const CW=()=>{const r=document.getElementById('hol');return r?Math.max(200,r.clientWidth||innerWidth):innerWidth};
+const CW=()=>{const r=document.getElementById('holf')||document.getElementById('hol');return r?Math.max(200,r.clientWidth||innerWidth):innerWidth};
 let root=null,built=false,cv=null,g=null,W=0,H=0,DPR=1,theme='none',items=[],parts=[],last=0,running=false,wind=0,windT=0,bw=0;
 const S={fx:true,dc:true,dn:1};
 const WEAK=((navigator.hardwareConcurrency||8)<=4)||((navigator.deviceMemory||8)<=4);
 const ASSET=(typeof QLHOL_BASE==='string'?QLHOL_BASE:'/');
 function build(){
   if(built)return;built=true;
-  root=document.createElement('div');root.id='hol';root.setAttribute('aria-hidden','true');
-  root.innerHTML='<div class="dc xm top-l" id="hx-garland"></div><div class="dc xm xm-l" id="hx-left"></div><div class="dc xm xm-r" id="hx-right"></div><div class="dc xm pile" id="hx-pile"></div>'+
-   '<div class="dc tt tt-mai" id="ht-mai"></div><div class="dc tt tt-dao" id="ht-dao"></div><div class="dc tt top-l" id="ht-lanterns"></div><div class="dc tt tt-l" id="ht-left"></div><div class="dc tt tt-r" id="ht-right"></div>'+
-   '<div class="dc vn vn-drum" id="hv-drum"></div><div class="dc vn vn-kite" id="hv-kites"></div><div class="dc vn vn-l" id="hv-left"></div><div class="dc vn vn-r" id="hv-right"></div><div class="dc vn top-l" id="hv-bunting"></div><div class="dc vn vn-field" id="hv-field"></div>';
+  /* lớp sau (nằm dưới nội dung): cành mai/đào, trống đồng, diều. Lớp trước (nổi trên nội dung như bản mẫu): dây đèn, cờ, góc trang trí, tuyết đọng, ruộng lúa */
+  root=document.createElement('div');root.id='hol';root.className='holc';root.setAttribute('aria-hidden','true');
+  root.innerHTML='<div class="dc tt tt-mai" id="ht-mai"></div><div class="dc tt tt-dao" id="ht-dao"></div>'+
+   '<div class="dc vn vn-drum" id="hv-drum"></div><div class="dc vn vn-kite" id="hv-kites"></div>';
+  const fr=document.createElement('div');fr.id='holf';fr.className='holc';
+  fr.innerHTML='<div class="dc xm top-l" id="hx-garland"></div><div class="dc xm xm-l" id="hx-left"></div><div class="dc xm xm-r" id="hx-right"></div><div class="dc xm pile" id="hx-pile"></div>'+
+   '<div class="dc tt top-l" id="ht-lanterns"></div><div class="dc tt tt-l" id="ht-left"></div><div class="dc tt tt-r" id="ht-right"></div>'+
+   '<div class="dc vn vn-l" id="hv-left"></div><div class="dc vn vn-r" id="hv-right"></div><div class="dc vn top-l" id="hv-bunting"></div><div class="dc vn vn-field" id="hv-field"></div>';
   const ph=document.getElementById('ui-bgphoto');
   if(ph&&ph.parentNode===document.body)ph.after(root);else document.body.insertBefore(root,document.body.firstChild);
+  document.body.appendChild(fr);
   const q=id=>document.getElementById(id);
   q('hx-left').innerHTML=xmasLeft();q('hx-right').innerHTML=xmasRight();
   q('ht-mai').innerHTML=blossomBranch('mai',21);q('ht-dao').innerHTML=blossomBranch('dao',9);
@@ -580,8 +585,20 @@ function build(){
   addEventListener('pointermove',e=>{windT=(e.clientX/(W||1)-.5)*2*1.6},{passive:true});
   document.addEventListener('visibilitychange',syncFx);
   document.addEventListener('click',lixi);
-  /* người tuyết tự vẫy tay */
-  setInterval(()=>{if(theme==='xmas'&&S.dc&&!document.hidden&&Math.random()<.6){const sm=q('hx-left');if(sm){once(sm,'wave',3200);once(sm,'smile',2800)}}},9000);
+  /* tương tác Giáng sinh: người tuyết cười, vẫy tay, nói; cây thông rung chuông (như bản mẫu) */
+  (function(){
+    const sm=q('hx-left'),tr=q('hx-right');
+    const mkb=(el,top)=>{const b=document.createElement('div');b.className='bub';b.style.top=top;el.appendChild(b);return b};
+    const bs=mkb(sm,'-16%'),bt=mkb(tr,'-8%');
+    const say=(b,t)=>{b.textContent=t;b.classList.add('on');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('on'),2600)};
+    const hi=['Chúc mừng Giáng sinh! 🎄','Ho ho ho! 🎅','Giáng sinh an lành!','Lạnh quá… ôm tôi đi ☃️','Chào bạn! 👋'];
+    const ti=['Ting ting! 🔔','Merry Christmas! ✨','Lấp lánh quá!','Nhớ gỡ quà nhé 🎁'];
+    let hc=0,tc=0;
+    sm.addEventListener('click',e=>{e.stopPropagation();once(sm,'wave',3200);once(sm,'smile',3000);say(bs,hi[hc++%hi.length])});
+    sm.addEventListener('mouseenter',()=>{once(sm,'smile',1500)});
+    tr.addEventListener('click',e=>{e.stopPropagation();once(tr,'shake',1400);say(bt,ti[tc++%ti.length])});
+    setInterval(()=>{if(theme==='xmas'&&S.dc&&!document.hidden&&Math.random()<.6){once(sm,'wave',3200);once(sm,'smile',2800)}},9000);
+  })();
 }
 function once(el,c,ms){el.classList.remove(c);void el.offsetWidth;el.classList.add(c);clearTimeout(el['_'+c]);el['_'+c]=setTimeout(()=>el.classList.remove(c),ms)}
 function widthDecor(){

@@ -6151,15 +6151,29 @@
     for(var d=new Date(y,0,15);d.getMonth()<2;d.setDate(d.getDate()+1)){var l=lunarOf(d.getDate(),d.getMonth()+1,d.getFullYear());if(l[0]===1&&l[1]===1&&!l[3])return HOL_TET[y]=new Date(d.getFullYear(),d.getMonth(),d.getDate())}
     return null;
   }
+  var HOL_NOTVN=/Giáng sinh|Mùng [1-4] Tết|Giao thừa|Ông Công Ông Táo/,HOL_EVC={};
   function holEvents(y){
-    var r=[{t:"xmas",n:"Giáng sinh (25/12)",d:new Date(y,11,25)},{t:"vn",n:"Giải phóng miền Nam (30/4)",d:new Date(y,3,30)},{t:"vn",n:"Quốc khánh (2/9)",d:new Date(y,8,2)}],tt=holTetDate(y);
+    if(HOL_EVC[y])return HOL_EVC[y];
+    var r=[{t:"xmas",n:"Giáng sinh (25/12)",d:new Date(y,11,25)}],tt=holTetDate(y);
     if(tt)r.push({t:"tet",n:"Tết Nguyên Đán (mùng 1 Tết)",d:tt});
+    /* các ngày lễ còn lại (dương lịch và âm lịch) dùng chủ đề Việt Nam */
+    for(var d=new Date(y,0,1);d.getFullYear()===y;d.setDate(d.getDate()+1)){
+      holMain(d.getDate(),d.getMonth()+1,y).forEach(function(h){
+        if(HOL_NOTVN.test(h.n))return;
+        r.push({t:"vn",n:h.n.replace(/ \(.*\)$/,"")+" ("+d.getDate()+"/"+(d.getMonth()+1)+")",d:new Date(y,d.getMonth(),d.getDate())});
+      });
+    }
     r.forEach(function(e){e.from=new Date(e.d.getFullYear(),e.d.getMonth(),e.d.getDate()-HOL_BEFORE);e.to=new Date(e.d.getFullYear(),e.d.getMonth(),e.d.getDate()+HOL_AFTER)});
-    return r;
+    return HOL_EVC[y]=r;
   }
   function holList(){var y=new Date().getFullYear();return holEvents(y-1).concat(holEvents(y),holEvents(y+1)).sort(function(a,b){return a.from-b.from})}
   function holToday(){var n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())}
-  function holAuto(){var t=holToday(),L=holList();for(var i=0;i<L.length;i++)if(t>=L[i].from&&t<=L[i].to)return L[i];return null}
+  /* nhiều dịp trùng nhau: Giáng sinh và Tết được ưu tiên, còn lại chọn ngày lễ gần hôm nay nhất */
+  function holAuto(){
+    var t=holToday(),L=holList().filter(function(e){return t>=e.from&&t<=e.to});if(!L.length)return null;
+    var big=L.filter(function(e){return e.t!=="vn"});if(big.length)L=big;
+    L.sort(function(a,b){return Math.abs(a.d-t)-Math.abs(b.d-t)||(b.d-a.d)});return L[0];
+  }
   function holNext(){var t=holToday(),L=holList();for(var i=0;i<L.length;i++)if(L[i].from>t)return L[i];return null}
   function holDm(d){return d.getDate()+"/"+(d.getMonth()+1)}
   function holSrc(){
@@ -6175,6 +6189,8 @@
     var sb=$("sb"),dv=$("dash-view"),w=0;
     if(sb&&dv&&!dv.hidden&&window.innerWidth>820)w=Math.round(sb.getBoundingClientRect().width);
     document.documentElement.style.setProperty("--holl",w+"px");
+    var tb=document.querySelector("#dash-view .topbar"),th=(tb&&dv&&!dv.hidden)?Math.round(tb.getBoundingClientRect().height):0;
+    document.documentElement.style.setProperty("--holt",th+"px");
     if(window.QLHOL)window.QLHOL.relayout();
   }
   var HOL_LAST="";
@@ -6197,7 +6213,7 @@
   function holHero(name,sub){
     var st=holState();if(st.th==="none")return "";
     var th=st.th,e=holEv(th),t=holToday(),now=new Date();
-    var g=th==="xmas"?"Giáng sinh an lành":th==="tet"?"Chúc mừng năm mới":(e&&e.d.getMonth()===3?"Mừng ngày Giải phóng 30/4":"Mừng Quốc khánh 2/9");
+    var g=th==="xmas"?"Giáng sinh an lành":th==="tet"?"Chúc mừng năm mới":(e?"Mừng "+e.n.replace(/ \(.*\)$/,""):"Chúc mừng ngày lễ");
     var chip="";
     if(e){var n=Math.round((e.d-t)/86400000),nm=e.n.replace(/ \(.*\)$/,"");
       chip=n===0?"Hôm nay là ngày lễ: "+nm:n>0?"Còn "+n+" ngày nữa là "+nm+" ("+holDm(e.d)+")":"Đang trong dịp "+nm;}
@@ -6230,7 +6246,7 @@
         '<div><label class="m" for="ui-dn" style="display:block;margin-bottom:6px">Mật độ hiệu ứng rơi: <b id="ui-dnv">'+Math.round(st.dn*100)+'%</b></label><input type="range" id="ui-dn" min="0.2" max="2" step="0.1" value="'+st.dn+'" style="width:min(320px,100%)"'+(st.fx?'':' disabled')+'></div></div>';
     }
     return H.P("Chủ đề ngày lễ",'<div class="uirow">'+btn+'</div><p class="m" style="margin:10px 0 0">'+info+'</p>'+opts,
-      'Tự động bật trước ngày lễ '+HOL_BEFORE+' ngày và tự tắt sau ngày lễ '+HOL_AFTER+' ngày: Giáng sinh, Tết Nguyên Đán, 30/4 và Quốc khánh 2/9. Áp dụng cho mọi trang.')+holAdminPanels();
+      'Tự động bật trước ngày lễ '+HOL_BEFORE+' ngày và tự tắt sau ngày lễ '+HOL_AFTER+' ngày. Giáng sinh và Tết có chủ đề riêng, các ngày lễ còn lại trong lịch (30/4, 2/9, 8/3, 20/10, 20/11, Trung thu…) dùng chủ đề Việt Nam. Áp dụng cho mọi trang.')+holAdminPanels();
   }
   function holBoss(){return !!(me&&ACC[me]&&(isBossRole(ACC[me].role)||isSuper()))}
   function holAdminPanels(){

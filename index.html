@@ -1064,14 +1064,15 @@ ul.log li.empty{display:block;color:var(--muted);padding:10px 0;font-size:13.5px
 <style>
 
 /* ===== Giao diện ngày lễ ===== */
-#hol{position:fixed;top:0;bottom:0;left:var(--holl,0px);right:0;z-index:0;pointer-events:none;overflow:hidden;display:none}
-body.hol-on #hol{display:block}
+.holc{position:fixed;top:0;bottom:0;left:var(--holl,0px);right:0;z-index:0;pointer-events:none;overflow:hidden;display:none}
+body.hol-on .holc{display:block}
+#holf{z-index:25}
+body.hol-on:not(.hol-nodc) .wrap{padding-bottom:max(220px,20vw)}
 body.hol-on #dash-view,body.hol-on #login-view{position:relative;z-index:1}
 body.hol-on .main-col,body.hol-on .wrap,body.hol-on #login-view,body.hol-on #login-view main{background:transparent}
 #holfx{position:fixed;left:0;top:0;pointer-events:none;z-index:34}
 body:not(.hol-on) #holfx{display:none}
-#hol .xm-l,#hol .xm-r{pointer-events:none}
-:root[data-theme=dark] #hol .vn-drum img{opacity:.2}
+:root[data-theme=dark] .holc .vn-drum img{opacity:.2}
 .holwish{position:fixed;z-index:60;transform:translate(-50%,-50%);pointer-events:none;font-weight:800;font-size:18px;color:#fff;background:linear-gradient(135deg,#d62828,#f08a24);padding:6px 14px;border-radius:999px;border:2px solid #f6c453;box-shadow:0 6px 18px rgba(160,20,20,.4);white-space:nowrap;animation:hol-wish 1.8s ease-out forwards}
 @keyframes hol-wish{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}15%{opacity:1;transform:translate(-50%,-80%) scale(1.08)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-190%) scale(1)}}
 /* logo theo chủ đề */
@@ -1087,96 +1088,95 @@ body[data-hol=vn] .mark.ql{background:#2e7d32;color:#fff}
 .mark.ql{font-weight:800;font-size:13px;letter-spacing:.5px;background:var(--accent);color:var(--on-accent,#fff)}
 .mark img.lgu{width:100%;height:100%;object-fit:cover;display:block}
 body[data-hol=xmas] .sb-brand{padding-top:30px}body[data-hol=vn] .sb-brand,body[data-hol=tet] .sb-brand{padding-top:22px}
-@media (max-width:820px){#hol{left:0;bottom:calc(64px + env(safe-area-inset-bottom))}}
+@media (max-width:820px){.holc{left:0;bottom:calc(64px + env(safe-area-inset-bottom))}}
 
-#hol .dc{position:absolute;pointer-events:none;display:none}
-body[data-hol=xmas] #hol .xm,body[data-hol=tet] #hol .tt{display:block;animation:hol-dcin .8s ease both}
-body.hol-nodc #hol .dc{display:none!important}
-#hol .dc svg{display:block;width:100%;height:auto;overflow:visible}
+.holc .dc{position:absolute;pointer-events:none;display:none}
+body[data-hol=xmas] .holc .xm,body[data-hol=tet] .holc .tt{display:block;animation:hol-dcin .8s ease both}
+body.hol-nodc .holc .dc{display:none!important}
+.holc .dc svg{display:block;width:100%;height:auto;overflow:visible}
 @keyframes hol-dcin{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-#hol .top-l{top:0;left:0;right:0;height:120px;z-index:15}
-#hol .low{z-index:6}
-#hol .pile{left:0;right:0;bottom:0;height:46px;z-index:30}
-#hol .pile svg{height:100%;width:100%}
-#hol .bulb{animation:hol-tw 1.7s ease-in-out infinite}
+.holc .top-l{top:var(--holt,0px);left:0;right:0;height:120px;z-index:15}
+body.hol-on:not(.hol-nodc)[data-hol=xmas] .wrap,body.hol-on:not(.hol-nodc)[data-hol=vn] .wrap,body.hol-on:not(.hol-nodc)[data-hol=tet] .wrap{padding-top:58px}
+.holc .low{z-index:6}
+.holc .pile{left:0;right:0;bottom:0;height:46px;z-index:30}
+.holc .pile svg{height:100%;width:100%}
+.holc .bulb{animation:hol-tw 1.7s ease-in-out infinite}
 @keyframes hol-tw{0%,100%{opacity:1}50%{opacity:.22}}
-#hol .pulse{animation:hol-pu 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.holc .pulse{animation:hol-pu 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
 @keyframes hol-pu{0%,100%{opacity:.85;transform:scale(1)}50%{opacity:.4;transform:scale(1.25)}}
-#hol .sway{transform-box:fill-box;transform-origin:50% 100%;animation:hol-sway 4.4s ease-in-out infinite alternate}
+.holc .sway{transform-box:fill-box;transform-origin:50% 100%;animation:hol-sway 4.4s ease-in-out infinite alternate}
 @keyframes hol-sway{from{transform:rotate(-1.4deg)}to{transform:rotate(1.4deg)}}
-#hol .vn-r .sway{animation-name:hol-lsway}@keyframes hol-lsway{0%{transform:rotate(-2.2deg)}100%{transform:rotate(2.2deg)}}
-#hol .flag{transform-box:fill-box;transform-origin:0 50%;animation:hol-flag 1.4s ease-in-out infinite alternate}
+.holc .vn-r .sway{animation-name:hol-lsway}@keyframes hol-lsway{0%{transform:rotate(-2.2deg)}100%{transform:rotate(2.2deg)}}
+.holc .flag{transform-box:fill-box;transform-origin:0 50%;animation:hol-flag 1.4s ease-in-out infinite alternate}
 @keyframes hol-flag{from{transform:scaleX(1) skewY(-3deg)}to{transform:scaleX(.82) skewY(4deg)}}
-#hol /* Giáng sinh */
-.xm-r{right:0;bottom:0;width:clamp(150px,calc((100vw - var(--holl,0px) - 1120px)/2 + 40px),290px);z-index:6}
-#hol .xm-l{left:0;bottom:0;width:clamp(120px,calc((100vw - var(--holl,0px) - 1120px)/2 + 40px),210px);z-index:6}
-#hol .tsway{transform-box:view-box;transform-origin:160px 336px;animation:hol-tsw 5.2s ease-in-out infinite alternate}
+.holc .xm-r{right:0;bottom:0;width:clamp(150px,calc((100vw - var(--holl,0px) - 1120px)/2 + 30px),290px);z-index:6}
+.holc .xm-l{left:0;bottom:0;width:clamp(120px,calc((100vw - var(--holl,0px) - 1120px)/2 + 30px),210px);z-index:6}
+.holc .tsway{transform-box:view-box;transform-origin:160px 336px;animation:hol-tsw 5.2s ease-in-out infinite alternate}
 @keyframes hol-tsw{from{transform:rotate(-1.7deg)}to{transform:rotate(1.7deg)}}
-#hol .shake .tsway{animation:hol-tshk .18s ease-in-out 7 alternate}
+.holc .shake .tsway{animation:hol-tshk .18s ease-in-out 7 alternate}
 @keyframes hol-tshk{from{transform:rotate(-4.2deg)}to{transform:rotate(4.2deg)}}
-#hol .shake .bulb{animation-duration:.22s}
-#hol .orn{transform-box:fill-box;transform-origin:50% 0;animation:hol-osw 2.6s ease-in-out infinite alternate}
+.holc .shake .bulb{animation-duration:.22s}
+.holc .orn{transform-box:fill-box;transform-origin:50% 0;animation:hol-osw 2.6s ease-in-out infinite alternate}
 @keyframes hol-osw{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
-#hol .shake .orn{animation-duration:.2s}
-#hol .arm{transform-box:fill-box}
-#hol .arm-r{transform-origin:0% 100%}
-#hol .arm-l{transform-origin:100% 100%}
-#hol .wave .arm-r{animation:hol-wv .34s ease-in-out 9 alternate}
+.holc .shake .orn{animation-duration:.2s}
+.holc .arm{transform-box:fill-box}
+.holc .arm-r{transform-origin:0% 100%}
+.holc .arm-l{transform-origin:100% 100%}
+.holc .wave .arm-r{animation:hol-wv .34s ease-in-out 9 alternate}
 @keyframes hol-wv{from{transform:rotate(-8deg)}to{transform:rotate(-46deg)}}
-#hol .hug .arm-l{animation:hol-wv2 .5s ease-in-out 4 alternate}
+.holc .hug .arm-l{animation:hol-wv2 .5s ease-in-out 4 alternate}
 @keyframes hol-wv2{from{transform:rotate(0)}to{transform:rotate(18deg)}}
-#hol .eye{transform-box:fill-box;transform-origin:50% 50%;animation:hol-blink 4.6s infinite}
+.holc .eye{transform-box:fill-box;transform-origin:50% 50%;animation:hol-blink 4.6s infinite}
 @keyframes hol-blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
-#hol .m-big{display:none}
-#hol .smile .m-big{display:inline}
-#hol .smile .m-dots{display:none}
-#hol .hat{transform-box:fill-box;transform-origin:50% 100%;transition:transform .25s}
-#hol .smile .hat{transform:translateY(-4px) rotate(-5deg)}
-#hol .bub{position:absolute;left:50%;top:0;transform:translateX(-50%) scale(.5);opacity:0;transition:.22s;background:#fff;color:#c0392b;border:2px solid #3c5d8c;border-radius:14px;padding:5px 11px;font:700 12.5px/1.25 system-ui,sans-serif;white-space:nowrap;box-shadow:0 4px 12px rgba(30,60,100,.25);pointer-events:none;z-index:3}
-#hol .bub::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-6px;border:6px solid transparent;border-top-color:#3c5d8c;border-bottom:0}
-#hol .bub.on{opacity:1;transform:translateX(-50%) scale(1)}
-#hol .xm-l .bub{left:0;transform:scale(.5);transform-origin:26% 100%}
-#hol .xm-l .bub.on{transform:scale(1)}
-#hol .xm-l .bub::after{left:26%}
-#hol .xm-r .bub{left:auto;right:0;transform:scale(.5);transform-origin:70% 100%}
-#hol .xm-r .bub.on{transform:scale(1)}
-#hol .xm-r .bub::after{left:auto;right:30%}
-#hol /* Tết */
-.tt-l{left:0;bottom:0;width:clamp(150px,calc((100vw - var(--holl,0px) - 1120px)/2 + 40px),290px);z-index:6}
-#hol .tt-r{right:0;bottom:0;width:clamp(240px,calc((100vw - var(--holl,0px) - 1120px)/2 + 40px),520px);z-index:6}
-#hol .tt-mai{left:0;top:0;width:clamp(130px,calc((100vw - var(--holl,0px) - 1120px)/2 + 40px),310px);z-index:8}
-#hol .tt-dao{right:0;top:0;width:clamp(130px,calc((100vw - var(--holl,0px) - 1120px)/2 + 40px),310px);z-index:8}
-#hol .tt-dao svg{transform:scaleX(-1)}
-#hol .lan{position:absolute;top:0;transform-origin:50% 0;animation:hol-swing 3.6s ease-in-out infinite alternate;filter:drop-shadow(0 0 9px rgba(255,110,50,.55))}
-#hol .lan i{display:block;width:1.5px;margin:0 auto;background:#c9a227}
-#hol .lan svg{width:46px;height:auto;display:block}
+.holc .m-big{display:none}
+.holc .smile .m-big{display:inline}
+.holc .smile .m-dots{display:none}
+.holc .hat{transform-box:fill-box;transform-origin:50% 100%;transition:transform .25s}
+.holc .smile .hat{transform:translateY(-4px) rotate(-5deg)}
+.holc .bub{position:absolute;left:50%;top:0;transform:translateX(-50%) scale(.5);opacity:0;transition:.22s;background:#fff;color:#c0392b;border:2px solid #3c5d8c;border-radius:14px;padding:5px 11px;font:700 12.5px/1.25 system-ui,sans-serif;white-space:nowrap;box-shadow:0 4px 12px rgba(30,60,100,.25);pointer-events:none;z-index:3}
+.holc .bub::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-6px;border:6px solid transparent;border-top-color:#3c5d8c;border-bottom:0}
+.holc .bub.on{opacity:1;transform:translateX(-50%) scale(1)}
+.holc .xm-l .bub{left:0;transform:scale(.5);transform-origin:26% 100%}
+.holc .xm-l .bub.on{transform:scale(1)}
+.holc .xm-l .bub::after{left:26%}
+.holc .xm-r .bub{left:auto;right:0;transform:scale(.5);transform-origin:70% 100%}
+.holc .xm-r .bub.on{transform:scale(1)}
+.holc .xm-r .bub::after{left:auto;right:30%}
+.holc .tt-l{left:0;bottom:0;width:clamp(150px,calc((100vw - var(--holl,0px) - 1120px)/2 + 30px),290px);z-index:6}
+.holc .tt-r{right:0;bottom:0;width:clamp(240px,calc((100vw - var(--holl,0px) - 1120px)/2 + 30px),520px);z-index:6}
+.holc .tt-mai{left:0;top:0;width:clamp(130px,calc((100vw - var(--holl,0px) - 1120px)/2 + 30px),310px);z-index:8}
+.holc .tt-dao{right:0;top:0;width:clamp(130px,calc((100vw - var(--holl,0px) - 1120px)/2 + 30px),310px);z-index:8}
+.holc .tt-dao svg{transform:scaleX(-1)}
+.holc .lan{position:absolute;top:0;transform-origin:50% 0;animation:hol-swing 3.6s ease-in-out infinite alternate;filter:drop-shadow(0 0 9px rgba(255,110,50,.55))}
+.holc .lan i{display:block;width:1.5px;margin:0 auto;background:#c9a227}
+.holc .lan svg{width:46px;height:auto;display:block}
 @keyframes hol-swing{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
 @media (max-width:900px){
-#hol .dc.xm-l,#hol .dc.xm-r,#hol .dc.tt-l,#hol .dc.tt-r,#hol .dc.tt-mai,#hol .dc.tt-dao{z-index:12}
-#hol .xm-r{width:118px}
-#hol .xm-l{width:84px}
-#hol .tt-l{width:96px}
-#hol .tt-r{width:180px}
-#hol .tt-mai,#hol .tt-dao{width:130px}}
-body[data-hol=vn] #hol .vn{display:block;animation:hol-dcin .8s ease both}
-body[data-hol=vn] #hol .vn-drum{display:grid;place-items:center}
-#hol .vn-drum{inset:0;z-index:5}
-#hol .vn-drum svg,#hol .vn-drum img{width:min(90vmin,800px)!important;height:auto;opacity:.32;animation:hol-spin 300s linear infinite}
+.holc .dc.xm-l,.holc .dc.xm-r,.holc .dc.tt-l,.holc .dc.tt-r,.holc .dc.tt-mai,.holc .dc.tt-dao{z-index:12}
+.holc .xm-r{width:118px}
+.holc .xm-l{width:84px}
+.holc .tt-l{width:96px}
+.holc .tt-r{width:180px}
+.holc .tt-mai,.holc .tt-dao{width:130px}}
+body[data-hol=vn] .holc .vn{display:block;animation:hol-dcin .8s ease both}
+body[data-hol=vn] .holc .vn-drum{display:grid;place-items:center}
+.holc .vn-drum{inset:0;z-index:5}
+.holc .vn-drum svg,.holc .vn-drum img{width:min(90vmin,800px)!important;height:auto;opacity:.32;animation:hol-spin 300s linear infinite}
 @keyframes hol-spin{to{transform:rotate(360deg)}}
-#hol .vn-l{left:0;bottom:0;width:clamp(170px,calc((100vw - var(--holl,0px) - 1120px)/2 + 40px),380px);z-index:6}
-#hol .vn-r{right:0;bottom:8px;width:clamp(180px,calc((100vw - var(--holl,0px) - 1120px)/2 + 40px),340px);z-index:6}
-#hol .vn-field{left:0;right:0;bottom:0;height:50px;z-index:30}
-#hol .vn-field svg{width:100%;height:100%;display:block}
-#hol .rice{transform-box:fill-box;transform-origin:50% 100%;animation:hol-rsw 3.4s ease-in-out infinite alternate}
+.holc .vn-l{left:0;bottom:0;width:clamp(170px,calc((100vw - var(--holl,0px) - 1120px)/2 + 30px),380px);z-index:6}
+.holc .vn-r{right:0;bottom:8px;width:clamp(180px,calc((100vw - var(--holl,0px) - 1120px)/2 + 30px),340px);z-index:6}
+.holc .vn-field{left:0;right:0;bottom:0;height:50px;z-index:30}
+.holc .vn-field svg{width:100%;height:100%;display:block}
+.holc .rice{transform-box:fill-box;transform-origin:50% 100%;animation:hol-rsw 3.4s ease-in-out infinite alternate}
 @keyframes hol-rsw{from{transform:skewX(-6deg)}to{transform:skewX(6deg)}}
-#hol .vn-kite{inset:0;z-index:8}
-#hol .kite{position:absolute;animation:hol-kb 5s ease-in-out infinite alternate;transform-origin:50% 0}
-#hol .kite svg{width:100%}
+.holc .vn-kite{inset:0;z-index:8}
+.holc .kite{position:absolute;animation:hol-kb 5s ease-in-out infinite alternate;transform-origin:50% 0}
+.holc .kite svg{width:100%}
 @keyframes hol-kb{from{transform:translateY(-8px) rotate(-5deg)}to{transform:translateY(10px) rotate(6deg)}}
-#hol .fl{transform-box:fill-box;transform-origin:50% 0;animation:hol-fls 2.4s ease-in-out infinite alternate}
+.holc .fl{transform-box:fill-box;transform-origin:50% 0;animation:hol-fls 2.4s ease-in-out infinite alternate}
 @keyframes hol-fls{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
-@media (max-width:820px){#hol .xm-r{width:118px}#hol .xm-l{width:84px}#hol .tt-l{width:96px}#hol .tt-r{width:180px}#hol .tt-mai,#hol .tt-dao{width:130px}#hol .vn-l{width:104px}#hol .vn-r{width:158px}#hol .lan svg{width:30px}#hol .lan:nth-child(2),#hol .lan:nth-child(5){display:none}}
-@media (prefers-reduced-motion:reduce){#hol *{animation-duration:0s!important;animation-iteration-count:1!important}}
+@media (max-width:820px){.holc .xm-r{width:118px}.holc .xm-l{width:84px}.holc .tt-l{width:96px}.holc .tt-r{width:180px}.holc .tt-mai,.holc .tt-dao{width:130px}.holc .vn-l{width:104px}.holc .vn-r{width:158px}.holc .lan svg{width:30px}.holc .lan:nth-child(2),.holc .lan:nth-child(5){display:none}}
+@media (prefers-reduced-motion:reduce){.holc *{animation-duration:0s!important;animation-iteration-count:1!important}}
 
 /* màu, nền và thẻ chào theo chủ đề (giống bản mẫu) */
 body[data-hol=xmas]{--accent:#c0392b;--accent2:#c0392b;--on-accent:#fff;--hol-hero:linear-gradient(135deg,#9b1c2e,#1f6b43)}
@@ -1200,6 +1200,7 @@ body.hol-on:not(.ui-photo) .topbar{background:color-mix(in srgb,var(--surface) 6
 .top.holhero .hclock b{display:block;font-size:clamp(30px,5vw,46px);font-weight:700;letter-spacing:1px;font-variant-numeric:tabular-nums}
 .top.holhero .hclock span{display:block;font-size:12px;font-weight:600;opacity:.85;margin-top:6px}
 @media (max-width:640px){.top.holhero{padding:18px}.top.holhero .hclock{text-align:left}}
+.holc .dc.xm-l,.holc .dc.xm-r{pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
 </style>
 
 
@@ -2175,19 +2176,24 @@ function vnKites(){
 
 
 /* ===== khung trang trí + hiệu ứng rơi cho app ===== */
-const CW=()=>{const r=document.getElementById('hol');return r?Math.max(200,r.clientWidth||innerWidth):innerWidth};
+const CW=()=>{const r=document.getElementById('holf')||document.getElementById('hol');return r?Math.max(200,r.clientWidth||innerWidth):innerWidth};
 let root=null,built=false,cv=null,g=null,W=0,H=0,DPR=1,theme='none',items=[],parts=[],last=0,running=false,wind=0,windT=0,bw=0;
 const S={fx:true,dc:true,dn:1};
 const WEAK=((navigator.hardwareConcurrency||8)<=4)||((navigator.deviceMemory||8)<=4);
 const ASSET=(typeof QLHOL_BASE==='string'?QLHOL_BASE:'/');
 function build(){
   if(built)return;built=true;
-  root=document.createElement('div');root.id='hol';root.setAttribute('aria-hidden','true');
-  root.innerHTML='<div class="dc xm top-l" id="hx-garland"></div><div class="dc xm xm-l" id="hx-left"></div><div class="dc xm xm-r" id="hx-right"></div><div class="dc xm pile" id="hx-pile"></div>'+
-   '<div class="dc tt tt-mai" id="ht-mai"></div><div class="dc tt tt-dao" id="ht-dao"></div><div class="dc tt top-l" id="ht-lanterns"></div><div class="dc tt tt-l" id="ht-left"></div><div class="dc tt tt-r" id="ht-right"></div>'+
-   '<div class="dc vn vn-drum" id="hv-drum"></div><div class="dc vn vn-kite" id="hv-kites"></div><div class="dc vn vn-l" id="hv-left"></div><div class="dc vn vn-r" id="hv-right"></div><div class="dc vn top-l" id="hv-bunting"></div><div class="dc vn vn-field" id="hv-field"></div>';
+  /* lớp sau (nằm dưới nội dung): cành mai/đào, trống đồng, diều. Lớp trước (nổi trên nội dung như bản mẫu): dây đèn, cờ, góc trang trí, tuyết đọng, ruộng lúa */
+  root=document.createElement('div');root.id='hol';root.className='holc';root.setAttribute('aria-hidden','true');
+  root.innerHTML='<div class="dc tt tt-mai" id="ht-mai"></div><div class="dc tt tt-dao" id="ht-dao"></div>'+
+   '<div class="dc vn vn-drum" id="hv-drum"></div><div class="dc vn vn-kite" id="hv-kites"></div>';
+  const fr=document.createElement('div');fr.id='holf';fr.className='holc';
+  fr.innerHTML='<div class="dc xm top-l" id="hx-garland"></div><div class="dc xm xm-l" id="hx-left"></div><div class="dc xm xm-r" id="hx-right"></div><div class="dc xm pile" id="hx-pile"></div>'+
+   '<div class="dc tt top-l" id="ht-lanterns"></div><div class="dc tt tt-l" id="ht-left"></div><div class="dc tt tt-r" id="ht-right"></div>'+
+   '<div class="dc vn vn-l" id="hv-left"></div><div class="dc vn vn-r" id="hv-right"></div><div class="dc vn top-l" id="hv-bunting"></div><div class="dc vn vn-field" id="hv-field"></div>';
   const ph=document.getElementById('ui-bgphoto');
   if(ph&&ph.parentNode===document.body)ph.after(root);else document.body.insertBefore(root,document.body.firstChild);
+  document.body.appendChild(fr);
   const q=id=>document.getElementById(id);
   q('hx-left').innerHTML=xmasLeft();q('hx-right').innerHTML=xmasRight();
   q('ht-mai').innerHTML=blossomBranch('mai',21);q('ht-dao').innerHTML=blossomBranch('dao',9);
@@ -2201,8 +2207,20 @@ function build(){
   addEventListener('pointermove',e=>{windT=(e.clientX/(W||1)-.5)*2*1.6},{passive:true});
   document.addEventListener('visibilitychange',syncFx);
   document.addEventListener('click',lixi);
-  /* người tuyết tự vẫy tay */
-  setInterval(()=>{if(theme==='xmas'&&S.dc&&!document.hidden&&Math.random()<.6){const sm=q('hx-left');if(sm){once(sm,'wave',3200);once(sm,'smile',2800)}}},9000);
+  /* tương tác Giáng sinh: người tuyết cười, vẫy tay, nói; cây thông rung chuông (như bản mẫu) */
+  (function(){
+    const sm=q('hx-left'),tr=q('hx-right');
+    const mkb=(el,top)=>{const b=document.createElement('div');b.className='bub';b.style.top=top;el.appendChild(b);return b};
+    const bs=mkb(sm,'-16%'),bt=mkb(tr,'-8%');
+    const say=(b,t)=>{b.textContent=t;b.classList.add('on');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('on'),2600)};
+    const hi=['Chúc mừng Giáng sinh! 🎄','Ho ho ho! 🎅','Giáng sinh an lành!','Lạnh quá… ôm tôi đi ☃️','Chào bạn! 👋'];
+    const ti=['Ting ting! 🔔','Merry Christmas! ✨','Lấp lánh quá!','Nhớ gỡ quà nhé 🎁'];
+    let hc=0,tc=0;
+    sm.addEventListener('click',e=>{e.stopPropagation();once(sm,'wave',3200);once(sm,'smile',3000);say(bs,hi[hc++%hi.length])});
+    sm.addEventListener('mouseenter',()=>{once(sm,'smile',1500)});
+    tr.addEventListener('click',e=>{e.stopPropagation();once(tr,'shake',1400);say(bt,ti[tc++%ti.length])});
+    setInterval(()=>{if(theme==='xmas'&&S.dc&&!document.hidden&&Math.random()<.6){once(sm,'wave',3200);once(sm,'smile',2800)}},9000);
+  })();
 }
 function once(el,c,ms){el.classList.remove(c);void el.offsetWidth;el.classList.add(c);clearTimeout(el['_'+c]);el['_'+c]=setTimeout(()=>el.classList.remove(c),ms)}
 function widthDecor(){
@@ -8450,15 +8468,29 @@ window.QLHOL={set:set,logoDeco:logoDeco,relayout:()=>{bw=0;widthDecor()}};
     for(var d=new Date(y,0,15);d.getMonth()<2;d.setDate(d.getDate()+1)){var l=lunarOf(d.getDate(),d.getMonth()+1,d.getFullYear());if(l[0]===1&&l[1]===1&&!l[3])return HOL_TET[y]=new Date(d.getFullYear(),d.getMonth(),d.getDate())}
     return null;
   }
+  var HOL_NOTVN=/Giáng sinh|Mùng [1-4] Tết|Giao thừa|Ông Công Ông Táo/,HOL_EVC={};
   function holEvents(y){
-    var r=[{t:"xmas",n:"Giáng sinh (25/12)",d:new Date(y,11,25)},{t:"vn",n:"Giải phóng miền Nam (30/4)",d:new Date(y,3,30)},{t:"vn",n:"Quốc khánh (2/9)",d:new Date(y,8,2)}],tt=holTetDate(y);
+    if(HOL_EVC[y])return HOL_EVC[y];
+    var r=[{t:"xmas",n:"Giáng sinh (25/12)",d:new Date(y,11,25)}],tt=holTetDate(y);
     if(tt)r.push({t:"tet",n:"Tết Nguyên Đán (mùng 1 Tết)",d:tt});
+    /* các ngày lễ còn lại (dương lịch và âm lịch) dùng chủ đề Việt Nam */
+    for(var d=new Date(y,0,1);d.getFullYear()===y;d.setDate(d.getDate()+1)){
+      holMain(d.getDate(),d.getMonth()+1,y).forEach(function(h){
+        if(HOL_NOTVN.test(h.n))return;
+        r.push({t:"vn",n:h.n.replace(/ \(.*\)$/,"")+" ("+d.getDate()+"/"+(d.getMonth()+1)+")",d:new Date(y,d.getMonth(),d.getDate())});
+      });
+    }
     r.forEach(function(e){e.from=new Date(e.d.getFullYear(),e.d.getMonth(),e.d.getDate()-HOL_BEFORE);e.to=new Date(e.d.getFullYear(),e.d.getMonth(),e.d.getDate()+HOL_AFTER)});
-    return r;
+    return HOL_EVC[y]=r;
   }
   function holList(){var y=new Date().getFullYear();return holEvents(y-1).concat(holEvents(y),holEvents(y+1)).sort(function(a,b){return a.from-b.from})}
   function holToday(){var n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())}
-  function holAuto(){var t=holToday(),L=holList();for(var i=0;i<L.length;i++)if(t>=L[i].from&&t<=L[i].to)return L[i];return null}
+  /* nhiều dịp trùng nhau: Giáng sinh và Tết được ưu tiên, còn lại chọn ngày lễ gần hôm nay nhất */
+  function holAuto(){
+    var t=holToday(),L=holList().filter(function(e){return t>=e.from&&t<=e.to});if(!L.length)return null;
+    var big=L.filter(function(e){return e.t!=="vn"});if(big.length)L=big;
+    L.sort(function(a,b){return Math.abs(a.d-t)-Math.abs(b.d-t)||(b.d-a.d)});return L[0];
+  }
   function holNext(){var t=holToday(),L=holList();for(var i=0;i<L.length;i++)if(L[i].from>t)return L[i];return null}
   function holDm(d){return d.getDate()+"/"+(d.getMonth()+1)}
   function holSrc(){
@@ -8474,6 +8506,8 @@ window.QLHOL={set:set,logoDeco:logoDeco,relayout:()=>{bw=0;widthDecor()}};
     var sb=$("sb"),dv=$("dash-view"),w=0;
     if(sb&&dv&&!dv.hidden&&window.innerWidth>820)w=Math.round(sb.getBoundingClientRect().width);
     document.documentElement.style.setProperty("--holl",w+"px");
+    var tb=document.querySelector("#dash-view .topbar"),th=(tb&&dv&&!dv.hidden)?Math.round(tb.getBoundingClientRect().height):0;
+    document.documentElement.style.setProperty("--holt",th+"px");
     if(window.QLHOL)window.QLHOL.relayout();
   }
   var HOL_LAST="";
@@ -8496,7 +8530,7 @@ window.QLHOL={set:set,logoDeco:logoDeco,relayout:()=>{bw=0;widthDecor()}};
   function holHero(name,sub){
     var st=holState();if(st.th==="none")return "";
     var th=st.th,e=holEv(th),t=holToday(),now=new Date();
-    var g=th==="xmas"?"Giáng sinh an lành":th==="tet"?"Chúc mừng năm mới":(e&&e.d.getMonth()===3?"Mừng ngày Giải phóng 30/4":"Mừng Quốc khánh 2/9");
+    var g=th==="xmas"?"Giáng sinh an lành":th==="tet"?"Chúc mừng năm mới":(e?"Mừng "+e.n.replace(/ \(.*\)$/,""):"Chúc mừng ngày lễ");
     var chip="";
     if(e){var n=Math.round((e.d-t)/86400000),nm=e.n.replace(/ \(.*\)$/,"");
       chip=n===0?"Hôm nay là ngày lễ: "+nm:n>0?"Còn "+n+" ngày nữa là "+nm+" ("+holDm(e.d)+")":"Đang trong dịp "+nm;}
@@ -8529,7 +8563,7 @@ window.QLHOL={set:set,logoDeco:logoDeco,relayout:()=>{bw=0;widthDecor()}};
         '<div><label class="m" for="ui-dn" style="display:block;margin-bottom:6px">Mật độ hiệu ứng rơi: <b id="ui-dnv">'+Math.round(st.dn*100)+'%</b></label><input type="range" id="ui-dn" min="0.2" max="2" step="0.1" value="'+st.dn+'" style="width:min(320px,100%)"'+(st.fx?'':' disabled')+'></div></div>';
     }
     return H.P("Chủ đề ngày lễ",'<div class="uirow">'+btn+'</div><p class="m" style="margin:10px 0 0">'+info+'</p>'+opts,
-      'Tự động bật trước ngày lễ '+HOL_BEFORE+' ngày và tự tắt sau ngày lễ '+HOL_AFTER+' ngày: Giáng sinh, Tết Nguyên Đán, 30/4 và Quốc khánh 2/9. Áp dụng cho mọi trang.')+holAdminPanels();
+      'Tự động bật trước ngày lễ '+HOL_BEFORE+' ngày và tự tắt sau ngày lễ '+HOL_AFTER+' ngày. Giáng sinh và Tết có chủ đề riêng, các ngày lễ còn lại trong lịch (30/4, 2/9, 8/3, 20/10, 20/11, Trung thu…) dùng chủ đề Việt Nam. Áp dụng cho mọi trang.')+holAdminPanels();
   }
   function holBoss(){return !!(me&&ACC[me]&&(isBossRole(ACC[me].role)||isSuper()))}
   function holAdminPanels(){
