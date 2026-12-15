@@ -2671,7 +2671,7 @@
   }
   function openForm(){
     $("gv-form").hidden=false;
-    $("gv-due").value="2026-12-10";
+    $("gv-due").value=TODAY;
     $("gv-tpl").innerHTML=tplOpts();gvLine="";gvRelSync();
     $("gv-prio-hint").textContent="Mức ưu tiên tự tính theo hạn: Khẩn khi hạn trong hôm nay, Cao khi còn đến "+PRIO_SET.cao+" ngày.";
     $("gv-title").focus();
