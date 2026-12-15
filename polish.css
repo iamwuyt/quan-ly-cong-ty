@@ -732,4 +732,42 @@ ul.log li.empty{display:block;color:var(--muted);padding:10px 0;font-size:13.5px
 .tlt{display:flex;flex-direction:column;gap:1px;white-space:normal}.tlt>:first-child,.tlt{overflow:hidden}.tlt small{font-size:11.5px;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tlac{flex-wrap:nowrap!important}
 @media (max-width:900px){.tlr{grid-template-columns:minmax(0,1fr) auto!important}.tlr>span:nth-child(2),.tlr>span:nth-child(3){display:none}}
+/* ===== Điện thoại: bảng xếp thành thẻ, tên việc dài tự xuống dòng, không phải lướt ngang ===== */
+.tt,.tm,.t,.req .t,.drawer h2,#dr-title,.cm,.hist li span,.tcard,.pill{overflow-wrap:anywhere;word-break:break-word}
+.tcard,.bcol,.req>div:first-child{min-width:0}
+@media (max-width:640px){
+  html,body{max-width:100%;overflow-x:hidden}
+  .tw{overflow-x:visible}
+  .tw table{min-width:0!important;display:block;width:100%}
+  .tw thead{display:none}
+  .tw tbody{display:block}
+  .tw tr{display:block;padding:12px 2px;border-bottom:1px solid var(--line)}
+  .tw tr:last-child{border-bottom:0}
+  .tw td,.tw th{display:flex;justify-content:space-between;align-items:center;gap:12px;border:0!important;padding:3px 0!important;text-align:right;min-width:0;overflow-wrap:anywhere;word-break:break-word}
+  .tw td::before{content:attr(data-label);flex:0 0 auto;max-width:42%;color:var(--muted);font-size:12px;text-align:left;font-weight:500}
+  .tw td[data-label=""]::before,.tw td:not([data-label])::before{display:none}
+  .tw td:first-child{display:block;text-align:left;font-weight:600;font-size:14.5px;padding-bottom:6px!important}
+  .tw td:first-child::before{display:none}
+  .tw td[colspan]{display:block;text-align:center}
+  .tw td.n{justify-content:space-between}
+  .tw td[data-label=""]{justify-content:flex-end}
+  .tw td[data-label=""] .btn{width:100%}
+  .tw td .pctcell{min-width:0;flex:1;justify-content:flex-end}
+  .tw tr[data-open]{cursor:pointer}
+  .tcard .tt{font-size:14.5px}
+  .req{flex-wrap:wrap;gap:10px}
+  .req>div:first-child{flex:1 1 100%}
+  .req .acts{width:100%;display:flex;gap:8px}
+  .req .acts .btn{flex:1}
+  .drawer{max-width:100vw}
+  .drawer .meta{grid-template-columns:auto 1fr}
+  .drawer .meta dd{min-width:0;overflow-wrap:anywhere}
+  .formacts{flex-wrap:wrap}
+  .cal{min-width:0!important}
+  .calgrid .dh{padding:4px 0;font-size:11px;text-align:center}
+  .calgrid .day{min-height:68px;padding:2px;gap:2px}
+  .calgrid .chip{font-size:10px;padding:1px 3px;border-left-width:2px}
+  .calgrid .dn{font-size:11px}
+  .calgrid .more{font-size:10px}
+}
 </style>
