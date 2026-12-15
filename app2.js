@@ -701,6 +701,7 @@
     try{var bg=JSON.parse(localStorage.getItem(BKEY)||"null");if(bg){swap(HAND,bg.HAND);swap(FIELD,bg.FIELD);hdid=bg.hdid||1;fid=bg.fid||1}}catch(e){}
     nid=s.nid;nnid=s.nnid;pid=s.pid;dgid=s.dgid;tmpN=s.tmpN;BASE=s.BASE||BASE;ONT0=s.ONT0||ONT0;
     if(sec())stripPass();
+    try{setTimeout(holSoft,0)}catch(e){}
     return true;
   }
 
@@ -4042,7 +4043,7 @@
     }
     var quick=boss?[["giaoviec","Giao việc mới",1],["choduyet","Chờ duyệt"],["taiquan","Khối lượng việc"],["bantin","Bảng tin"]]:[["mytasks","Việc của tôi",1],["homnay","Hôm nay"],["bantin","Bảng tin"],["tinnhan","Tin nhắn"]];
     quick=quick.filter(function(q){return allowed(q[0])});
-    $("p-trangchu").innerHTML='<header class="top"><div><h1>'+greet+', '+esc(a.name)+'</h1><p>'+esc(weekLabel())+(boss?'. Tổng quan của cả công ty.':'. Việc của bạn hôm nay.')+'</p></div></header>'+
+    $("p-trangchu").innerHTML=(holHero(a.name,weekLabel()+(boss?'. Tổng quan của cả công ty.':'. Việc của bạn hôm nay.'))||('<header class="top"><div><h1>'+greet+', '+esc(a.name)+'</h1><p>'+esc(weekLabel())+(boss?'. Tổng quan của cả công ty.':'. Việc của bạn hôm nay.')+'</p></div></header>'))+
       heroHtml(heroN,heroGo)+
       '<section class="kpis">'+kpiHtml(kp)+'</section>'+
       '<div class="formacts">'+quick.map(function(q){return '<button type="button" class="btn'+(q[2]?' pri':'')+'" data-go="'+q[0]+'">'+q[1]+'</button>'}).join("")+'</div>'+
@@ -4433,7 +4434,7 @@
   $("scrim").addEventListener("click",function(){$("dash-view").classList.remove("open")});
   $("collapse-btn").addEventListener("click",function(){
     var on=$("dash-view").classList.toggle("collapsed");
-    this.setAttribute("aria-pressed",String(on));
+    this.setAttribute("aria-pressed",String(on));setTimeout(holLeft,220);
   });
   $("menu-btn").innerHTML=ico("menu");$("collapse-btn").innerHTML=ico("panel");
   $("search-ico").innerHTML=ico("search");$("bell").innerHTML=ico("bell")+'<span class="dot" id="bell-n" hidden></span>';
@@ -5999,18 +6000,23 @@
   var UI_BG=[{n:"Mặc định",c:"",sw:"#f3f5f7"},{n:"Xanh nhạt",c:"#e6edf8",sw:"#e6edf8"},{n:"Be ấm",c:"#f2ede4",sw:"#f2ede4"},{n:"Tối",c:"dark",sw:"#0f151b"},{n:"Ảnh của bạn",c:"photo",sw:"#c9d6ee"}];
   var UI_BL=[["Nhẹ",6,88],["Vừa",16,78],["Mạnh",28,68]];
   var UI_FS=["Nhỏ","Vừa","Lớn"];
-  var UI={acc:0,bg:0,fs:1,bl:1,hero:0,gl:1,photo:"",media:""},UIB=false;
+  var UI={acc:0,bg:0,fs:1,bl:1,hero:0,gl:1,photo:"",media:"",hol:"auto",fx:1,dc:1,dn:1,udv:0},UIB=false;
+  var UI_KEYS=["acc","bg","fs","bl","hero","gl","hol","fx","dc","dn","udv"],UI_DEFK=["acc","bg","fs","hero","hol","fx","dc","dn"];
   function uiKey(){return "qlct-ui-"+(me||"")}
   function uiLoad(){
     var o=null;try{o=JSON.parse(localStorage.getItem(uiKey())||"null")}catch(e){}
-    UI={acc:0,bg:0,fs:1,bl:1,hero:0,gl:1,photo:"",media:""};
+    UI={acc:0,bg:0,fs:1,bl:1,hero:0,gl:1,photo:"",media:"",hol:"auto",fx:1,dc:1,dn:1,udv:0};
     if(o)Object.keys(UI).forEach(function(k){if(o[k]!==undefined)UI[k]=o[k]});
     var so=ACC[me]&&ACC[me].ui;
-    if(so)["acc","bg","fs","bl","hero","gl"].forEach(function(k){if(so[k]!==undefined)UI[k]=so[k]});
+    if(so)UI_KEYS.forEach(function(k){if(so[k]!==undefined)UI[k]=so[k]});
+    /* giao diện mặc định do Quản lý đặt: áp một lần cho mỗi lần Quản lý đổi mặc định, sau đó mỗi người tự chỉnh tiếp */
+    var dv=SET.uidef;
+    if(dv&&dv.v&&dv.ui&&(UI.udv||0)<dv.v){UI_DEFK.forEach(function(k){if(dv.ui[k]!==undefined)UI[k]=dv.ui[k]});UI.udv=dv.v;if(UI.bg===4&&!UI.photo&&!UI.media)UI.bg=0;setTimeout(function(){if(me)uiSave()},0)}
+    if(["auto","off","xmas","tet","vn"].indexOf(UI.hol)<0)UI.hol="auto";if(!(UI.dn>0))UI.dn=1;
     if(!UI_ACC[UI.acc])UI.acc=0;if(!UI_BG[UI.bg])UI.bg=0;if(UI.bg===4&&!UI.photo&&!UI.media)UI.bg=0;if(!(UI.hero>=0&&UI.hero<=3))UI.hero=0;
   }
   function uiSave(){try{localStorage.setItem(uiKey(),JSON.stringify(UI));
-      if(ACC[me]){var s={acc:UI.acc,bg:UI.bg,fs:UI.fs,bl:UI.bl,hero:UI.hero,gl:UI.gl},o=ACC[me].ui;if(!o||JSON.stringify(o)!==JSON.stringify(s)){ACC[me].ui=s;persist()}}
+      if(ACC[me]){var s={};UI_KEYS.forEach(function(k){s[k]=UI[k]});var o=ACC[me].ui;if(!o||JSON.stringify(o)!==JSON.stringify(s)){ACC[me].ui=s;persist()}}
       return true}catch(e){toast("Bộ nhớ trình duyệt đầy, chưa lưu được lựa chọn này.");return false}}
   function uiApply(){
     var r=document.documentElement,b=document.body,bg=UI_BG[UI.bg]||UI_BG[0],ac=UI_ACC[UI.acc]||UI_ACC[0];
@@ -6028,8 +6034,9 @@
     else{uiMediaOff(ph);ph.style.backgroundImage="none";r.style.removeProperty("--ui-blur");r.style.removeProperty("--ui-a")}
     b.classList.remove("ui-fs-0","ui-fs-2");if(UI.fs===0)b.classList.add("ui-fs-0");if(UI.fs===2)b.classList.add("ui-fs-2");
     var mt=document.querySelector('meta[name="theme-color"]');if(mt)mt.setAttribute("content",dark?"#0f151b":(ac.c||"#18506f"));
+    holApply();
   }
-  function uiReset(){UI={acc:0,bg:0,fs:1,bl:1,hero:0,gl:1,photo:"",media:""};uiApply()}
+  function uiReset(){UI={acc:0,bg:0,fs:1,bl:1,hero:0,gl:1,photo:"",media:"",hol:"auto",fx:1,dc:1,dn:1,udv:0};uiApply()}
   /* nền ảnh động và video: lưu trong IndexedDB của trình duyệt (không dùng localStorage vì quá lớn) */
   function idb(){return new Promise(function(res,rej){var r=indexedDB.open("qlct-ui",1);r.onupgradeneeded=function(){r.result.createObjectStore("bg")};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}})}
   function idbOp(m,k,v){return idb().then(function(d){return new Promise(function(res,rej){var t=d.transaction("bg",m==="get"?"readonly":"readwrite"),s=t.objectStore("bg"),q=m==="get"?s.get(k):m==="put"?s.put(v,k):s.delete(k);t.oncomplete=function(){res(q.result)};t.onerror=function(){rej(t.error)};t.onabort=function(){rej(t.error)}})})}
@@ -6096,12 +6103,15 @@
       H.P("Nền",'<div class="uirow">'+bgs+'</div>','Nền phẳng một màu. “Tối” đổi cả giao diện sang nền tối. “Mặc định” theo cài đặt của máy.')+
       photo+
       H.P("Nền thẻ “việc trễ hạn” trên trang chủ điện thoại",'<div class="uirow">'+heroOpts+'</div>','Thẻ tóm tắt ở đầu trang chủ, chỉ hiện trên điện thoại. Chữ trong thẻ luôn màu đen cho dễ đọc.')+
-      H.P("Cỡ chữ",'<div class="uirow">'+fs+'</div>')+
+      H.P("Cỡ chữ",'<div class="uirow">'+fs+'</div>')+holPanel()+
       '<p class="m">Màu, nền và cỡ chữ đi theo tài khoản của bạn trên mọi thiết bị. Riêng ảnh nền chỉ lưu trên thiết bị đã chọn ảnh, máy khác sẽ dùng nền mặc định cho đến khi bạn chọn ảnh ở đó.</p>');
   }
   $("p-giaodien").addEventListener("click",function(e){
     var b=e.target.closest("[data-ui]");if(!b)return;
     var p=b.getAttribute("data-ui").split(":"),k=p[0],v=+p[1];
+    if(k==="hol"){UI.hol=p[1];uiSave();uiApply();renderGD();return}
+    if(k==="hfx"||k==="hdc"){UI[k==="hfx"?"fx":"dc"]=v;uiSave();uiApply();renderGD();return}
+    if(k==="pubdef"||k==="undef"||k==="nologo"){holAdmin(k);return}
     if(k==="acc")UI.acc=v;
     else if(k==="hero"){if(v===3&&!UI.photo&&!UI.media){toast("Chưa có ảnh. Chọn nền “Ảnh của bạn” ở mục Nền phía trên để thêm ảnh.");return}UI.hero=v}
     else if(k==="bg"){if(v===4&&!UI.photo&&!UI.media){UI.bg=4;uiApply();renderGD();toast("Chọn một ảnh để dùng làm nền.");return}UI.bg=v}
@@ -6132,6 +6142,147 @@
       return uiCut(f).then(function(d){if(UI.media){UI.media="";idbOp("del",me).catch(function(){})}UI.photo=d;UI.bg=4;if(uiSave()){uiApply();toast("Đã đặt ảnh nền.")}});
     }).catch(function(){toast("Không đọc được tệp này, thử tệp khác.")}).then(done);
   });
+
+
+  /* ---------- Chủ đề ngày lễ: tự bật trước ngày lễ 7 ngày, tự tắt sau 3 ngày; áp dụng cho mọi trang ---------- */
+  var HOL_TH={xmas:"Giáng sinh",tet:"Tết",vn:"Việt Nam"},HOL_BEFORE=7,HOL_AFTER=3,HOL_TET={};
+  function holTetDate(y){
+    if(HOL_TET[y])return HOL_TET[y];
+    for(var d=new Date(y,0,15);d.getMonth()<2;d.setDate(d.getDate()+1)){var l=lunarOf(d.getDate(),d.getMonth()+1,d.getFullYear());if(l[0]===1&&l[1]===1&&!l[3])return HOL_TET[y]=new Date(d.getFullYear(),d.getMonth(),d.getDate())}
+    return null;
+  }
+  function holEvents(y){
+    var r=[{t:"xmas",n:"Giáng sinh (25/12)",d:new Date(y,11,25)},{t:"vn",n:"Giải phóng miền Nam (30/4)",d:new Date(y,3,30)},{t:"vn",n:"Quốc khánh (2/9)",d:new Date(y,8,2)}],tt=holTetDate(y);
+    if(tt)r.push({t:"tet",n:"Tết Nguyên Đán (mùng 1 Tết)",d:tt});
+    r.forEach(function(e){e.from=new Date(e.d.getFullYear(),e.d.getMonth(),e.d.getDate()-HOL_BEFORE);e.to=new Date(e.d.getFullYear(),e.d.getMonth(),e.d.getDate()+HOL_AFTER)});
+    return r;
+  }
+  function holList(){var y=new Date().getFullYear();return holEvents(y-1).concat(holEvents(y),holEvents(y+1)).sort(function(a,b){return a.from-b.from})}
+  function holToday(){var n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())}
+  function holAuto(){var t=holToday(),L=holList();for(var i=0;i<L.length;i++)if(t>=L[i].from&&t<=L[i].to)return L[i];return null}
+  function holNext(){var t=holToday(),L=holList();for(var i=0;i<L.length;i++)if(L[i].from>t)return L[i];return null}
+  function holDm(d){return d.getDate()+"/"+(d.getMonth()+1)}
+  function holSrc(){
+    if(me)return UI;
+    var dv=SET.uidef&&SET.uidef.ui;return dv||{hol:"auto",fx:1,dc:1,dn:1};
+  }
+  function holState(){
+    var u=holSrc(),m=u.hol||"auto",th="none";
+    if(m==="auto"){var a=holAuto();th=a?a.t:"none"}else if(HOL_TH[m])th=m;
+    return {th:th,fx:u.fx!==0,dc:u.dc!==0,dn:u.dn>0?u.dn:1};
+  }
+  function holLeft(){
+    var sb=$("sb"),dv=$("dash-view"),w=0;
+    if(sb&&dv&&!dv.hidden&&window.innerWidth>820)w=Math.round(sb.getBoundingClientRect().width);
+    document.documentElement.style.setProperty("--holl",w+"px");
+    if(window.QLHOL)window.QLHOL.relayout();
+  }
+  var HOL_LAST="";
+  function holApply(){
+    if(!window.QLHOL)return;
+    try{var st=holState();window.QLHOL.set(st);holLeft();logoRender();
+      var key=st.th+"|"+holToday().getTime();
+      if(key!==HOL_LAST){var first=!HOL_LAST;HOL_LAST=key;if(!first&&me&&cur==="trangchu")renderHome()}
+    }catch(e){}
+  }
+  /* thẻ chào đầu trang chủ theo chủ đề ngày lễ (giống bản mẫu) */
+  var HOL_ICO={xmas:"🎄",tet:"🧧",vn:"🌾"},HOL_WD=["Chủ Nhật","Thứ Hai","Thứ Ba","Thứ Tư","Thứ Năm","Thứ Sáu","Thứ Bảy"];
+  function holEv(th){
+    var a=holAuto();if(a&&a.t===th)return a;
+    var t=holToday(),L=holList().filter(function(e){return e.t===th});
+    for(var i=0;i<L.length;i++)if(L[i].to>=t)return L[i];
+    return L[L.length-1]||null;
+  }
+  function holClock(){var d=new Date();return pad(d.getHours())+":"+pad(d.getMinutes())}
+  function holHero(name,sub){
+    var st=holState();if(st.th==="none")return "";
+    var th=st.th,e=holEv(th),t=holToday(),now=new Date();
+    var g=th==="xmas"?"Giáng sinh an lành":th==="tet"?"Chúc mừng năm mới":(e&&e.d.getMonth()===3?"Mừng ngày Giải phóng 30/4":"Mừng Quốc khánh 2/9");
+    var chip="";
+    if(e){var n=Math.round((e.d-t)/86400000),nm=e.n.replace(/ \(.*\)$/,"");
+      chip=n===0?"Hôm nay là ngày lễ: "+nm:n>0?"Còn "+n+" ngày nữa là "+nm+" ("+holDm(e.d)+")":"Đang trong dịp "+nm;}
+    var lu=lunarOf(now.getDate(),now.getMonth()+1,now.getFullYear());
+    var date=HOL_WD[now.getDay()]+", "+pad(now.getDate())+"/"+pad(now.getMonth()+1)+"/"+now.getFullYear()+(th==="tet"?" · Âm lịch "+lu[0]+"/"+lu[1]:"");
+    return '<header class="top holhero"><div><small>HÔM NAY</small><h1>'+g+', '+esc(name)+'!</h1><p>'+esc(date)+'. '+esc(sub)+'</p>'+(chip?'<span class="hchip">'+HOL_ICO[th]+' '+esc(chip)+'</span>':'')+'</div><div class="hclock"><b id="hol-clk">'+holClock()+'</b><span>Giờ Việt Nam</span></div></header>';
+  }
+  setInterval(function(){var c=document.getElementById("hol-clk");if(c)c.textContent=holClock()},20000);
+  function holSoft(){holApply()}
+  var LOGO_LAST=null;
+  function logoRender(){
+    var mk=$("mark"),w=$("markw");if(!mk||!w)return;
+    if(!w.querySelector(".hol-hat")&&window.QLHOL)w.insertAdjacentHTML("beforeend",window.QLHOL.logoDeco());
+    var src=SET.logo||"";if(src===LOGO_LAST)return;LOGO_LAST=src;
+    if(src){mk.classList.remove("ql");mk.innerHTML='<img class="lgu" src="'+esc(src)+'" alt="Logo">'}
+    else{mk.classList.add("ql");mk.textContent="QL"}
+  }
+  function holPanel(){
+    var a=holAuto(),nx=holNext(),st=holState(),m=UI.hol||"auto";
+    var modes=[["auto","Tự động theo ngày lễ"],["off","Tắt"],["xmas","🎄 Giáng sinh"],["tet","🧧 Tết"],["vn","🌾 Việt Nam"]];
+    var btn=modes.map(function(x){var on=m===x[0];return '<button type="button" class="btn'+(on?' pri':'')+'" data-ui="hol:'+x[0]+'" aria-pressed="'+on+'">'+x[1]+'</button>'}).join("");
+    var info;
+    if(m==="auto")info=a?'Đang bật chủ đề <b>'+HOL_TH[a.t]+'</b> cho '+esc(a.n)+', từ '+holDm(a.from)+' đến hết '+holDm(a.to)+'.':(nx?'Hiện chưa tới dịp lễ. Chủ đề <b>'+HOL_TH[nx.t]+'</b> sẽ tự bật từ '+holDm(nx.from)+' ('+esc(nx.n)+').':'');
+    else if(m==="off")info="Bạn đã tắt chủ đề ngày lễ. Chọn “Tự động” để bật lại theo lịch.";
+    else info='Đang luôn bật chủ đề <b>'+HOL_TH[m]+'</b>, không phụ thuộc ngày.';
+    var opts="";
+    if(st.th!=="none"){
+      var tg=function(k,on,lb){return '<div><div class="m" style="margin-bottom:6px">'+lb+'</div><div class="uirow"><button type="button" class="btn'+(on?' pri':'')+'" data-ui="'+k+':1" aria-pressed="'+on+'">Bật</button><button type="button" class="btn'+(!on?' pri':'')+'" data-ui="'+k+':0" aria-pressed="'+!on+'">Tắt</button></div></div>'};
+      opts='<div class="stack" style="gap:14px;margin-top:14px">'+tg("hfx",st.fx,"Hiệu ứng rơi ("+(st.th==="xmas"?"tuyết":st.th==="tet"?"lì xì, đồng xu, hoa mai, hoa đào":"lá tre, cánh sen")+")")+tg("hdc","dc"in st&&st.dc,"Trang trí hai bên màn hình và logo")+
+        '<div><label class="m" for="ui-dn" style="display:block;margin-bottom:6px">Mật độ hiệu ứng rơi: <b id="ui-dnv">'+Math.round(st.dn*100)+'%</b></label><input type="range" id="ui-dn" min="0.2" max="2" step="0.1" value="'+st.dn+'" style="width:min(320px,100%)"'+(st.fx?'':' disabled')+'></div></div>';
+    }
+    return H.P("Chủ đề ngày lễ",'<div class="uirow">'+btn+'</div><p class="m" style="margin:10px 0 0">'+info+'</p>'+opts,
+      'Tự động bật trước ngày lễ '+HOL_BEFORE+' ngày và tự tắt sau ngày lễ '+HOL_AFTER+' ngày: Giáng sinh, Tết Nguyên Đán, 30/4 và Quốc khánh 2/9. Áp dụng cho mọi trang.')+holAdminPanels();
+  }
+  function holBoss(){return !!(me&&ACC[me]&&(isBossRole(ACC[me].role)||isSuper()))}
+  function holAdminPanels(){
+    if(!holBoss())return "";
+    var dv=SET.uidef,when="";
+    if(dv&&dv.v){var d=new Date(dv.v);when='<p class="m" style="margin:10px 0 0">Mặc định hiện tại do <b>'+esc((ACC[dv.by]&&ACC[dv.by].name)||dv.by||"Quản lý")+'</b> đặt lúc '+pad(d.getHours())+':'+pad(d.getMinutes())+' ngày '+d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear()+'.</p>'}
+    var lg=SET.logo?'<img src="'+esc(SET.logo)+'" alt="Logo hiện tại" style="width:56px;height:56px;border-radius:12px;object-fit:cover;border:1px solid var(--line)">':'<span class="mark ql" style="width:56px;height:56px;font-size:18px;border-radius:12px">QL</span>';
+    return H.P("Mặc định cho mọi người",'<div class="uirow"><button type="button" class="btn pri" data-ui="pubdef">Đặt giao diện của tôi làm mặc định</button>'+(dv&&dv.v?'<button type="button" class="btn" data-ui="undef">Bỏ mặc định</button>':'')+'</div>'+when,
+        'Chỉ Quản lý thấy mục này. Bấm nút sẽ áp màu chủ đạo, nền, cỡ chữ, nền thẻ và chủ đề ngày lễ bạn đang dùng cho mọi tài khoản ở lần mở app tiếp theo. Sau đó mỗi người vẫn tự chỉnh lại được. Ảnh nền riêng không được áp dụng.')+
+      H.P("Logo công ty",'<div class="uirow" style="align-items:center">'+lg+'<div class="fld" style="flex:1;min-width:200px"><label for="ui-logo">Tải logo lên (PNG, JPG, WebP, SVG, tối đa 4 MB)</label><input type="file" id="ui-logo" accept="image/png,image/jpeg,image/webp,image/svg+xml"></div>'+(SET.logo?'<button type="button" class="btn" data-ui="nologo">Xóa logo</button>':'')+'</div>',
+        'Logo hiện ở góc trên menu cho mọi người. Nên dùng ảnh vuông, tối thiểu 128 × 128 px. Chưa tải lên thì dùng chữ “QL”, chữ này đổi màu theo chủ đề ngày lễ. Mũ Noel, hoa mai hoặc nón lá vẫn đội lên logo khi có chủ đề.');
+  }
+  function holAdmin(k){
+    if(!holBoss()){toast("Chỉ Quản lý dùng được mục này.");return}
+    if(k==="pubdef"){
+      var ui={};UI_DEFK.forEach(function(x){ui[x]=UI[x]});if(ui.bg===4)ui.bg=0;if(ui.hero===3)ui.hero=0;
+      var v=Date.now();SET.uidef={v:v,by:me,ui:ui};UI.udv=v;uiSave();log("Đặt giao diện mặc định cho mọi người");persist();
+      toast("Đã đặt làm mặc định. Mọi người sẽ thấy giao diện này ở lần mở app tiếp theo.");
+    }else if(k==="undef"){delete SET.uidef;log("Bỏ giao diện mặc định");persist();toast("Đã bỏ mặc định. Giao diện của mọi người giữ nguyên như hiện tại.")}
+    else if(k==="nologo"){delete SET.logo;log("Xóa logo công ty");persist();logoRender();toast("Đã xóa logo, quay về chữ QL.")}
+    renderGD();
+  }
+  function logoCut(file){
+    return new Promise(function(res,rej){
+      var u=URL.createObjectURL(file),im=new Image();
+      im.onload=function(){
+        var n=160,c=document.createElement("canvas");c.width=n;c.height=n;var x=c.getContext("2d");
+        var w=im.naturalWidth||im.width||n,h=im.naturalHeight||im.height||n,k=Math.max(n/w,n/h),dw=w*k,dh=h*k;
+        x.drawImage(im,(n-dw)/2,(n-dh)/2,dw,dh);URL.revokeObjectURL(u);
+        var d=c.toDataURL("image/png");if(d.length>90000)d=c.toDataURL("image/webp",.9);if(d.length>90000||d.indexOf("data:image/webp")!==0)d=d.length>90000?c.toDataURL("image/jpeg",.88):d;
+        res(d);
+      };
+      im.onerror=function(){URL.revokeObjectURL(u);rej(new Error("img"))};
+      im.src=u;
+    });
+  }
+  $("p-giaodien").addEventListener("change",function(e){
+    if(e.target.id==="ui-dn"){uiSave();return}
+    if(e.target.id!=="ui-logo")return;
+    if(!holBoss())return;
+    var f=e.target.files&&e.target.files[0];if(!f)return;
+    if(!/^image\//.test(f.type||"")){toast("File này không phải ảnh.");return}
+    if(f.size>4194304){toast("Ảnh lớn hơn 4 MB, chọn ảnh nhỏ hơn.");return}
+    logoCut(f).then(function(d){SET.logo=d;log("Đổi logo công ty");persist();logoRender();renderGD();toast("Đã đổi logo cho mọi người.")}).catch(function(){toast("Không đọc được ảnh này, thử ảnh khác.")});
+  });
+  $("p-giaodien").addEventListener("input",function(e){
+    if(e.target.id!=="ui-dn")return;
+    UI.dn=Math.max(.2,Math.min(2,+e.target.value||1));var o=$("ui-dnv");if(o)o.textContent=Math.round(UI.dn*100)+"%";holApply();
+  });
+  window.addEventListener("resize",function(){clearTimeout(holLeft._t);holLeft._t=setTimeout(holLeft,150)});
+  setInterval(holApply,30*60000);
+  setTimeout(holApply,0);
 
   /* ---------- Góp ý và báo lỗi: ai cũng gửi được, chỉ quản lý cao nhất xem (bảng feedback có khóa riêng trên máy chủ) ---------- */
   (function(){var b=$("p-baogia");if(b&&!$("p-gopy")){var d=b.cloneNode(false);d.id="p-gopy";d.hidden=true;b.parentNode.insertBefore(d,b.nextSibling)}})();

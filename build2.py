@@ -393,7 +393,7 @@ giaoviec='''
 
 shell='''<div id="dash-view" class="app" hidden>
   <aside class="sb" id="sb">
-    <div class="sb-brand"><span class="mark"><img class="lg-l" src="/logo-light-96.png" alt="" width="34" height="34"><img class="lg-d" src="/logo-dark-96.png" alt="" width="34" height="34"></span><span class="bn">Quản lý công ty</span></div>
+    <div class="sb-brand"><span class="markw" id="markw"><span class="mark ql" id="mark">QL</span></span><span class="bn">Quản lý công ty</span></div>
     <nav class="sb-nav" id="nav" aria-label="Menu chính"></nav>
     <div class="sb-user"><span class="ava2" id="u-ava"></span><div class="info"><b id="u-name"></b><span class="r" id="u-role"></span></div></div>
   </aside>
@@ -422,6 +422,6 @@ shell='''<div id="dash-view" class="app" hidden>
 </aside>
 '''
 
-html='<!DOCTYPE html>\n<html lang="vi">\n<head>'+head+'</head>\n<body>\n'+app_css+'\n'+open('polish.css',encoding='utf-8').read()+'\n'+lb+'\n'+shell+'\n<script>\n'+js+'</script>\n</body>\n</html>\n'
+html='<!DOCTYPE html>\n<html lang="vi">\n<head>'+head+'</head>\n<body>\n'+app_css+'\n'+open('polish.css',encoding='utf-8').read()+'\n'+open('hol.css',encoding='utf-8').read()+'\n'+lb+'\n'+shell+'\n<script>\n'+open('hol.js',encoding='utf-8').read()+'</script>\n<script>\n'+js+'</script>\n</body>\n</html>\n'
 open('app2.html','w',encoding='utf-8').write(html)
 print(len(html))
