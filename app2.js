@@ -2990,20 +2990,12 @@
   function holNames(h){return h.map(function(x){return x.n}).join(", ")}
   function holRenderList(){
     var el=$("hn-hol");if(!el)return;
-    var y=HN.y,m=HN.m,dim=new Date(y,m+1,0).getDate(),h="",i,rows=[];
-    for(i=1;i<=dim;i++){var hs=holMain(i,m+1,y);if(hs.length)rows.push({d:i,h:hs})}
-    h+='<h3>Ngày lễ trong tháng '+(m+1)+'</h3>';
-    h+=rows.length?'<ul class="hhl">'+rows.map(function(r){
-      var lu=lunarOf(r.d,m+1,y),iso=y+"-"+pad(m+1)+"-"+pad(r.d);
-      return '<li><button type="button" class="hhi" data-hnd="'+iso+'"><b>'+r.d+'/'+(m+1)+'</b><span>'+esc(holNames(r.h))+(r.h.some(function(x){return x.off})?' <i class="hoff">Nghỉ</i>':'')+'<small> · âm lịch '+lnText(lu)+'</small></span></button></li>';
-    }).join("")+'</ul>':'<p class="m">Tháng này không có ngày lễ lớn.</p>';
-    var up=holUpcoming(4,400);
-    h+='<h3>Sắp tới</h3><ul class="hhl">'+up.map(function(u){
-      var iso=holIso(u.d);
-      return '<li><button type="button" class="hhi" data-hnd="'+iso+'"><b>'+u.d.getDate()+'/'+(u.d.getMonth()+1)+'</b><span>'+esc(holNames(u.h))+(u.h.some(function(x){return x.off})?' <i class="hoff">Nghỉ</i>':'')+'<small> · '+holWhen(u.i)+'</small></span></button></li>';
-    }).join("")+'</ul>';
-    h+='<p class="m hhnote">Ngày nghỉ ghi theo quy định gốc, chưa tính ngày nghỉ bù. Năm nào Nhà nước có thông báo nghỉ khác thì bạn xem theo thông báo đó.</p>';
-    el.innerHTML=h;
+    var t=new Date(),hs=holOf(t.getDate(),t.getMonth()+1,t.getFullYear()),lu=lunarOf(t.getDate(),t.getMonth()+1,t.getFullYear());
+    if(!hs.length){el.innerHTML="";el.hidden=true;return}
+    el.hidden=false;
+    el.innerHTML='<h3>Hôm nay là ngày lễ</h3><ul class="hhl">'+hs.map(function(x){
+      return '<li><div class="hhi"><b>'+t.getDate()+'/'+(t.getMonth()+1)+'</b><span>'+esc(x.n)+(x.off?' <i class="hoff">Nghỉ</i>':'')+'<small> · âm lịch '+lnText(lu)+'</small></span></div></li>';
+    }).join("")+'</ul>'+(hs.some(function(x){return x.off})?'<p class="m hhnote">Ngày nghỉ ghi theo quy định gốc, chưa tính ngày nghỉ bù. Năm nào Nhà nước có thông báo nghỉ khác thì bạn xem theo thông báo đó.</p>':'');
   }
   function hnGreet(h){return h<11?"Chào buổi sáng":h<14?"Chào buổi trưa":h<18?"Chào buổi chiều":"Chào buổi tối"}
   function hnTick(){
@@ -3015,7 +3007,7 @@
     $("hnc-date").textContent=DOWN[d.getDay()]+", "+d.getDate()+" Tháng "+(d.getMonth()+1)+", "+d.getFullYear();
     var lu=lunarOf(d.getDate(),d.getMonth()+1,d.getFullYear());
     if($("hnc-lunar"))$("hnc-lunar").textContent="Âm lịch: ngày "+lu[0]+" tháng "+lu[1]+(lu[3]?" nhuận":"")+" năm "+lnYearName(lu[2]);
-    if($("hnc-hol")){var tm=holOf(d.getDate(),d.getMonth()+1,d.getFullYear()).filter(function(x){return x.minor}),up=holUpcoming(1,400)[0];$("hnc-hol").textContent=(!up||up.i>0)&&tm.length?"Hôm nay: "+holNames(tm):up?(up.i===0?"Hôm nay: ":"Sắp tới: ")+holNames(up.h)+" ("+holWhen(up.i)+")":""}
+    if($("hnc-hol")){var th=holOf(d.getDate(),d.getMonth()+1,d.getFullYear()),tm=th.filter(function(x){return !x.minor});$("hnc-hol").textContent=th.length?"Hôm nay: "+holNames(tm.length?tm:th):""}
   }
   setInterval(hnTick,1000);
   function hnRenderCal(){
