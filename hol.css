@@ -139,4 +139,5 @@ body.hol-on:not(.ui-photo) .topbar{background:color-mix(in srgb,var(--surface) 6
 @media (max-width:640px){.top.holhero{padding:18px}.top.holhero .hclock{text-align:left}}
 .holc .dc.xm-l,.holc .dc.xm-r{pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .holc .xm-l .bub,.holc .xm-r .bub{top:auto!important;bottom:calc(100% + 10px)}
+.holc .bub{width:max-content;max-width:min(240px,70vw);white-space:normal;text-align:center;padding:6px 16px;font:700 12.5px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;box-sizing:border-box;overflow-wrap:anywhere}
 </style>
