@@ -771,4 +771,9 @@ ul.log li.empty{display:block;color:var(--muted);padding:10px 0;font-size:13.5px
   .calgrid .dn{font-size:11px}
   .calgrid .more{font-size:10px}
 }
+/* âm lịch ở trang Hôm nay */
+.hnc-lunar{font-size:14px;opacity:.85;margin-top:2px}
+.hnd .ll{font-size:10px;line-height:1;color:var(--muted);font-weight:400}
+.hnd .ll.f{color:#b3261e;font-weight:600}
+.hnd.today .ll{color:inherit}
 </style>
