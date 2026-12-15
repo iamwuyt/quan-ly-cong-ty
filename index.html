@@ -1016,6 +1016,25 @@ ul.log li.empty{display:block;color:var(--muted);padding:10px 0;font-size:13.5px
 .hnd .ll{font-size:10px;line-height:1;color:var(--muted);font-weight:400}
 .hnd .ll.f{color:#b3261e;font-weight:600}
 .hnd.today .ll{color:inherit}
+/* ngày lễ */
+.hdot{background:#e8590c}
+.hnd.hol span{color:#c2410c;font-weight:600}
+.hnd.off span{color:#b3261e;font-weight:700}
+.hnd.today.hol span,.hnd.today.off span{color:var(--on-accent)}
+.hnc-hol{font-size:13px;margin-top:6px;padding:4px 10px;border-radius:999px;background:color-mix(in srgb,#e8590c 14%,transparent);color:inherit;display:inline-block}
+.hnc-hol:empty{display:none}
+.hnhol{margin-top:14px;border-top:1px solid var(--line,rgba(128,128,128,.25));padding-top:10px}
+.hnhol h3{font-size:13px;margin:8px 0 6px}
+.hhl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.hhi{width:100%;display:flex;gap:10px;align-items:baseline;text-align:left;border:0;background:transparent;color:var(--ink);font:inherit;font-size:13px;padding:5px 6px;border-radius:8px;cursor:pointer}
+.hhi:hover{background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.hhi b{min-width:42px;color:#c2410c}
+.hhi small{color:var(--muted)}
+.hoff{font-style:normal;font-size:10.5px;background:#b3261e;color:#fff;border-radius:6px;padding:1px 6px;margin-left:4px}
+.hhnote{font-size:11.5px;margin-top:8px}
+.pl.hl{border-left:3px solid #e8590c}
+.ptag.hol{background:color-mix(in srgb,#e8590c 16%,transparent);color:#c2410c}
+.ptag.off{background:#b3261e;color:#fff}
 </style>
 
 
@@ -1369,11 +1388,12 @@ ul.log li.empty{display:block;color:var(--muted);padding:10px 0;font-size:13.5px
   <header class="top"><div><h1>Hôm nay</h1><p id="hn-sub"></p></div></header>
   <div class="hnwrap">
     <div class="hnside">
-      <section class="hnclock" aria-label="Đồng hồ"><div class="hnc-hello" id="hnc-hello"></div><div class="hnc-time"><span id="hnc-hm">--:--</span><small id="hnc-s">00</small></div><div class="hnc-date" id="hnc-date"></div><div class="hnc-lunar" id="hnc-lunar"></div></section>
+      <section class="hnclock" aria-label="Đồng hồ"><div class="hnc-hello" id="hnc-hello"></div><div class="hnc-time"><span id="hnc-hm">--:--</span><small id="hnc-s">00</small></div><div class="hnc-date" id="hnc-date"></div><div class="hnc-lunar" id="hnc-lunar"></div><div class="hnc-hol" id="hnc-hol"></div></section>
       <section class="hncal" aria-label="Lịch">
         <div class="hncal-top"><button type="button" class="icon-btn" data-hn="prev" aria-label="Tháng trước">&#8249;</button><b id="hn-ctitle"></b><button type="button" class="icon-btn" data-hn="next" aria-label="Tháng sau">&#8250;</button><button type="button" class="btn" data-hn="today">Hôm nay</button></div>
         <div class="hncal-grid" id="hn-cal"></div>
-        <div class="hnlegend"><span><b class="dp"></b>Lịch làm việc</span><span><b class="dt"></b>Việc được giao</span><span><b class="dd"></b>Đến hạn</span></div>
+        <div class="hnlegend"><span><b class="dp"></b>Lịch làm việc</span><span><b class="dt"></b>Việc được giao</span><span><b class="dd"></b>Đến hạn</span><span><b class="hdot"></b>Ngày lễ</span></div>
+        <div class="hnhol" id="hn-hol"></div>
       </section>
     </div>
     <div class="hnmain">
@@ -4390,6 +4410,57 @@ ul.log li.empty{display:block;color:var(--muted);padding:10px 0;font-size:13.5px
   }
   function lnYearName(y){return ["Giáp","Ất","Bính","Đinh","Mậu","Kỷ","Canh","Tân","Nhâm","Quý"][(y+6)%10]+" "+["Tý","Sửu","Dần","Mão","Thìn","Tỵ","Ngọ","Mùi","Thân","Dậu","Tuất","Hợi"][(y+8)%12]}
   function lnText(l){return l[0]+"/"+l[1]+(l[3]?" nhuận":"")}
+
+  /* ===== Ngày lễ dương + âm ===== */
+  var HOL_S={"1/1":["Tết Dương lịch",1],"3/2":["Ngày thành lập Đảng",0],"14/2":["Lễ tình nhân (Valentine)",0],"27/2":["Ngày Thầy thuốc Việt Nam",0],"8/3":["Quốc tế Phụ nữ",0],"26/3":["Ngày thành lập Đoàn TNCS Hồ Chí Minh",0],"30/4":["Giải phóng miền Nam",1],"1/5":["Quốc tế Lao động",1],"19/5":["Sinh nhật Bác Hồ",0],"1/6":["Quốc tế Thiếu nhi",0],"21/6":["Ngày Báo chí Cách mạng Việt Nam",0],"28/6":["Ngày Gia đình Việt Nam",0],"27/7":["Ngày Thương binh Liệt sĩ",0],"2/9":["Quốc khánh",1],"10/10":["Ngày Giải phóng Thủ đô",0],"13/10":["Ngày Doanh nhân Việt Nam",0],"20/10":["Ngày Phụ nữ Việt Nam",0],"31/10":["Halloween",0],"20/11":["Ngày Nhà giáo Việt Nam",0],"22/12":["Ngày thành lập Quân đội nhân dân",0],"24/12":["Đêm Giáng sinh",0],"25/12":["Giáng sinh",0]};
+  var HOL_L={"1/1":["Mùng 1 Tết Nguyên Đán",1],"2/1":["Mùng 2 Tết",1],"3/1":["Mùng 3 Tết",1],"4/1":["Mùng 4 Tết",1],"15/1":["Rằm tháng Giêng (Tết Nguyên Tiêu)",0],"3/3":["Tết Hàn Thực",0],"10/3":["Giỗ Tổ Hùng Vương",1],"15/4":["Lễ Phật Đản",0],"5/5":["Tết Đoan Ngọ",0],"15/7":["Vu Lan (Rằm tháng Bảy)",0],"15/8":["Tết Trung Thu",0],"9/9":["Tết Trùng Cửu",0],"23/12":["Ông Công Ông Táo",0]};
+  var HL={};
+  function holOf(dd,mm,yy){
+    var key=yy*10000+mm*100+dd;if(HL[key])return HL[key];
+    var out=[],a=HOL_S[dd+"/"+mm];
+    if(a)out.push({n:a[0],off:!!a[1],k:"d"});
+    var lu=lunarOf(dd,mm,yy);
+    if(!lu[3]){
+      var b=HOL_L[lu[0]+"/"+lu[1]];
+      if(b)out.push({n:b[0],off:!!b[1],k:"l"});
+      else if(lu[0]===1)out.push({n:"Mùng 1 âm lịch",off:false,k:"l",minor:true});
+      else if(lu[0]===15)out.push({n:"Rằm",off:false,k:"l",minor:true});
+    }
+    if(lu[1]===12&&lu[0]>=29){
+      var nx=new Date(yy,mm-1,dd+1),ln=lunarOf(nx.getDate(),nx.getMonth()+1,nx.getFullYear());
+      if(ln[0]===1&&ln[1]===1)out.push({n:"Giao thừa",off:true,k:"l"});
+    }
+    return HL[key]=out;
+  }
+  function holMain(dd,mm,yy){return holOf(dd,mm,yy).filter(function(x){return !x.minor})}
+  function holUpcoming(n,days){
+    var r=[],t=new Date();t=new Date(t.getFullYear(),t.getMonth(),t.getDate());
+    for(var i=0;i<=days&&r.length<n;i++){
+      var d=new Date(t.getFullYear(),t.getMonth(),t.getDate()+i),h=holMain(d.getDate(),d.getMonth()+1,d.getFullYear());
+      if(h.length)r.push({d:d,i:i,h:h});
+    }
+    return r;
+  }
+  function holIso(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+  function holWhen(i){return i===0?"hôm nay":i===1?"ngày mai":"còn "+i+" ngày"}
+  function holNames(h){return h.map(function(x){return x.n}).join(", ")}
+  function holRenderList(){
+    var el=$("hn-hol");if(!el)return;
+    var y=HN.y,m=HN.m,dim=new Date(y,m+1,0).getDate(),h="",i,rows=[];
+    for(i=1;i<=dim;i++){var hs=holMain(i,m+1,y);if(hs.length)rows.push({d:i,h:hs})}
+    h+='<h3>Ngày lễ trong tháng '+(m+1)+'</h3>';
+    h+=rows.length?'<ul class="hhl">'+rows.map(function(r){
+      var lu=lunarOf(r.d,m+1,y),iso=y+"-"+pad(m+1)+"-"+pad(r.d);
+      return '<li><button type="button" class="hhi" data-hnd="'+iso+'"><b>'+r.d+'/'+(m+1)+'</b><span>'+esc(holNames(r.h))+(r.h.some(function(x){return x.off})?' <i class="hoff">Nghỉ</i>':'')+'<small> · âm lịch '+lnText(lu)+'</small></span></button></li>';
+    }).join("")+'</ul>':'<p class="m">Tháng này không có ngày lễ lớn.</p>';
+    var up=holUpcoming(4,400);
+    h+='<h3>Sắp tới</h3><ul class="hhl">'+up.map(function(u){
+      var iso=holIso(u.d);
+      return '<li><button type="button" class="hhi" data-hnd="'+iso+'"><b>'+u.d.getDate()+'/'+(u.d.getMonth()+1)+'</b><span>'+esc(holNames(u.h))+(u.h.some(function(x){return x.off})?' <i class="hoff">Nghỉ</i>':'')+'<small> · '+holWhen(u.i)+'</small></span></button></li>';
+    }).join("")+'</ul>';
+    h+='<p class="m hhnote">Ngày nghỉ ghi theo quy định gốc, chưa tính ngày nghỉ bù. Năm nào Nhà nước có thông báo nghỉ khác thì bạn xem theo thông báo đó.</p>';
+    el.innerHTML=h;
+  }
   function hnGreet(h){return h<11?"Chào buổi sáng":h<14?"Chào buổi trưa":h<18?"Chào buổi chiều":"Chào buổi tối"}
   function hnTick(){
     if(cur!=="homnay"||document.hidden||!$("hnc-hm"))return;
@@ -4400,6 +4471,7 @@ ul.log li.empty{display:block;color:var(--muted);padding:10px 0;font-size:13.5px
     $("hnc-date").textContent=DOWN[d.getDay()]+", "+d.getDate()+" Tháng "+(d.getMonth()+1)+", "+d.getFullYear();
     var lu=lunarOf(d.getDate(),d.getMonth()+1,d.getFullYear());
     if($("hnc-lunar"))$("hnc-lunar").textContent="Âm lịch: ngày "+lu[0]+" tháng "+lu[1]+(lu[3]?" nhuận":"")+" năm "+lnYearName(lu[2]);
+    if($("hnc-hol")){var up=holUpcoming(1,400)[0];$("hnc-hol").textContent=up?(up.i===0?"Hôm nay: ":"Sắp tới: ")+holNames(up.h)+" ("+holWhen(up.i)+")":""}
   }
   setInterval(hnTick,1000);
   function hnRenderCal(){
@@ -4411,9 +4483,10 @@ ul.log li.empty{display:block;color:var(--muted);padding:10px 0;font-size:13.5px
     for(i=1;i<=dim;i++){
       var iso=y+"-"+pad(m+1)+"-"+pad(i);
       var np=pl.filter(function(x){return x.d===iso&&!x.done}).length,nt=myTasksOn(iso).length,nd=pl.filter(function(x){return x.dl===iso&&!x.done}).length;
-      h+='<button type="button" class="hnd'+(iso===t0?' today':'')+(iso===HN.sel?' sel':'')+'" data-hnd="'+iso+'" aria-label="Ngày '+i+' tháng '+(m+1)+(np||nt||nd?': '+(np?np+' lịch ':'')+(nt?nt+' việc giao ':'')+(nd?nd+' hạn':''):'')+'"><span>'+i+'</span><small class="ll'+(lunarOf(i,m+1,y)[0]===1?' f':'')+'">'+(lunarOf(i,m+1,y)[0]===1?lnText(lunarOf(i,m+1,y)):lunarOf(i,m+1,y)[0])+'</small><i class="dots">'+(np?'<b class="dp"></b>':'')+(nt?'<b class="dt"></b>':'')+(nd?'<b class="dd"></b>':'')+'</i></button>';
+      var hs=holMain(i,m+1,y),ho=holOf(i,m+1,y),hoff=hs.some(function(x){return x.off});
+      h+='<button type="button" class="hnd'+(iso===t0?' today':'')+(iso===HN.sel?' sel':'')+(hs.length?' hol':'')+(hoff?' off':'')+'" data-hnd="'+iso+'"'+(ho.length?' title="'+esc(holNames(ho))+'"':'')+' aria-label="Ngày '+i+' tháng '+(m+1)+(ho.length?', '+esc(holNames(ho))+(hoff?' (nghỉ)':''):'')+(np||nt||nd?': '+(np?np+' lịch ':'')+(nt?nt+' việc giao ':'')+(nd?nd+' hạn':''):'')+'"><span>'+i+'</span><small class="ll'+(lunarOf(i,m+1,y)[0]===1?' f':'')+'">'+(lunarOf(i,m+1,y)[0]===1?lnText(lunarOf(i,m+1,y)):lunarOf(i,m+1,y)[0])+'</small><i class="dots">'+(hs.length?'<b class="hdot"></b>':'')+(np?'<b class="dp"></b>':'')+(nt?'<b class="dt"></b>':'')+(nd?'<b class="dd"></b>':'')+'</i></button>';
     }
-    $("hn-cal").innerHTML=h;
+    $("hn-cal").innerHTML=h;holRenderList();
   }
   function hnRenderDay(){
     hnInit();
@@ -4435,7 +4508,8 @@ ul.log li.empty{display:block;color:var(--muted);padding:10px 0;font-size:13.5px
     var dls=planOf().filter(function(x){return x.dl===iso&&x.d!==iso&&!x.done}).map(function(x){
       return '<li class="pl dl"><div class="plb"><div class="t">'+esc(x.t)+' <span class="ptag dl">Đến hạn</span></div><div class="m">Hạn lúc '+(x.dlt||"17:00")+' · đã xếp làm ngày '+fmtDate(x.d)+' '+x.s+'</div></div></li>';
     });
-    $("hn-day").innerHTML=(rows.concat(tk,dls).join(""))||'<li class="empty">Chưa có gì trong lịch ngày này. Ghi nhanh việc ở bên cạnh rồi bấm “AI tạo lịch làm việc”.</li>';
+    var hb=holOf(+d[2],+d[1],+d[0]).map(function(x){return '<li class="pl hl"><div class="plb"><div class="t">'+esc(x.n)+' <span class="ptag hol">'+(x.k==="l"?'Âm lịch':'Dương lịch')+'</span>'+(x.off?' <span class="ptag off">Nghỉ lễ</span>':'')+'</div></div></li>'});
+    $("hn-day").innerHTML=(hb.concat(rows,tk,dls).join(""))||'<li class="empty">Chưa có gì trong lịch ngày này. Ghi nhanh việc ở bên cạnh rồi bấm “AI tạo lịch làm việc”.</li>';
   }
   function hnRenderNotes(){
     var ns=NOTES[me]||[],un=ns.filter(function(n){return !n.sch}).length;

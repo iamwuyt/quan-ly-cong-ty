@@ -776,4 +776,23 @@ ul.log li.empty{display:block;color:var(--muted);padding:10px 0;font-size:13.5px
 .hnd .ll{font-size:10px;line-height:1;color:var(--muted);font-weight:400}
 .hnd .ll.f{color:#b3261e;font-weight:600}
 .hnd.today .ll{color:inherit}
+/* ngày lễ */
+.hdot{background:#e8590c}
+.hnd.hol span{color:#c2410c;font-weight:600}
+.hnd.off span{color:#b3261e;font-weight:700}
+.hnd.today.hol span,.hnd.today.off span{color:var(--on-accent)}
+.hnc-hol{font-size:13px;margin-top:6px;padding:4px 10px;border-radius:999px;background:color-mix(in srgb,#e8590c 14%,transparent);color:inherit;display:inline-block}
+.hnc-hol:empty{display:none}
+.hnhol{margin-top:14px;border-top:1px solid var(--line,rgba(128,128,128,.25));padding-top:10px}
+.hnhol h3{font-size:13px;margin:8px 0 6px}
+.hhl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.hhi{width:100%;display:flex;gap:10px;align-items:baseline;text-align:left;border:0;background:transparent;color:var(--ink);font:inherit;font-size:13px;padding:5px 6px;border-radius:8px;cursor:pointer}
+.hhi:hover{background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.hhi b{min-width:42px;color:#c2410c}
+.hhi small{color:var(--muted)}
+.hoff{font-style:normal;font-size:10.5px;background:#b3261e;color:#fff;border-radius:6px;padding:1px 6px;margin-left:4px}
+.hhnote{font-size:11.5px;margin-top:8px}
+.pl.hl{border-left:3px solid #e8590c}
+.ptag.hol{background:color-mix(in srgb,#e8590c 16%,transparent);color:#c2410c}
+.ptag.off{background:#b3261e;color:#fff}
 </style>

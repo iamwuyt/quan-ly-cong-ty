@@ -336,11 +336,12 @@ giaoviec='''
   <header class="top"><div><h1>Hôm nay</h1><p id="hn-sub"></p></div></header>
   <div class="hnwrap">
     <div class="hnside">
-      <section class="hnclock" aria-label="Đồng hồ"><div class="hnc-hello" id="hnc-hello"></div><div class="hnc-time"><span id="hnc-hm">--:--</span><small id="hnc-s">00</small></div><div class="hnc-date" id="hnc-date"></div><div class="hnc-lunar" id="hnc-lunar"></div></section>
+      <section class="hnclock" aria-label="Đồng hồ"><div class="hnc-hello" id="hnc-hello"></div><div class="hnc-time"><span id="hnc-hm">--:--</span><small id="hnc-s">00</small></div><div class="hnc-date" id="hnc-date"></div><div class="hnc-lunar" id="hnc-lunar"></div><div class="hnc-hol" id="hnc-hol"></div></section>
       <section class="hncal" aria-label="Lịch">
         <div class="hncal-top"><button type="button" class="icon-btn" data-hn="prev" aria-label="Tháng trước">&#8249;</button><b id="hn-ctitle"></b><button type="button" class="icon-btn" data-hn="next" aria-label="Tháng sau">&#8250;</button><button type="button" class="btn" data-hn="today">Hôm nay</button></div>
         <div class="hncal-grid" id="hn-cal"></div>
-        <div class="hnlegend"><span><b class="dp"></b>Lịch làm việc</span><span><b class="dt"></b>Việc được giao</span><span><b class="dd"></b>Đến hạn</span></div>
+        <div class="hnlegend"><span><b class="dp"></b>Lịch làm việc</span><span><b class="dt"></b>Việc được giao</span><span><b class="dd"></b>Đến hạn</span><span><b class="hdot"></b>Ngày lễ</span></div>
+        <div class="hnhol" id="hn-hol"></div>
       </section>
     </div>
     <div class="hnmain">
