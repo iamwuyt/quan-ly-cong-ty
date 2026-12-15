@@ -1035,6 +1035,7 @@ ul.log li.empty{display:block;color:var(--muted);padding:10px 0;font-size:13.5px
 .pl.hl{border-left:3px solid #e8590c}
 .ptag.hol{background:color-mix(in srgb,#e8590c 16%,transparent);color:#c2410c}
 .ptag.off{background:#b3261e;color:#fff}
+.hnd.rm .ll{color:#c2410c;font-weight:600}
 </style>
 
 
@@ -4423,8 +4424,8 @@ ul.log li.empty{display:block;color:var(--muted);padding:10px 0;font-size:13.5px
     if(!lu[3]){
       var b=HOL_L[lu[0]+"/"+lu[1]];
       if(b)out.push({n:b[0],off:!!b[1],k:"l"});
-      else if(lu[0]===1)out.push({n:"Mùng 1 âm lịch",off:false,k:"l",minor:true});
-      else if(lu[0]===15)out.push({n:"Rằm",off:false,k:"l",minor:true});
+      else if(lu[0]===1)out.push({n:"Mùng 1 tháng "+lu[1]+" âm lịch",off:false,k:"l",minor:true});
+      else if(lu[0]===15)out.push({n:"Rằm tháng "+lu[1]+" âm lịch",off:false,k:"l",minor:true});
     }
     if(lu[1]===12&&lu[0]>=29){
       var nx=new Date(yy,mm-1,dd+1),ln=lunarOf(nx.getDate(),nx.getMonth()+1,nx.getFullYear());
@@ -4471,7 +4472,7 @@ ul.log li.empty{display:block;color:var(--muted);padding:10px 0;font-size:13.5px
     $("hnc-date").textContent=DOWN[d.getDay()]+", "+d.getDate()+" Tháng "+(d.getMonth()+1)+", "+d.getFullYear();
     var lu=lunarOf(d.getDate(),d.getMonth()+1,d.getFullYear());
     if($("hnc-lunar"))$("hnc-lunar").textContent="Âm lịch: ngày "+lu[0]+" tháng "+lu[1]+(lu[3]?" nhuận":"")+" năm "+lnYearName(lu[2]);
-    if($("hnc-hol")){var up=holUpcoming(1,400)[0];$("hnc-hol").textContent=up?(up.i===0?"Hôm nay: ":"Sắp tới: ")+holNames(up.h)+" ("+holWhen(up.i)+")":""}
+    if($("hnc-hol")){var tm=holOf(d.getDate(),d.getMonth()+1,d.getFullYear()).filter(function(x){return x.minor}),up=holUpcoming(1,400)[0];$("hnc-hol").textContent=(!up||up.i>0)&&tm.length?"Hôm nay: "+holNames(tm):up?(up.i===0?"Hôm nay: ":"Sắp tới: ")+holNames(up.h)+" ("+holWhen(up.i)+")":""}
   }
   setInterval(hnTick,1000);
   function hnRenderCal(){
@@ -4484,7 +4485,7 @@ ul.log li.empty{display:block;color:var(--muted);padding:10px 0;font-size:13.5px
       var iso=y+"-"+pad(m+1)+"-"+pad(i);
       var np=pl.filter(function(x){return x.d===iso&&!x.done}).length,nt=myTasksOn(iso).length,nd=pl.filter(function(x){return x.dl===iso&&!x.done}).length;
       var hs=holMain(i,m+1,y),ho=holOf(i,m+1,y),hoff=hs.some(function(x){return x.off});
-      h+='<button type="button" class="hnd'+(iso===t0?' today':'')+(iso===HN.sel?' sel':'')+(hs.length?' hol':'')+(hoff?' off':'')+'" data-hnd="'+iso+'"'+(ho.length?' title="'+esc(holNames(ho))+'"':'')+' aria-label="Ngày '+i+' tháng '+(m+1)+(ho.length?', '+esc(holNames(ho))+(hoff?' (nghỉ)':''):'')+(np||nt||nd?': '+(np?np+' lịch ':'')+(nt?nt+' việc giao ':'')+(nd?nd+' hạn':''):'')+'"><span>'+i+'</span><small class="ll'+(lunarOf(i,m+1,y)[0]===1?' f':'')+'">'+(lunarOf(i,m+1,y)[0]===1?lnText(lunarOf(i,m+1,y)):lunarOf(i,m+1,y)[0])+'</small><i class="dots">'+(hs.length?'<b class="hdot"></b>':'')+(np?'<b class="dp"></b>':'')+(nt?'<b class="dt"></b>':'')+(nd?'<b class="dd"></b>':'')+'</i></button>';
+      h+='<button type="button" class="hnd'+(iso===t0?' today':'')+(iso===HN.sel?' sel':'')+(hs.length?' hol':'')+(hoff?' off':'')+(!hs.length&&ho.length?' rm':'')+'" data-hnd="'+iso+'"'+(ho.length?' title="'+esc(holNames(ho))+'"':'')+' aria-label="Ngày '+i+' tháng '+(m+1)+(ho.length?', '+esc(holNames(ho))+(hoff?' (nghỉ)':''):'')+(np||nt||nd?': '+(np?np+' lịch ':'')+(nt?nt+' việc giao ':'')+(nd?nd+' hạn':''):'')+'"><span>'+i+'</span><small class="ll'+(lunarOf(i,m+1,y)[0]===1?' f':'')+'">'+(lunarOf(i,m+1,y)[0]===1?lnText(lunarOf(i,m+1,y)):lunarOf(i,m+1,y)[0])+'</small><i class="dots">'+(hs.length?'<b class="hdot"></b>':'')+(np?'<b class="dp"></b>':'')+(nt?'<b class="dt"></b>':'')+(nd?'<b class="dd"></b>':'')+'</i></button>';
     }
     $("hn-cal").innerHTML=h;holRenderList();
   }
