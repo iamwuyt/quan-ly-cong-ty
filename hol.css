@@ -138,4 +138,5 @@ body.hol-on:not(.ui-photo) .topbar{background:color-mix(in srgb,var(--surface) 6
 .top.holhero .hclock span{display:block;font-size:12px;font-weight:600;opacity:.85;margin-top:6px}
 @media (max-width:640px){.top.holhero{padding:18px}.top.holhero .hclock{text-align:left}}
 .holc .dc.xm-l,.holc .dc.xm-r{pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.holc .xm-l .bub,.holc .xm-r .bub{top:auto!important;bottom:calc(100% + 10px)}
 </style>
