@@ -2488,6 +2488,7 @@ window.QLHOL={set:set,logoDeco:logoDeco,relayout:()=>{bw=0;widthDecor()}};
     congcu:{l:"Công cụ",i:"template",d:"Báo giá, hợp đồng, bảng giá và các công cụ làm việc.",items:[
       {id:"baogia",l:"Báo giá",i:"quote",s:"Tự điền theo form mẫu"},
       {id:"hopdong",l:"Hợp đồng",i:"contract",ph:5,s:"Soạn và theo dõi"},
+      {id:"baohanh",l:"Bảo hành",i:"contract",s:"Phiếu bảo hành xe"},
       {id:"sanpham",l:"Sản phẩm và bảng giá",i:"box",ph:3,s:"Nguồn dữ liệu chung"},
       {id:"mau",l:"Mẫu văn bản",i:"template",ph:5,s:"Báo giá, hợp đồng, biên bản"},
       {id:"baocao",l:"Báo cáo",i:"report",ph:2,s:"Báo cáo tuần, tháng"},
@@ -2570,7 +2571,7 @@ window.QLHOL={set:set,logoDeco:logoDeco,relayout:()=>{bw=0;widthDecor()}};
       return '<button type="button" class="nav'+(soon?' soon':'')+'" data-go="'+it.id+'" title="'+it.l+(soon?' (Sắp có)':'')+'">'+ico(it.i)+'<span class="t">'+it.l+'</span>'+(soon?'<span class="tg">Sắp có</span>':bd)+'</button>';
     }).join("");
   }
-  var LIVE={gopy:1,giaodien:1,ketnoi:1,messenger:1,zalo:1,chatbot:1,dangxuat:1,trangchu:1,avatar:1,bantin:1,album:1,taiquan:1,saoluu:1,datlai:1,tinnhan:1,dashboard:1,giaoviec:1,choduyet:1,mytasks:1,lich:1,homnay:1,anuong:1,quytrinh:1,bangtin:1,serial:1,hientruong:1,baogia:1,hopdong:1,matkhau:1,nhanvien:1,taikhoan:1,phanquyen:1,nhatkyhd:1,caidat:1,uyquyen:1,tailieu:1,dontu:1,trolyai:1,trinhduyet:1,tomtat:1,baocaotuan:1,timkiem:1,canhbao:1,nhactre:1,nhatkyai:1,quytacai:1,ungdung:1,bathongbao:1};
+  var LIVE={gopy:1,giaodien:1,ketnoi:1,messenger:1,zalo:1,chatbot:1,dangxuat:1,trangchu:1,avatar:1,bantin:1,album:1,taiquan:1,saoluu:1,datlai:1,tinnhan:1,dashboard:1,giaoviec:1,choduyet:1,mytasks:1,lich:1,homnay:1,anuong:1,quytrinh:1,bangtin:1,serial:1,hientruong:1,baogia:1,hopdong:1,baohanh:1,matkhau:1,nhanvien:1,taikhoan:1,phanquyen:1,nhatkyhd:1,caidat:1,uyquyen:1,tailieu:1,dontu:1,trolyai:1,trinhduyet:1,tomtat:1,baocaotuan:1,timkiem:1,canhbao:1,nhactre:1,nhatkyai:1,quytacai:1,ungdung:1,bathongbao:1};
   function renderGroup(k){
     var g=GROUPS[k],staff=!isBoss(),items=((staff&&k==="ai")?g.items.filter(function(it){return AISTAFF[it.id]}):g.items).filter(function(it){return !it.su||isSuper()}).filter(function(it){return !((it.id==="chatbot"||it.id==="ketnoi")&&!isBoss())}).filter(function(it){return !staff||k==="ai"||k==="congcu"||k==="tuvan"||staffItemOK(it.id)}),soon=items.some(function(it){return !LIVE[it.id]}),locked=false;
     var lastSec="";
@@ -3461,7 +3462,7 @@ window.QLHOL={set:set,logoDeco:logoDeco,relayout:()=>{bw=0;widthDecor()}};
   function toolOK(id){
     if(isBoss())return true;
     if((TOOLP[me]||[]).indexOf(id)>=0)return true;
-    return (id==="baogia"||id==="hopdong"||id==="sanpham")&&can("baogia");
+    return (id==="baogia"||id==="hopdong"||id==="baohanh"||id==="sanpham")&&can("baogia");
   }
   (function(){
     var b=$("p-baogia");
@@ -6674,6 +6675,11 @@ window.QLHOL={set:set,logoDeco:logoDeco,relayout:()=>{bw=0;widthDecor()}};
       '<iframe id="bg-if" class="bgframe" src="bao-gia-vishiko.html" title="Báo giá Xe điện Vishiko"></iframe>');
   }
 
+  function renderBaoHanh(){
+    if($("bh-if"))return;
+    pg("baohanh","Bảo hành","Lập phiếu bảo hành xe từ hợp đồng, theo dõi thời hạn bảo hành.",
+      '<iframe id="bh-if" class="bgframe" src="bao-hanh.html" title="Bảo hành"></iframe>');
+  }
   function renderHopDong(){
     if($("hd-if"))return;
     pg("hopdong","Hợp đồng","Soạn, kiểm tra và theo dõi hợp đồng mua bán.",
@@ -6690,6 +6696,7 @@ window.QLHOL={set:set,logoDeco:logoDeco,relayout:()=>{bw=0;widthDecor()}};
     else if(cur==="hientruong")renderFH();
     else if(cur==="baogia")renderBG();
     else if(cur==="hopdong")renderHopDong();
+    else if(cur==="baohanh")renderBaoHanh();
     else if(cur==="nhanvien")renderNV();
     else if(cur==="matkhau")renderPW();
     else if(cur==="dangxuat")renderDX();
