@@ -3074,7 +3074,7 @@ window.QLHOL={set:set,logoDeco:logoDeco,relayout:()=>{bw=0;widthDecor()}};
   var msSig="",msT=null;
   function msList(){
     return Object.keys(ACC).map(function(k){
-      var a=ACC[k],d=dpGet(k),perm=PERM[a.role]||{},tools=(perm.baogia||(TOOLP[k]||[]).indexOf("baogia")>=0)?["baogia"]:[];
+      var a=ACC[k],d=dpGet(k),perm=PERM[a.role]||{},tools=(perm.baogia||(TOOLP[k]||[]).indexOf("baogia")>=0||(TOOLP[k]||[]).indexOf("mau")>=0)?["baogia"]:[];
       return {username:k,name:a.name,role:a.role,dept:a.dept||"",docv:d.v||[],doce:d.e||[],tools:tools};
     });
   }
@@ -3458,7 +3458,7 @@ window.QLHOL={set:set,logoDeco:logoDeco,relayout:()=>{bw=0;widthDecor()}};
   function tuvanOK(){return isBoss()||(TOOLP[me]||[]).indexOf("tuvan")>=0}
   function toolOK(id){
     if(isBoss())return true;
-    if((TOOLP[me]||[]).indexOf(id)>=0)return true;
+    if((TOOLP[me]||[]).indexOf(id)>=0)return true; if(id==="mau"&&(TOOLP[me]||[]).indexOf("baogia")>=0)return true;
     return (id==="mau"||id==="baogia"||id==="hopdong"||id==="baohanh"||id==="bangiao"||id==="sanpham")&&can("baogia");
   }
   (function(){
@@ -6758,7 +6758,7 @@ window.QLHOL={set:set,logoDeco:logoDeco,relayout:()=>{bw=0;widthDecor()}};
     else if(STUB[cur])renderStub(cur);
   }
   function refresh(){renderCur();updateBadges();persist();if(!$("drawer").hidden)renderDrawer()}
-  function go(id){
+  function go(id){ if(id==="baogia"||id==="hopdong"||id==="baohanh"||id==="bangiao"){MAUCUR=id;id="mau"}
     if(id==="g:vanhanh"||id==="g:nhansu")id="g:quanly";
     if(!allowed(id)){toast("Bạn không có quyền mở mục này.");return}
     if(id.indexOf("g:")!==0&&!LIVE[id]){toast("Mục này sắp có, chưa dùng được.");return}
