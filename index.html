@@ -1064,7 +1064,7 @@ ul.log li.empty{display:block;color:var(--muted);padding:10px 0;font-size:13.5px
 <style>
 
 /* ===== Giao diện ngày lễ ===== */
-.holc{position:fixed;top:0;bottom:0;left:0;right:0;z-index:0;pointer-events:none;overflow:hidden;display:none;clip-path:inset(0 0 var(--holb,0px) var(--holl,0px))}
+.holc{position:fixed;top:0;bottom:0;left:var(--holl,0px);right:0;z-index:0;pointer-events:none;overflow:hidden;display:none;clip-path:inset(0 0 var(--holb,0px) 0)}
 body.hol-on .holc{display:block}
 #hol,#holf{z-index:25}
 body.hol-on:not(.hol-nodc) .wrap{padding-bottom:max(220px,20vw)} @media (max-width:760px){body.hol-on:not(.hol-nodc) .wrap{padding-bottom:calc(max(220px,20vw) + 90px)}}
@@ -1109,8 +1109,8 @@ body.hol-on:not(.hol-nodc)[data-hol=xmas] .wrap,body.hol-on:not(.hol-nodc)[data-
 .holc .vn-r .sway{animation-name:hol-lsway}@keyframes hol-lsway{0%{transform:rotate(-2.2deg)}100%{transform:rotate(2.2deg)}}
 .holc .flag{transform-box:fill-box;transform-origin:0 50%;animation:hol-flag 1.4s ease-in-out infinite alternate}
 @keyframes hol-flag{from{transform:scaleX(1) skewY(-3deg)}to{transform:scaleX(.82) skewY(4deg)}}
-.holc .xm-r{right:0;bottom:0;width:clamp(150px,calc((100vw - var(--holl,0px) - 1120px)/2 + 30px),290px);z-index:6}
-.holc .xm-l{left:0;bottom:0;width:clamp(120px,calc((100vw - var(--holl,0px) - 1120px)/2 + 30px),210px);z-index:6}
+.holc .xm-r{right:0;bottom:0;width:clamp(150px,calc((100vw - 1120px)/2 + 30px),290px);z-index:6}
+.holc .xm-l{left:0;bottom:0;width:clamp(120px,calc((100vw - 1120px)/2 + 30px),210px);z-index:6}
 .holc .tsway{transform-box:view-box;transform-origin:160px 336px;animation:hol-tsw 5.2s ease-in-out infinite alternate}
 @keyframes hol-tsw{from{transform:rotate(-1.7deg)}to{transform:rotate(1.7deg)}}
 .holc .shake .tsway{animation:hol-tshk .18s ease-in-out 7 alternate}
@@ -1142,10 +1142,10 @@ body.hol-on:not(.hol-nodc)[data-hol=xmas] .wrap,body.hol-on:not(.hol-nodc)[data-
 .holc .xm-r .bub{left:auto;right:0;transform:scale(.5);transform-origin:70% 100%}
 .holc .xm-r .bub.on{transform:scale(1)}
 .holc .xm-r .bub::after{left:auto;right:30%}
-.holc .tt-l{left:0;bottom:0;width:clamp(150px,calc((100vw - var(--holl,0px) - 1120px)/2 + 30px),290px);z-index:6}
-.holc .tt-r{right:0;bottom:0;width:clamp(240px,calc((100vw - var(--holl,0px) - 1120px)/2 + 30px),520px);z-index:6}
-.holc .tt-mai{left:0;top:0;width:clamp(130px,calc((100vw - var(--holl,0px) - 1120px)/2 + 30px),310px);z-index:8}
-.holc .tt-dao{right:0;top:0;width:clamp(130px,calc((100vw - var(--holl,0px) - 1120px)/2 + 30px),310px);z-index:8}
+.holc .tt-l{left:0;bottom:0;width:clamp(150px,calc((100vw - 1120px)/2 + 30px),290px);z-index:6}
+.holc .tt-r{right:0;bottom:0;width:clamp(240px,calc((100vw - 1120px)/2 + 30px),520px);z-index:6}
+.holc .tt-mai{left:0;top:0;width:clamp(130px,calc((100vw - 1120px)/2 + 30px),310px);z-index:8}
+.holc .tt-dao{right:0;top:0;width:clamp(130px,calc((100vw - 1120px)/2 + 30px),310px);z-index:8}
 .holc .tt-dao svg{transform:scaleX(-1)}
 .holc .lan{position:absolute;top:0;transform-origin:50% 0;animation:hol-swing 3.6s ease-in-out infinite alternate;filter:drop-shadow(0 0 9px rgba(255,110,50,.55))}
 .holc .lan i{display:block;width:1.5px;margin:0 auto;background:#c9a227}
@@ -1163,8 +1163,8 @@ body[data-hol=vn] .holc .vn-drum{display:grid;place-items:center}
 .holc .vn-drum{inset:0;z-index:5}
 .holc .vn-drum svg,.holc .vn-drum img{width:min(90vmin,800px)!important;height:auto;opacity:.32;animation:hol-spin 300s linear infinite}
 @keyframes hol-spin{to{transform:rotate(360deg)}}
-.holc .vn-l{left:0;bottom:0;width:clamp(170px,calc((100vw - var(--holl,0px) - 1120px)/2 + 30px),380px);z-index:6}
-.holc .vn-r{right:0;bottom:8px;width:clamp(180px,calc((100vw - var(--holl,0px) - 1120px)/2 + 30px),340px);z-index:6}
+.holc .vn-l{left:0;bottom:0;width:clamp(170px,calc((100vw - 1120px)/2 + 30px),380px);z-index:6}
+.holc .vn-r{right:0;bottom:8px;width:clamp(180px,calc((100vw - 1120px)/2 + 30px),340px);z-index:6}
 .holc .vn-field{left:0;right:0;bottom:0;height:50px;z-index:30}
 .holc .vn-field svg{width:100%;height:100%;display:block}
 .holc .rice{transform-box:fill-box;transform-origin:50% 100%;animation:hol-rsw 3.4s ease-in-out infinite alternate}
