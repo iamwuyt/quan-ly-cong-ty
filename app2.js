@@ -5616,7 +5616,7 @@
 
   /* ---------- hướng dẫn thao tác (ví dụ mẫu, không đụng tới việc thật) ---------- */
   /* ---------- Tư vấn khách hàng: hộp thư Messenger, Zalo và cài đặt Chatbot ---------- */
-  ["messenger","zalo","chatbot","ketnoi"].forEach(function(id){
+  ["messenger","zalo","chatbot","ketnoi","hopdong"].forEach(function(id){
     var b=$("p-baogia");
     if(b&&!$("p-"+id)){var d=b.cloneNode(false);d.id="p-"+id;d.hidden=true;b.parentNode.insertBefore(d,b.nextSibling)}
   });
