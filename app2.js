@@ -208,7 +208,7 @@
   };
   var PARENT={},ITEM={};
   Object.keys(GROUPS).forEach(function(k){GROUPS[k].items.forEach(function(it){PARENT[it.id]=k;ITEM[it.id]=it})});
-  ["nhanvien","taikhoan","phanquyen","nhatkyhd","caidat","uyquyen","ungdung","bathongbao","saoluu","datlai","messenger","zalo","chatbot"].forEach(function(id){delete ITEM[id].ph});
+  ["nhanvien","taikhoan","phanquyen","nhatkyhd","caidat","uyquyen","ungdung","bathongbao","saoluu","datlai","messenger","zalo","chatbot","hopdong"].forEach(function(id){delete ITEM[id].ph});
   var NAV_BOSS=[
     {id:"trangchu",l:"Trang chủ",i:"home"},
     {id:"dashboard",l:"Dashboard",i:"dashboard"},
@@ -251,7 +251,7 @@
       return '<button type="button" class="nav'+(soon?' soon':'')+'" data-go="'+it.id+'" title="'+it.l+(soon?' (Sắp có)':'')+'">'+ico(it.i)+'<span class="t">'+it.l+'</span>'+(soon?'<span class="tg">Sắp có</span>':bd)+'</button>';
     }).join("");
   }
-  var LIVE={gopy:1,giaodien:1,ketnoi:1,messenger:1,zalo:1,chatbot:1,dangxuat:1,trangchu:1,avatar:1,bantin:1,album:1,taiquan:1,saoluu:1,datlai:1,tinnhan:1,dashboard:1,giaoviec:1,choduyet:1,mytasks:1,lich:1,homnay:1,anuong:1,quytrinh:1,bangtin:1,serial:1,hientruong:1,baogia:1,matkhau:1,nhanvien:1,taikhoan:1,phanquyen:1,nhatkyhd:1,caidat:1,uyquyen:1,tailieu:1,dontu:1,trolyai:1,trinhduyet:1,tomtat:1,baocaotuan:1,timkiem:1,canhbao:1,nhactre:1,nhatkyai:1,quytacai:1,ungdung:1,bathongbao:1};
+  var LIVE={gopy:1,giaodien:1,ketnoi:1,messenger:1,zalo:1,chatbot:1,dangxuat:1,trangchu:1,avatar:1,bantin:1,album:1,taiquan:1,saoluu:1,datlai:1,tinnhan:1,dashboard:1,giaoviec:1,choduyet:1,mytasks:1,lich:1,homnay:1,anuong:1,quytrinh:1,bangtin:1,serial:1,hientruong:1,baogia:1,hopdong:1,matkhau:1,nhanvien:1,taikhoan:1,phanquyen:1,nhatkyhd:1,caidat:1,uyquyen:1,tailieu:1,dontu:1,trolyai:1,trinhduyet:1,tomtat:1,baocaotuan:1,timkiem:1,canhbao:1,nhactre:1,nhatkyai:1,quytacai:1,ungdung:1,bathongbao:1};
   function renderGroup(k){
     var g=GROUPS[k],staff=!isBoss(),items=((staff&&k==="ai")?g.items.filter(function(it){return AISTAFF[it.id]}):g.items).filter(function(it){return !it.su||isSuper()}).filter(function(it){return !((it.id==="chatbot"||it.id==="ketnoi")&&!isBoss())}).filter(function(it){return !staff||k==="ai"||k==="congcu"||k==="tuvan"||staffItemOK(it.id)}),soon=items.some(function(it){return !LIVE[it.id]}),locked=false;
     var lastSec="";
@@ -4348,6 +4348,12 @@
       '<iframe id="bg-if" class="bgframe" src="bao-gia-vishiko.html" title="Báo giá Xe điện Vishiko"></iframe>');
   }
 
+  function renderHopDong(){
+    if($("hd-if"))return;
+    pg("hopdong","Hợp đồng","Soạn, kiểm tra và theo dõi hợp đồng mua bán.",
+      '<iframe id="hd-if" class="bgframe" src="hop-dong.html" title="Hợp đồng"></iframe>');
+  }
+
   function renderCur(){
     if(cur.indexOf("g:")===0)renderGroup(cur.slice(2));
     else if(cur==="giaoviec")renderGV();
@@ -4357,6 +4363,7 @@
     else if(cur==="serial")renderHD();
     else if(cur==="hientruong")renderFH();
     else if(cur==="baogia")renderBG();
+    else if(cur==="hopdong")renderHopDong();
     else if(cur==="nhanvien")renderNV();
     else if(cur==="matkhau")renderPW();
     else if(cur==="dangxuat")renderDX();
