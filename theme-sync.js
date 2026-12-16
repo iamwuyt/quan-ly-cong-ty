@@ -26,6 +26,7 @@
         r.style.colorScheme=dark?"dark":"light";
         for(var k in m)if(m[k])r.style.setProperty(k,m[k]);
         r.setAttribute("data-sync",sig);
+        if(/bao-gia-vishiko/.test(frames[i].src||"")&&d.body&&d.readyState!=="loading"&&!d.getElementById("bg-ui-js")){var sc=d.createElement("script");sc.id="bg-ui-js";sc.src="bg-ui.js";d.body.appendChild(sc)}
       }
       last=key;
     }catch(e){}
