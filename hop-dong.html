@@ -70,7 +70,7 @@ table.t thead th{background:var(--bg);color:var(--mu);font-size:12px;font-weight
 .pick.on{border-color:var(--ac);background:var(--soft)}
 .pick input{margin-top:3px}
 .ptabs{display:flex;gap:8px;margin-bottom:14px}.ptabs button{font:600 13px system-ui,"Segoe UI",Roboto,sans-serif;padding:7px 14px;border:1px solid var(--line);background:var(--card);border-radius:10px;color:var(--tx);cursor:pointer}.ptabs button.on{background:var(--ac);border-color:var(--ac);color:var(--card)}.ptabs button:disabled{cursor:not-allowed;color:var(--mu)}.tg2{font-size:11px;font-weight:600;background:var(--bg);color:var(--mu);border-radius:99px;padding:2px 8px;margin-left:6px}.emb aside{width:200px;padding:16px 10px;gap:2px;height:auto;min-height:100vh;position:static}.emb .brand{font-size:16px;padding:0 10px 14px}.emb .brand small,.emb .note{display:none}.emb .nav a{padding:9px 10px;font-weight:400;color:var(--tx)}.emb .nav a.on{background:var(--soft);color:var(--ac);font-weight:600}.emb .nav a:hover{background:#f3f5f4}.emb main{padding:20px;max-width:1080px}@media (max-width:1100px){.emb aside{display:flex}}@media (max-width:720px){.emb #app{display:block}.emb aside{width:auto;min-height:0;flex-direction:row;overflow-x:auto;padding:8px;border-right:0;border-bottom:1px solid var(--line)}.emb aside .brand{display:none}.emb .nav{display:flex;gap:4px}.emb .nav a{white-space:nowrap}}
-.paperwrap{background:#E5E7EB;border-radius:12px;padding:16px;overflow:auto;max-height:calc(100vh - 120px)}
+.cols1>div{margin-bottom:14px}.cols1 .paperwrap{max-height:none;padding:16px 8px}.paperwrap{background:#E5E7EB;border-radius:12px;padding:16px;overflow:auto;max-height:calc(100vh - 120px)}
 .paper{width:816px;background:#fff;margin:0 auto;box-shadow:0 1px 4px rgba(0,0,0,.18);padding:40px 68px 70px 84px;font-family:'Times New Roman',Tinos,'Liberation Serif',Times,serif;font-size:17.33px;line-height:1.15;color:#000;zoom:var(--z,.8)}
 .paper p{margin:0 0 8px}
 .paper table{width:100%;border-collapse:collapse;margin:0 0 8px}
@@ -365,7 +365,7 @@ function updSo(){draft.so=ddmmyyyy(draft.ngayTao)+"/"+draft.mid+"-"+S.settings.s
 function vCreate(){if(!QUOTES.length){main.innerHTML=top("Tạo hợp đồng","Hợp đồng được tạo từ báo giá đã lưu",'<a class="btn" href="#ds">Quay lại</a>')+'<div class="card"><h3>Chưa có báo giá nào</h3><p style="color:#6B7280">Hãy lập và lưu một báo giá ở mục Báo giá trong app, sau đó quay lại đây để tạo hợp đồng từ báo giá đó.</p></div>';return}
  if(!draft)resetDraft();var c=draft;
  main.innerHTML=top("Tạo hợp đồng","Chọn báo giá, thông tin tự điền, chỉnh lại những gì cần",'<a class="btn" href="#ds">Hủy</a><button class="btn p" id="mk">Tạo hợp đồng</button>')+
- '<div class="cols"><div id="form"></div><div><div class="lb" style="margin-bottom:6px">Xem trước (cập nhật ngay khi bạn sửa)</div><div class="paperwrap"><div class="paper" id="pv" style="--z:.62"></div></div></div></div>';
+ '<div class="cols1"><div id="form"></div><div><div class="lb" style="margin:6px 0">Xem trước (cập nhật ngay khi bạn sửa)</div><div class="paperwrap"><div class="paper" id="pv" style="--z:.9"></div></div></div></div>';
  drawForm();pv();$("#mk").onclick=function(){
   if(S.contracts.some(function(x){return x.so===c.so})){toast("Số hợp đồng bị trùng, hãy đổi phần tự điền.");return}
   var n=JSON.parse(JSON.stringify(c));n.id=uid();delete n.mid;delete n.midManual;delete n.vatMode;delete n.vatQuote;n.body=n.body;
@@ -545,6 +545,10 @@ async function boot(){
 }
 if(typeof window!=="undefined"){boot()}
 })();
+</script>
+<script>
+(function(){function fit(){var a=document.querySelectorAll(".paperwrap");for(var i=0;i<a.length;i++){var w=a[i],p=w.querySelector(".paper");if(!p||!w.clientWidth)continue;var z=Math.max(.45,Math.min(1.25,(w.clientWidth-(w.classList.contains("x")?0:24))/816));p.style.setProperty("--z",z.toFixed(3))}}
+window.addEventListener("resize",fit);try{new MutationObserver(function(){fit()}).observe(document.getElementById("main"),{childList:true,subtree:true})}catch(e){}setInterval(fit,700);fit()})();
 </script>
 </body>
 </html>
