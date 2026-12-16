@@ -1017,7 +1017,7 @@ ul.log li.empty{display:block;color:var(--muted);padding:10px 0;font-size:13.5px
 .hnd .ll.f{color:#b3261e;font-weight:600}
 .hnd.today .ll{color:inherit}
 /* ngày lễ */
-.hdot{background:#e8590c}
+.hdot{background:#16a34a}
 .hnd.hol span{color:#c2410c;font-weight:600}
 .hnd.off span{color:#b3261e;font-weight:700}
 .hnd.today.hol span,.hnd.today.off span{color:var(--on-accent)}
@@ -1064,10 +1064,10 @@ ul.log li.empty{display:block;color:var(--muted);padding:10px 0;font-size:13.5px
 <style>
 
 /* ===== Giao diện ngày lễ ===== */
-.holc{position:fixed;top:0;bottom:0;left:var(--holl,0px);right:0;z-index:0;pointer-events:none;overflow:hidden;display:none}
+.holc{position:fixed;top:0;bottom:0;left:0;right:0;z-index:0;pointer-events:none;overflow:hidden;display:none;clip-path:inset(0 0 var(--holb,0px) var(--holl,0px))}
 body.hol-on .holc{display:block}
 #holf{z-index:25}
-body.hol-on:not(.hol-nodc) .wrap{padding-bottom:max(220px,20vw)}
+body.hol-on:not(.hol-nodc) .wrap{padding-bottom:max(220px,20vw)} @media (max-width:760px){body.hol-on:not(.hol-nodc) .wrap{padding-bottom:calc(max(220px,20vw) + 90px)}}
 body.hol-on #dash-view,body.hol-on #login-view{position:relative;z-index:1}
 body.hol-on .main-col,body.hol-on .wrap,body.hol-on #login-view,body.hol-on #login-view main{background:transparent}
 #holfx{position:fixed;left:0;top:0;pointer-events:none;z-index:34}
@@ -8538,7 +8538,9 @@ window.QLHOL={set:set,logoDeco:logoDeco,relayout:()=>{bw=0;widthDecor()}};
   function holNext(){var t=holToday(),L=holList();for(var i=0;i<L.length;i++)if(L[i].from>t)return L[i];return null}
   function holDm(d){return d.getDate()+"/"+(d.getMonth()+1)}
   function holSrc(){
-    if(me)return UI;
+    if(me){try{localStorage.setItem("ql_hol_ui",JSON.stringify({hol:UI.hol,fx:UI.fx,dc:UI.dc,dn:UI.dn}))}catch(e){}return UI}
+    var lu=null;try{lu=JSON.parse(localStorage.getItem("ql_hol_ui")||"null")}catch(e){}
+    if(lu)return lu;
     var dv=SET.uidef&&SET.uidef.ui;return dv||{hol:"auto",fx:1,dc:1,dn:1};
   }
   function holState(){
@@ -8551,10 +8553,10 @@ window.QLHOL={set:set,logoDeco:logoDeco,relayout:()=>{bw=0;widthDecor()}};
     if(sb&&dv&&!dv.hidden&&window.innerWidth>820)w=Math.round(sb.getBoundingClientRect().width);
     document.documentElement.style.setProperty("--holl",w+"px");
     var tb=document.querySelector("#dash-view .topbar"),th=(tb&&dv&&!dv.hidden)?Math.round(tb.getBoundingClientRect().height):0;
-    document.documentElement.style.setProperty("--holt",th+"px");
+    document.documentElement.style.setProperty("--holt",th+"px"); var tbr=document.querySelector(".tabbar"),bh=0;if(tbr&&dv&&!dv.hidden&&getComputedStyle(tbr).display!=="none")bh=Math.round(tbr.getBoundingClientRect().height);document.documentElement.style.setProperty("--holb",bh+"px");
     if(window.QLHOL)window.QLHOL.relayout();
   }
-  var HOL_LAST="";
+  window.addEventListener("resize",function(){try{holLeft()}catch(e){}}); var HOL_LAST="";
   function holApply(){
     if(!window.QLHOL)return;
     try{var st=holState();window.QLHOL.set(st);holLeft();logoRender();
