@@ -2525,7 +2525,7 @@ window.QLHOL={set:set,logoDeco:logoDeco,relayout:()=>{bw=0;widthDecor()}};
   };
   var PARENT={},ITEM={};
   Object.keys(GROUPS).forEach(function(k){GROUPS[k].items.forEach(function(it){PARENT[it.id]=k;ITEM[it.id]=it})});
-  ["nhanvien","taikhoan","phanquyen","nhatkyhd","caidat","uyquyen","ungdung","bathongbao","saoluu","datlai","messenger","zalo","chatbot","hopdong"].forEach(function(id){delete ITEM[id].ph});
+  ["nhanvien","taikhoan","phanquyen","nhatkyhd","caidat","uyquyen","ungdung","bathongbao","saoluu","datlai","messenger","zalo","chatbot"].forEach(function(id){if(ITEM[id])delete ITEM[id].ph});
   var NAV_BOSS=[
     {id:"trangchu",l:"Trang chủ",i:"home"},
     {id:"dashboard",l:"Dashboard",i:"dashboard"},
