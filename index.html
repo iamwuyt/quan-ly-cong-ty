@@ -6676,7 +6676,6 @@ window.QLHOL={set:set,logoDeco:logoDeco,relayout:()=>{bw=0;widthDecor()}};
   var MAUT=[["baogia","Báo giá","bao-gia-vishiko.html"],["hopdong","Hợp đồng","hop-dong.html"],["baohanh","Bảo hành","bao-hanh.html"],["bangiao","Bàn giao","ban-giao.html"]],MAUCUR="baogia";
   function mauTab(id){
     MAUCUR=id;
-    var sb=$("mau-sub");if(sb)sb.style.display=id==="baogia"?"":"none";
     MAUT.forEach(function(x){
       var b=document.querySelector('#mau-tabs [data-mt="'+x[0]+'"]');if(b){b.className=x[0]===id?"btn pri":"btn";b.setAttribute("aria-selected",x[0]===id?"true":"false")}
       var f=$("mau-if-"+x[0]);
