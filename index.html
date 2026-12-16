@@ -4756,6 +4756,7 @@ window.QLHOL={set:set,logoDeco:logoDeco,relayout:()=>{bw=0;widthDecor()}};
   var GKEY="qlct-gemini";
   function gemGet(){try{return JSON.parse(localStorage.getItem(GKEY)||"null")||{}}catch(e){return {}}}
   function gemSet(o){try{localStorage.setItem(GKEY,JSON.stringify(o))}catch(e){}}
+  window.goPage=function(id){try{go(id)}catch(e){}};
   window.hdAI=function(sys,q){
     var cfg=aiCfg();
     if(!cfg)return Promise.reject(new Error("noai"));
