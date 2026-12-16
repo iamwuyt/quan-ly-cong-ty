@@ -4755,6 +4755,13 @@ window.QLHOL={set:set,logoDeco:logoDeco,relayout:()=>{bw=0;widthDecor()}};
   var GKEY="qlct-gemini";
   function gemGet(){try{return JSON.parse(localStorage.getItem(GKEY)||"null")||{}}catch(e){return {}}}
   function gemSet(o){try{localStorage.setItem(GKEY,JSON.stringify(o))}catch(e){}}
+  window.hdAI=function(sys,q){
+    var cfg=aiCfg();
+    if(!cfg)return Promise.reject(new Error("noai"));
+    var qt=aiQuota();if(qt)return Promise.reject(new Error(qt));
+    if(sec()){return fnCall("ai",{system:sys,messages:[{role:"user",text:q,files:[]}],tools:[]}).then(function(j){aiCount();aiLog("Hợp đồng",String(q).slice(0,120),true);return j.text||""})}
+    return fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(cfg.model||"gemini-4-hydrogen")+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":cfg.key},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:[{role:"user",parts:[{text:q}]}]})}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error((j.error&&j.error.message)||("lỗi "+r.status));aiCount();var ps=j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts;return ps?ps.map(function(p){return p.text||""}).join(""):""})})
+  };
   function gemAsk(prompt){
     var g=gemGet();
     if(!g.key)return Promise.reject(new Error("chưa nhập key"));
