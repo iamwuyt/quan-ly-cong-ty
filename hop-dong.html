@@ -330,11 +330,11 @@ function localCheck(c){var r=[],t=totals(c),tx=docText(buildDoc(c)),ph=(tx.match
 /* ---------- định tuyến ---------- */
 var main=$("#main"),draft=null,UI={aiRows:null,aiText:"",busy:"",aiReview:null,filter:"",status:"",cmp:null};
 function route(){var h=(location.hash||"#ds").slice(1),p=h.split("-"),v=p[0],id=p.slice(1).join("-");
- var map={ds:"ds",tao:"tao",nhap:"nhap",caidat:"caidat",huongdan:"huongdan",hd:"ds",sua:"ds",ai:"ds"};
+ var map={ds:"ds",tao:"tao",nhap:"nhap",caidat:"caidat",huongdan:"huongdan",hd:"ds",sua:"ds",ai:"ds",cs:"ds"};
  document.querySelectorAll("#nav a").forEach(function(a){a.classList.toggle("on",a.dataset.v===(map[v]||"ds"))});
  var c=S.contracts.filter(function(x){return x.id===id})[0];
- if((v==="hd"||v==="sua"||v==="ai")&&!c){location.hash="#ds";return}
- ({ds:vList,tao:vCreate,nhap:vImport,caidat:vSettings,huongdan:vGuide,hd:function(){vDetail(c)},sua:function(){vAmend(c)},ai:function(){vReview(c)}}[v]||vList)();
+ if((v==="hd"||v==="sua"||v==="ai"||v==="cs")&&!c){location.hash="#ds";return}
+ ({ds:vList,tao:vCreate,nhap:vImport,caidat:vSettings,huongdan:vGuide,hd:function(){vDetail(c)},sua:function(){vAmend(c)},ai:function(){vReview(c)},cs:function(){vEditC(c)}}[v]||vList)();
  window.scrollTo(0,0)}
 window.addEventListener("hashchange",function(){if((location.hash||"").slice(1)==="tao"&&Date.now()-QT>10000){loadQuotes().then(function(ch){if(ch)draft=null;route()}).catch(function(){route()})}else route()});
 
@@ -353,8 +353,8 @@ function vList(){
  main.innerHTML=top("Hợp đồng","Tạo từ báo giá có sẵn, theo dõi trạng thái và hạn hợp đồng",'<a class="btn p" href="#tao">+ Tạo hợp đồng</a>')+
  '<div class="stats"><div class="stat"><span>Tổng số hợp đồng</span><b>'+cs.length+'</b></div><div class="stat"><span>Chờ ký</span><b>'+n(function(c){return c.status==="choky"})+'</b></div><div class="stat"><span>Đang hiệu lực</span><b>'+n(function(c){return statusOf(c)[0]==="hieuluc"})+'</b></div><div class="stat"><span>Sắp hết hạn</span><b>'+n(function(c){return statusOf(c)[0]==="sap"})+"</b></div></div>"+
  '<div class="tools"><input type="text" id="q" placeholder="Tìm theo số hợp đồng hoặc khách hàng" value="'+esc(UI.filter)+'"><select id="st"><option value="">Mọi trạng thái</option>'+["nhap","choky","hieuluc","sap","het"].map(function(k){return '<option value="'+k+'"'+(stf===k?" selected":"")+">"+(STATUS[k]||"Sắp hết hạn")+"</option>"}).join("")+"</select></div>"+
- '<div class="tw"><table class="t"><thead><tr><th>Số hợp đồng</th><th>Khách hàng</th><th>Giá trị</th><th>Ngày ký</th><th>Hạn hợp đồng</th><th>Trạng thái</th></tr></thead><tbody>'+
- (rows.length?rows.map(function(c){return '<tr><td><a href="#hd-'+c.id+'"><b>'+esc(c.so)+"</b></a></td><td>"+esc(c.benA.ten)+"</td><td>"+(c.raw?esc(money(c.tong||0)):money(totals(c).tot))+" đ</td><td>"+dmy(c.ngayKy)+"</td><td>"+(c.hetHan?dmy(c.hetHan):"—")+"</td><td>"+chip(c)+"</td></tr>"}).join(""):'<tr><td colspan="6" style="text-align:center;color:#6B7280;padding:28px">Chưa có hợp đồng nào khớp. Bấm "+ Tạo hợp đồng".</td></tr>')+"</tbody></table></div>";
+ '<div class="tw"><table class="t"><thead><tr><th>Số hợp đồng</th><th>Khách hàng</th><th>Giá trị</th><th>Ngày ký</th><th>Hạn hợp đồng</th><th>Trạng thái</th><th>Chỉnh sửa</th></tr></thead><tbody>'+
+ (rows.length?rows.map(function(c){return '<tr><td><a href="#hd-'+c.id+'"><b>'+esc(c.so)+"</b></a></td><td>"+esc(c.benA.ten)+"</td><td>"+(c.raw?esc(money(c.tong||0)):money(totals(c).tot))+" đ</td><td>"+dmy(c.ngayKy)+"</td><td>"+(c.hetHan?dmy(c.hetHan):"—")+"</td><td>"+chip(c)+'</td><td><a class="btn s" href="#cs-'+c.id+'">Chỉnh sửa</a></td></tr>'}).join(""):'<tr><td colspan="7" style="text-align:center;color:#6B7280;padding:28px">Chưa có hợp đồng nào khớp. Bấm "+ Tạo hợp đồng".</td></tr>')+"</tbody></table></div>";
  $("#q").oninput=function(e){UI.filter=e.target.value;var p=e.target.selectionStart;vList();var el=$("#q");el.focus();el.setSelectionRange(p,p)};
  $("#st").onchange=function(e){UI.status=e.target.value;vList()}}
 
@@ -416,7 +416,7 @@ function fld(id,l,v){return '<div class="f"><label for="'+id+'">'+l+'</label><in
 function vDetail(c){var t=c.raw?null:totals(c),st=statusOf(c);
  var next={nhap:["choky","Chuyển sang Chờ ký"],choky:["hieuluc","Đánh dấu đã ký"],hieuluc:["het","Đánh dấu hết hạn"]}[c.status];
  main.innerHTML=top(esc(c.so)+" "+chip(c),esc(c.benA.ten)+" · "+(TPL[c.tpl]?TPL[c.tpl].ten:"Hợp đồng nhập từ file cũ"),
-  '<a class="btn" href="#ds">← Danh sách</a>'+(c.raw?"":'<button class="btn" id="wd">Xuất Word</button><a class="btn" href="#sua-'+c.id+'">Sửa đổi bổ sung</a><a class="btn" href="#ai-'+c.id+'">Kiểm tra bằng AI</a>')+(next?'<button class="btn p" id="nx">'+next[1]+"</button>":""))+
+  '<a class="btn" href="#ds">← Danh sách</a>'+'<a class="btn" href="#cs-'+c.id+'">Chỉnh sửa</a>'+(c.raw?"":'<button class="btn" id="wd">Xuất Word</button><a class="btn" href="#sua-'+c.id+'">Sửa đổi bổ sung</a><a class="btn" href="#ai-'+c.id+'">Kiểm tra bằng AI</a>')+(next?'<button class="btn p" id="nx">'+next[1]+"</button>":""))+
  '<div class="cols3"><div class="paperwrap"><div class="paper" id="pv" style="--z:.85"></div></div><div>'+
  '<div class="card"><h3>Trạng thái</h3><div>'+chip(c)+'</div><div class="f"><label for="nk">Ngày ký</label><input type="date" id="nk" value="'+c.ngayKy+'"></div><div class="f"><label for="hh">Hạn hợp đồng (để nhắc sắp hết hạn)</label><input type="date" id="hh" value="'+(c.hetHan||"")+'"></div>'+
  '<div class="hint">'+c.log.slice(-4).reverse().map(function(l){return new Date(l.at).toLocaleDateString("vi-VN")+" · "+esc(l.t)}).join("<br>")+"</div></div>"+
@@ -429,6 +429,18 @@ function vDetail(c){var t=c.raw?null:totals(c),st=statusOf(c);
  $("#hh").onchange=function(e){c.hetHan=e.target.value;save();vDetail(c)};
  var p1=$("#p1");if(p1){p1.onchange=function(e){c.thanhToan.tamUng=e.target.checked;save()};$("#p2").onchange=function(e){c.thanhToan.conLai=e.target.checked;save()}}
  $("#sc").onchange=function(e){var f=e.target.files[0];if(f){c.scan=f.name;c.log.push({at:Date.now(),t:"Đính kèm bản scan: "+f.name});save();vDetail(c)}}}
+
+function vEditC(c){
+ var opt=["nhap","choky","hieuluc","het"].map(function(k){return '<option value="'+k+'"'+(c.status===k?" selected":"")+">"+STATUS[k]+"</option>"}).join("");
+ main.innerHTML=top("Chỉnh sửa hợp đồng",esc(c.so)+" · "+esc(c.benA.ten),'<a class="btn" href="#hd-'+c.id+'">Xem hợp đồng</a>'+(c.raw?"":'<a class="btn" href="#sua-'+c.id+'">Sửa nội dung điều khoản</a>'))+
+ '<div class="card"><h3>Thông tin hợp đồng</h3><div class="grid2"><div class="f"><label for="e_so">Số hợp đồng</label><input type="text" id="e_so" value="'+esc(c.so)+'"></div><div class="f"><label for="e_st">Trạng thái</label><select id="e_st">'+opt+'</select></div><div class="f"><label for="e_nk">Ngày ký</label><input type="date" id="e_nk" value="'+(c.ngayKy||"")+'"></div><div class="f"><label for="e_hh">Hạn hợp đồng</label><input type="date" id="e_hh" value="'+(c.hetHan||"")+'"></div></div><div class="hint">Mỗi thay đổi tự lưu lên máy chủ. Muốn sửa điều khoản, giá, thông tin hai bên thì bấm "Sửa nội dung điều khoản".</div></div>'+
+ '<div class="card" style="border-color:#FECACA"><h3 style="color:#991B1B">Xóa hợp đồng</h3><div class="hint">Xóa vĩnh viễn hợp đồng này khỏi máy chủ, mọi người dùng chung sẽ không còn thấy. Không khôi phục được.</div><div><button class="btn" id="e_del" style="color:#991B1B;border-color:#FECACA">Xóa hợp đồng này</button></div></div>';
+ $("#e_so").onchange=function(e){var v=e.target.value.trim();if(!v){e.target.value=c.so;return}c.so=v;c.log.push({at:Date.now(),t:"Sửa số hợp đồng"});save();toast("Đã lưu")};
+ $("#e_st").onchange=function(e){c.status=e.target.value;c.log.push({at:Date.now(),t:"Chuyển trạng thái: "+STATUS[c.status]});save();toast("Đã lưu")};
+ $("#e_nk").onchange=function(e){c.ngayKy=e.target.value;save();toast("Đã lưu")};
+ $("#e_hh").onchange=function(e){c.hetHan=e.target.value;save();toast("Đã lưu")};
+ var d=$("#e_del"),tm=null;d.onclick=function(){if(!d.dataset.ok){d.dataset.ok="1";d.textContent="Bấm lần nữa để xóa vĩnh viễn";d.style.background="#FEE2E2";tm=setTimeout(function(){d.dataset.ok="";d.textContent="Xóa hợp đồng này";d.style.background=""},5000);return}
+  clearTimeout(tm);var i=S.contracts.indexOf(c);if(i>=0)S.contracts.splice(i,1);save();toast("Đã xóa hợp đồng");location.hash="#ds"}}
 
 /* ---------- sửa đổi bổ sung ---------- */
 function lineDiff(a,b){var A=String(a).split("\n"),B=String(b).split("\n"),h="";var max=Math.max(A.length,B.length);
