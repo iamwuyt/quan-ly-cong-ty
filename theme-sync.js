@@ -20,6 +20,7 @@
         var d=null;try{d=frames[i].contentDocument}catch(e){}
         if(!d||!d.documentElement)continue;
         var r=d.documentElement;
+        if(!d.getElementById("ts-style")){var st=d.createElement("style");st.id="ts-style";st.textContent="nav>b,aside .brand{display:none!important}";(d.head||r).appendChild(st)}
         if(r.getAttribute("data-sync")===sig)continue;
         r.setAttribute("data-theme",dark?"dark":"light");
         r.style.colorScheme=dark?"dark":"light";
