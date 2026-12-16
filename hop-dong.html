@@ -133,12 +133,22 @@ function words(n){n=Math.round(n);if(n<=0)return "Không đồng";
   out.push(triple(g[i],hi)+(i?" "+(i===1?"nghìn":i===2?"triệu":i===3?"tỷ":"tỷ"):""))}
  var s=out.join(", ")+" đồng";return s.charAt(0).toUpperCase()+s.slice(1)}
 
-/* ---------- dữ liệu mẫu ---------- */
-var QUOTES=[
- {id:"BG-0412",ten:"Công ty TNHH Minh An",loai:"dn",daiDien:"[Họ tên người đại diện]",chucVu:"Giám đốc",diaChi:"[Địa chỉ]",dinhDanh:"[Mã số thuế]",tk:"[Số tài khoản, ngân hàng]",sdt:"",vat:8,vanChuyen:true,items:[{ten:"Xe điện chở hàng [Model A]",spec:"Thương hiệu: VISHIKO\nModel: [Model A]\nTải trọng: [700kg]\nĐộng cơ: [1200W]\nẮc quy: [60V 32AH]",dvt:"Xe",sl:1,dg:50000000}]},
- {id:"BG-0409",ten:"Cửa hàng Hòa Bình",loai:"hkd",daiDien:"[Họ tên chủ hộ]",chucVu:"Chủ hộ",diaChi:"[Địa chỉ]",dinhDanh:"[Mã số thuế]",tk:"",sdt:"",vat:8,vanChuyen:true,items:[{ten:"Xe điện 3 bánh thùng lửng [Model B]",spec:"Thương hiệu: VISHIKO\nModel: [Model B]\nTải trọng: [700kg]",dvt:"Xe",sl:2,dg:31000000}]},
- {id:"BG-0401",ten:"Ông Nguyễn Văn B",loai:"cn",daiDien:"Ông Nguyễn Văn B",chucVu:"",diaChi:"[Địa chỉ thường trú]",dinhDanh:"[Số CCCD]",tk:"",sdt:"[Số điện thoại]",vat:0,vanChuyen:false,items:[{ten:"Xe điện chở hàng [Model C]",spec:"Thương hiệu: VISHIKO\nModel: [Model C]",dvt:"Xe",sl:1,dg:27600000}]}
-];
+/* ---------- báo giá thật từ app (bảng bgdocs, nhóm quotes) ---------- */
+var QUOTES=[],QT=0;
+var SBU="https://okrzlpuefgsdpmlprkpv.supabase.co",SBK="sb_publishable_6cPizELGJnQsR91kF6jx_A__AMpQaeB";
+function hasAuth(){try{var a=JSON.parse(localStorage.getItem("qlct-auth")||"null");return !!(a&&a.at)}catch(e){return false}}
+function rest(q,o){o=o||{};var h={apikey:SBK,"Content-Type":"application/json"};
+ try{var a=JSON.parse(localStorage.getItem("qlct-auth")||"null");if(a&&a.at)h.Authorization="Bearer "+a.at}catch(e){}
+ for(var k in (o.headers||{}))h[k]=o.headers[k];
+ return fetch(SBU+"/rest/v1/bgdocs"+q,{method:o.method||"GET",headers:h,body:o.body}).then(function(r){if(!r.ok)throw new Error(r.status===401?"phiên đăng nhập hết hạn, hãy tải lại trang":"lỗi máy chủ "+r.status);return r})}
+function mapQuote(v){var cu=v.cust||{},org=(cu.org||"").trim(),nm=(cu.name||"").trim(),isOrg=!!org;
+ return {id:v.id,ten:org||nm||"Khách hàng",loai:isOrg?"dn":"cn",daiDien:nm||(isOrg?"[Họ tên người đại diện]":"[Họ tên]"),chucVu:isOrg?"Giám đốc":"",
+  diaChi:(cu.addr||"").trim()||"[Địa chỉ]",dinhDanh:isOrg?"[Mã số thuế]":"[Số CCCD]",tk:"",sdt:(cu.phone||"").trim(),
+  vat:Number(v.vat)||0,vanChuyen:(Number(v.ship)||0)>0,date:v.date||"",
+  items:(v.items||[]).map(function(i){return {ten:String(i.name||i.code||"").replace(/\s*\n+\s*/g," – "),spec:i.detail||"",dvt:i.unit||"Xe",sl:Number(i.qty)||1,dg:Number(i.price)||0}})}}
+async function loadQuotes(){var rows=await rest("?coll=eq.quotes&select=path,value&limit=2000").then(function(r){return r.json()});
+ var q=rows.map(function(x){return x.value}).filter(function(v){return v&&v.items&&v.items.length&&v.cust&&(v.cust.org||v.cust.name)}).map(mapQuote);
+ q.sort(function(a,b){return a.id<b.id?1:-1});var ch=JSON.stringify(q)!==JSON.stringify(QUOTES);QUOTES=q;QT=Date.now();return ch}
 var LOAI={dn:"Doanh nghiệp",hkd:"Hộ kinh doanh",cn:"Cá nhân"};
 var TPL={muaban:{ten:"HỢP ĐỒNG MUA BÁN",co:"Bộ luật Dân sự 2015 (mọi giao dịch mua bán tài sản, kể cả cá nhân)"},hanghoa:{ten:"HỢP ĐỒNG MUA HÀNG HOÁ",co:"Luật Thương mại 2005 (giao dịch thương mại giữa thương nhân)"}};
 var STATUS={nhap:"Nháp",choky:"Chờ ký",hieuluc:"Đang hiệu lực",het:"Hết hạn"};
@@ -148,10 +158,26 @@ var DEF_SETTINGS={company:{ten:"CÔNG TY CỔ PHẦN THIẾT BỊ ĐO LƯỜNG T
 
 /* ---------- trạng thái ---------- */
 var S={contracts:[],settings:JSON.parse(JSON.stringify(DEF_SETTINGS)),seq:10};
-function load(){try{var r=localStorage.getItem(KEY);if(r){var o=JSON.parse(r);if(o&&o.contracts){S=o;return}}}catch(e){}
- seed()}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-function uid(){return "c"+(++S.seq)+"_"+Math.floor(Math.random()*1e4)}
+var LAST={},LASTSET="",SAVING=Promise.resolve(),REMOTE_ERR="";
+function uid(){return "c"+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36)}
+function mergeSettings(o){var d=JSON.parse(JSON.stringify(DEF_SETTINGS));if(o&&typeof o==="object"){for(var k in o)d[k]=o[k];if(o.company)d.company=Object.assign({},DEF_SETTINGS.company,o.company)}return d}
+async function loadRemote(){
+ var cs=await rest("?coll=eq.contracts&select=path,value&limit=5000").then(function(r){return r.json()});
+ var st=await rest("?path=eq."+encodeURIComponent("config/hopdong")+"&select=value").then(function(r){return r.json()});
+ var list=cs.map(function(x){return x.value}).filter(function(v){return v&&v.id});
+ list.sort(function(a,b){var x=(a.ngayTao||"")+(a.id||""),y=(b.ngayTao||"")+(b.id||"");return x<y?1:-1});
+ S.contracts=list;S.settings=mergeSettings(st[0]&&st[0].value);
+ LAST={};list.forEach(function(c){LAST[c.id]=JSON.stringify(c)});LASTSET=JSON.stringify(S.settings)}
+function save(){SAVING=SAVING.then(doSave).catch(function(e){toast("Chưa lưu được lên máy chủ: "+e.message)})}
+async function doSave(){
+ var rows=[],now=new Date().toISOString(),mark={};
+ S.contracts.forEach(function(c){var j=JSON.stringify(c);if(LAST[c.id]!==j){rows.push({path:"contracts/"+c.id,coll:"contracts",value:JSON.parse(j),updated_at:now});mark[c.id]=j}});
+ var ss=JSON.stringify(S.settings),setCh=ss!==LASTSET;
+ if(setCh)rows.push({path:"config/hopdong",coll:"config",value:JSON.parse(ss),updated_at:now});
+ if(rows.length)await rest("?on_conflict=path",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(rows)});
+ for(var k in mark)LAST[k]=mark[k];if(setCh)LASTSET=ss;
+ var ids={};S.contracts.forEach(function(c){ids[c.id]=1});
+ for(var id in LAST){if(!ids[id]){await rest("?path=eq."+encodeURIComponent("contracts/"+id),{method:"DELETE"});delete LAST[id]}}}
 
 function newContract(q,tpl,day,mid){mid=mid||abbr(q.ten);
  var c={id:uid(),so:ddmmyyyy(day)+"/"+mid+"-"+S.settings.suffix,ngayTao:day,ngayKy:day,tpl:tpl||"muaban",loai:q.loai,quote:q.id,
@@ -160,12 +186,6 @@ function newContract(q,tpl,day,mid){mid=mid||abbr(q.ten);
   phat:{on:true,days:2,rate:0.1,max:6},phuLuc:{on:false,text:""},signer:(S.settings.signers.filter(function(s){return s.mac})[0]||S.settings.signers[0]).id,
   hetHan:"",status:"nhap",scan:"",thanhToan:{tamUng:false,conLai:false},versions:[],log:[{at:Date.now(),t:"Tạo hợp đồng từ báo giá "+q.id}]};
  c.body=gen(c);return c}
-function seed(){
- var c1=newContract(QUOTES[0],"hanghoa","2026-12-16");c1.status="choky";c1.ngayKy="2026-12-20";
- c1.versions=[{n:1,at:Date.now()-3*864e5,by:"ban",note:"Tạo từ báo giá BG-0412",snap:snap(c1)}];
- var c2=newContract(QUOTES[1],"hanghoa","2026-12-15");c2.status="hieuluc";c2.ngayKy="2026-12-15";c2.hetHan="2027-12-15";c2.scan="HopDong-HoaBinh-daky.pdf";c2.thanhToan.tamUng=true;
- var c3=newContract(QUOTES[2],"muaban","2026-12-02");c3.status="hieuluc";c3.ngayKy="2026-12-02";c3.hetHan="2027-01-05";c3.scan="HopDong-NguyenVanB-daky.pdf";c3.thanhToan.tamUng=true;c3.thanhToan.conLai=true;
- S.contracts=[c1,c2,c3];save()}
 function snap(c){return {body:JSON.parse(JSON.stringify(c.body)),phuLuc:JSON.parse(JSON.stringify(c.phuLuc))}}
 
 /* ---------- tính tiền ---------- */
@@ -284,10 +304,13 @@ async function exportDocx(c){
  try{await dl.save({filename:"HopDong-"+c.so.replace(/[^A-Za-z0-9]+/g,"-")+".docx",data:blob});toast("Đã xuất file Word")}catch(e){if(e&&e.code!=="declined")toast("Không lưu được file: "+(e.message||e.code))}}
 
 /* ---------- AI ---------- */
-async function askJSON(prompt){var sm=await claude.use("sample");if(!sm)throw {message:"Chức năng AI chưa nối với app, sẽ bổ sung ở bước sau."};return await sm.json(prompt)}
-async function askText(prompt){var sm=await claude.use("sample");if(!sm)throw {message:"Chức năng AI chưa nối với app, sẽ bổ sung ở bước sau."};var r=await sm(prompt,{cache:false});return r.text}
+function hdAI(sys,q){var P=window.parent;if(!P||P===window||typeof P.hdAI!=="function")return Promise.reject({message:"Hãy mở Hợp đồng từ trong app công ty để dùng AI."});return P.hdAI(sys,q)}
+async function askText(prompt){return await hdAI("Bạn là trợ lý hợp đồng cho công ty bán xe điện. Trả lời bằng tiếng Việt, rõ ràng, ngắn gọn. Bạn không phải luật sư, điểm pháp lý quan trọng cần luật sư xác nhận.",prompt)}
+async function askJSON(prompt){var t=await hdAI("Bạn là trợ lý hợp đồng cho công ty bán xe điện. Chỉ trả về MỘT đối tượng JSON hợp lệ đúng cấu trúc được yêu cầu, không giải thích, không dùng markdown, không bọc trong ```. Nội dung chữ bằng tiếng Việt.",prompt);
+ t=String(t||"").replace(/```json|```/g,"");var i=t.indexOf("{"),j=t.lastIndexOf("}");if(i<0||j<i)throw {message:"AI trả lời không đúng định dạng, hãy thử lại."};
+ try{return JSON.parse(t.slice(i,j+1))}catch(e){throw {message:"AI trả lời không đúng định dạng, hãy thử lại."}}}
 function ctxText(c){var t=totals(c);return "LOẠI HỢP ĐỒNG: "+TPL[c.tpl].ten+" (khách: "+LOAI[c.loai]+"). Bên B là bên bán (công ty chúng tôi).\nTỔNG GIÁ TRỊ: "+money(t.tot)+" VNĐ (VAT "+t.vat+"%), tạm ứng "+c.tamUng+"%.\nNỘI DUNG:\n"+docText(buildDoc(c))}
-function aiErr(e){return (e&&e.code==="not_granted")?"Bạn chưa cho phép dùng AI trong trang này.":(e&&e.code==="rate_limited")?"AI đang bận, thử lại sau ít phút.":"Không chạy được AI: "+((e&&e.message)||"lỗi không rõ")}
+function aiErr(e){if(e&&e.message==="noai")return "AI chưa được bật trong app: vào Cài đặt hệ thống, mục Kết nối AI để nhập key.";return (e&&e.code==="not_granted")?"Bạn chưa cho phép dùng AI trong trang này.":(e&&e.code==="rate_limited")?"AI đang bận, thử lại sau ít phút.":"Không chạy được AI: "+((e&&e.message)||"lỗi không rõ")}
 
 /* ---------- kiểm tra nội bộ (không cần AI) ---------- */
 function localCheck(c){var r=[],t=totals(c),tx=docText(buildDoc(c)),ph=(tx.match(/\[[^\]]*\]/g)||[]);
@@ -313,7 +336,7 @@ function route(){var h=(location.hash||"#ds").slice(1),p=h.split("-"),v=p[0],id=
  if((v==="hd"||v==="sua"||v==="ai")&&!c){location.hash="#ds";return}
  ({ds:vList,tao:vCreate,nhap:vImport,caidat:vSettings,huongdan:vGuide,hd:function(){vDetail(c)},sua:function(){vAmend(c)},ai:function(){vReview(c)}}[v]||vList)();
  window.scrollTo(0,0)}
-window.addEventListener("hashchange",route);
+window.addEventListener("hashchange",function(){if((location.hash||"").slice(1)==="tao"&&Date.now()-QT>10000){loadQuotes().then(function(ch){if(ch)draft=null;route()}).catch(function(){route()})}else route()});
 
 function statusOf(c){var st=c.status;if(st==="hieuluc"&&c.hetHan){var d=(new Date(c.hetHan+"T00:00:00")-new Date(todayISO()+"T00:00:00"))/864e5;if(d<0)return ["het","Hết hạn"];if(d<=30)return ["sap","Sắp hết hạn"]}return [st,STATUS[st]]}
 function chip(c){var s=statusOf(c);return '<span class="tag t-'+s[0]+'">'+s[1]+"</span>"}
@@ -336,7 +359,8 @@ function vList(){
 function resetDraft(q){var day=todayISO();
  draft=newContract(q||QUOTES[0],"muaban",day);draft.id="";draft.ngayKy=day;draft.mid=abbr((q||QUOTES[0]).ten);draft.midManual=false;draft.vatMode="quote";draft.vatQuote=(q||QUOTES[0]).vat;return draft}
 function updSo(){draft.so=ddmmyyyy(draft.ngayTao)+"/"+draft.mid+"-"+S.settings.suffix}
-function vCreate(){if(!draft)resetDraft();var c=draft;
+function vCreate(){if(!QUOTES.length){main.innerHTML=top("Tạo hợp đồng","Hợp đồng được tạo từ báo giá đã lưu",'<a class="btn" href="#ds">Quay lại</a>')+'<div class="card"><h3>Chưa có báo giá nào</h3><p style="color:#6B7280">Hãy lập và lưu một báo giá ở mục Báo giá trong app, sau đó quay lại đây để tạo hợp đồng từ báo giá đó.</p></div>';return}
+ if(!draft)resetDraft();var c=draft;
  main.innerHTML=top("Tạo hợp đồng","Chọn báo giá, thông tin tự điền, chỉnh lại những gì cần",'<a class="btn" href="#ds">Hủy</a><button class="btn p" id="mk">Tạo hợp đồng</button>')+
  '<div class="cols"><div id="form"></div><div><div class="lb" style="margin-bottom:6px">Xem trước (cập nhật ngay khi bạn sửa)</div><div class="paperwrap"><div class="paper" id="pv" style="--z:.62"></div></div></div></div>';
  drawForm();pv();$("#mk").onclick=function(){
@@ -496,7 +520,15 @@ function vGuide(){var st=[["Chọn báo giá đã lưu","Vào Tạo hợp đồn
  var sc=[["Khách đổi giá hoặc số lượng sau khi chốt báo giá","Sửa trong Sửa đổi bổ sung, hoặc tạo báo giá mới rồi tạo lại hợp đồng."],["Một báo giá nhiều hợp đồng, hoặc nhiều báo giá một hợp đồng","Chọn báo giá nào làm gốc. Bản thật sẽ đánh dấu báo giá đã có hợp đồng để tránh trùng."],["Khách đổi thông tin pháp lý (tên, MST, người đại diện, địa chỉ)","Hợp đồng chưa ký thì sửa lại thông tin khách. Đã ký thì làm phụ lục ghi nhận thay đổi."],["Khách muốn sửa điều khoản","Vào Sửa đổi bổ sung, sửa trực tiếp hoặc dán đoạn chat để AI gợi ý."],["Hợp đồng chưa có người duyệt","Hiện chưa cần phê duyệt."],["Khách cần thêm phụ lục","Tích Hợp đồng có phụ lục rồi tự nhập nội dung."]];
  main.innerHTML=top("Hướng dẫn làm hợp đồng","Các bước và cách xử lý tình huống thường gặp","")+'<div class="cols"><div class="card"><h3>7 bước làm hợp đồng</h3>'+st.map(function(x,i){return '<div style="display:flex;gap:12px"><div style="width:26px;height:26px;border-radius:50%;background:var(--ac);color:#fff;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;flex:none">'+(i+1)+'</div><div><b>'+x[0]+'</b><div class="hint">'+x[1]+"</div></div></div>"}).join("")+'</div><div class="card"><h3>Tình huống thường gặp</h3>'+sc.map(function(x){return '<div style="border:1px solid var(--line);border-radius:10px;padding:10px 12px"><b>'+x[0]+'</b><div class="hint">'+x[1]+"</div></div>"}).join("")+"</div></div>"}
 
-if(typeof window!=="undefined"){load();route()}
+function bootMsg(t){main.innerHTML='<div class="card" style="margin-top:20px"><p style="color:#6B7280">'+t+'</p></div>'}
+async function boot(){
+ if(!hasAuth()){bootMsg("Chưa đăng nhập. Hãy mở Hợp đồng từ trong app công ty.");return}
+ bootMsg("Đang tải hợp đồng...");
+ try{await loadRemote();try{await loadQuotes()}catch(e){}}catch(e){bootMsg("Không tải được dữ liệu: "+esc(e.message)+". Bấm Ctrl+F5 để thử lại.");return}
+ route();
+ document.addEventListener("visibilitychange",function(){if(document.hidden)return;if((location.hash||"#ds")!=="#ds"&&location.hash!=="")return;loadRemote().then(route).catch(function(){})});
+}
+if(typeof window!=="undefined"){boot()}
 })();
 </script>
 </body>
