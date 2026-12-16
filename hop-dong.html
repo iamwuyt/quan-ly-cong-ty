@@ -96,9 +96,9 @@ table.t thead th{background:#F9FAFB;color:var(--mu);font-size:12px;font-weight:6
 <a href="#caidat" data-v="caidat">Cài đặt hợp đồng</a>
 <a href="#huongdan" data-v="huongdan">Hướng dẫn</a>
 </nav>
-<div class="note">Hợp đồng lưu chung trên máy chủ công ty. Báo giá lấy trực tiếp từ mục Báo giá.</div>
+<div class="note">Dữ liệu lưu đồng bộ trên máy chủ công ty. Báo giá lấy trực tiếp từ mục Báo giá.</div>
 </aside>
-<main><div class="ptabs"><button type="button" class="on">Xe điện Vishiko</button><button type="button" disabled>Cân điện tử Tacovina <span class="tg2">Sắp có</span></button></div><div id="main"></div></main>
+<main><div class="ptabs"><button type="button" class="on">Xe điện Vishiko</button><button type="button" disabled>Cân điện tử Tacovina <span class="tg2">Sắp có</span></button></div><p class="hint" style="margin:0 0 14px">Dữ liệu được lưu đồng bộ trên máy chủ công ty. Tất cả người được cấp quyền đều có thể xem, sửa và lưu.</p><div id="main"></div></main>
 </div>
 <div id="toast" class="toast" style="display:none"></div>
 <script>
@@ -350,7 +350,7 @@ function vList(){
  var cs=S.contracts,n=function(f){return cs.filter(f).length};
  var q=UI.filter.toLowerCase(),stf=UI.status;
  var rows=cs.filter(function(c){var s=statusOf(c)[0];return (!stf||s===stf)&&(!q||(c.so+" "+c.benA.ten).toLowerCase().indexOf(q)>=0)});
- main.innerHTML=top("Hợp đồng","Tạo từ báo giá có sẵn, theo dõi trạng thái và hạn hợp đồng",'<a class="btn" href="#huongdan">Hướng dẫn</a><a class="btn" href="#caidat">Cài đặt hợp đồng</a><a class="btn" href="#nhap">Nhập hợp đồng cũ bằng AI</a><a class="btn p" href="#tao">+ Tạo hợp đồng</a>')+
+ main.innerHTML=top("Hợp đồng","Tạo từ báo giá có sẵn, theo dõi trạng thái và hạn hợp đồng",'<a class="btn p" href="#tao">+ Tạo hợp đồng</a>')+
  '<div class="stats"><div class="stat"><span>Tổng số hợp đồng</span><b>'+cs.length+'</b></div><div class="stat"><span>Chờ ký</span><b>'+n(function(c){return c.status==="choky"})+'</b></div><div class="stat"><span>Đang hiệu lực</span><b>'+n(function(c){return statusOf(c)[0]==="hieuluc"})+'</b></div><div class="stat"><span>Sắp hết hạn</span><b>'+n(function(c){return statusOf(c)[0]==="sap"})+"</b></div></div>"+
  '<div class="tools"><input type="text" id="q" placeholder="Tìm theo số hợp đồng hoặc khách hàng" value="'+esc(UI.filter)+'"><select id="st"><option value="">Mọi trạng thái</option>'+["nhap","choky","hieuluc","sap","het"].map(function(k){return '<option value="'+k+'"'+(stf===k?" selected":"")+">"+(STATUS[k]||"Sắp hết hạn")+"</option>"}).join("")+"</select></div>"+
  '<div class="tw"><table class="t"><thead><tr><th>Số hợp đồng</th><th>Khách hàng</th><th>Giá trị</th><th>Ngày ký</th><th>Hạn hợp đồng</th><th>Trạng thái</th></tr></thead><tbody>'+
