@@ -328,7 +328,7 @@ function localCheck(c){var r=[],t=totals(c),tx=docText(buildDoc(c)),ph=(tx.match
  return r}
 
 /* ---------- định tuyến ---------- */
-var main=$("#main"),draft=null,UI={aiRows:null,aiText:"",busy:"",aiReview:null,filter:"",status:"",cmp:null};
+var main=$("#main"),draft=null,SHOWQ=false,UI={aiRows:null,aiText:"",busy:"",aiReview:null,filter:"",status:"",cmp:null};
 function route(){var h=(location.hash||"#ds").slice(1),p=h.split("-"),v=p[0],id=p.slice(1).join("-");
  var map={ds:"ds",tao:"tao",nhap:"nhap",caidat:"caidat",huongdan:"huongdan",hd:"ds",sua:"ds",ai:"ds",cs:"ds"};
  document.querySelectorAll("#nav a").forEach(function(a){a.classList.toggle("on",a.dataset.v===(map[v]||"ds"))});
@@ -373,12 +373,12 @@ function loadProds(){if(PRODP)return PRODP;
   if(!list){try{var t=await fetch("bao-gia-vishiko.html").then(function(r){return r.text()});var i=t.indexOf("let prices=");if(i>=0){var j=t.indexOf("];",i);list=JSON.parse(t.slice(i+11,j+1))}}catch(e){}}
   PRODS=(list||[]).filter(function(p){return p&&p.name});return PRODS})();return PRODP}
 function blankQuote(){return {id:"",ten:"",loai:"dn",daiDien:"",chucVu:"Giám đốc",diaChi:"",dinhDanh:"",tk:"",sdt:"",vat:8,vanChuyen:false,items:[{ten:"",spec:"",dvt:"chiếc",sl:1,dg:0}]}}
-function resetDraft(q){var day=todayISO();q=q||QUOTES[0]||blankQuote();
+function resetDraft(q){var day=todayISO();q=q||blankQuote();
  draft=newContract(q,"muaban",day);draft.id="";draft.ngayKy=day;draft.mid=abbr(q.ten);draft.midManual=false;draft.vatMode=q.id?"quote":"custom";draft.vatQuote=q.vat;return draft}
 function updSo(){draft.so=ddmmyyyy(draft.ngayTao)+"/"+draft.mid+"-"+S.settings.suffix}
 function vCreate(){
- if(!draft)resetDraft();var c=draft;
- main.innerHTML=top("Tạo hợp đồng","Chọn báo giá có sẵn hoặc nhập tay, chỉnh lại những gì cần",'<a class="btn" href="#ds">Hủy</a><button class="btn p" id="mk">Tạo hợp đồng</button>')+
+ if(!draft){resetDraft();SHOWQ=false}var c=draft;
+ main.innerHTML=top("Tạo hợp đồng","Mặc định nhập tay, hoặc tích chọn để lấy từ báo giá",'<a class="btn" href="#ds">Hủy</a><button class="btn p" id="mk">Tạo hợp đồng</button>')+
  '<div class="ptabs" id="cvt"><button type="button" class="on" data-t="f">1. Nhập thông tin</button><button type="button" data-t="p">2. Xem trước hợp đồng</button></div><div class="cols1"><div id="form"></div><div id="pvbox" style="display:none"><div class="lb" style="margin:6px 0">Xem trước (cập nhật ngay khi bạn sửa)</div><div class="paperwrap"><div class="paper" id="pv" style="--z:.9"></div></div></div></div>'+
  '<div class="sbar"><div>Tổng cộng (gồm VAT): <b id="sbt"></b></div><div class="btns"><button type="button" class="btn" id="tpv">Xem trước hợp đồng →</button><button type="button" class="btn p" id="mk2">Tạo hợp đồng</button></div></div>';
  drawForm();pv();
@@ -394,7 +394,7 @@ function pv(){var c=draft;c.body=Object.assign(gen(c),c.keepBody||{});var el=$("
 function bind(sel,fn){var e=$(sel);if(e)e.oninput=e.onchange=function(){fn(e);pv()}}
 function drawForm(){var c=draft,t=totals(c);
  var dupe=S.contracts.some(function(x){return x.so===c.so});
- var curQ=c.quote?QUOTES.filter(function(x){return x.id===c.quote})[0]:null;var h='<details class="card adv" id="qsrc"><summary>1. Nguồn báo giá: <b>'+(curQ?esc(curQ.id+" · "+curQ.ten):"Không dùng báo giá (nhập tay)")+'</b> <span class="hint" style="display:inline">· bấm để đổi</span></summary><div style="margin-top:10px;display:grid;gap:8px">'+'<label class="pick'+(!c.quote?" on":"")+'"><input type="radio" name="q" value="__manual"'+(!c.quote?" checked":"")+'><div><b>Không dùng báo giá (nhập tay)</b><div class="hint">Tự nhập khách hàng, hàng hóa và giá ngay trong phiếu này.</div></div></label>'+QUOTES.map(function(q){var tt=0;q.items.forEach(function(i){tt+=i.sl*i.dg});return '<label class="pick'+(c.quote===q.id?" on":"")+'"><input type="radio" name="q" value="'+q.id+'"'+(c.quote===q.id?" checked":"")+'><div><b>'+q.id+" · "+esc(q.ten)+'</b>'+(S.contracts.some(function(x){return x.quote===q.id})?' <span class="tg2" style="background:#FEF3C7;color:#92400E">Đã có hợp đồng</span>':"")+'<div class="hint">'+LOAI[q.loai]+" · "+q.items.map(function(i){return i.sl+" "+i.dvt}).join(", ")+" · "+money(tt)+" đ chưa VAT</div></div></label>"}).join("")+'<div class="hint">Chọn báo giá thì khách hàng, hàng hóa, giá và VAT được điền tự động.</div></div></details>'+(c.quote?"":itemsCard(c))+
+ var useQ=!!c.quote||SHOWQ;var h='<div class="card"><h3>1. Nguồn dữ liệu</h3><label class="chk"><input type="checkbox" id="useq"'+(useQ?" checked":"")+'> Nhập từ báo giá đã lưu</label>'+(useQ?'<div style="margin-top:10px;display:grid;gap:8px">'+(QUOTES.length?QUOTES.map(function(q){var tt=0;q.items.forEach(function(i){tt+=i.sl*i.dg});return '<label class="pick'+(c.quote===q.id?" on":"")+'"><input type="radio" name="q" value="'+q.id+'"'+(c.quote===q.id?" checked":"")+'><div><b>'+q.id+" · "+esc(q.ten)+'</b>'+(S.contracts.some(function(x){return x.quote===q.id})?' <span class="tg2" style="background:#FEF3C7;color:#92400E">Đã có hợp đồng</span>':"")+'<div class="hint">'+LOAI[q.loai]+" · "+q.items.map(function(i){return i.sl+" "+i.dvt}).join(", ")+" · "+money(tt)+" đ chưa VAT</div></div></label>"}).join(""):'<div class="hint">Chưa có báo giá nào được lưu.</div>')+'<div class="hint">Chọn báo giá thì khách hàng, hàng hóa, giá và VAT được điền tự động.</div></div>':'<div class="hint" style="margin-top:6px">Đang nhập tay: tự nhập khách hàng, hàng hóa và giá ở các phần bên dưới. Tích ô trên nếu muốn lấy từ báo giá.</div>')+'</div>'+(c.quote?"":itemsCard(c))+
  '<div class="card"><h3>2. Mẫu hợp đồng và loại khách</h3><div class="chips" id="tp">'+Object.keys(TPL).map(function(k){return '<button class="chipb'+(c.tpl===k?" on":"")+'" data-k="'+k+'">'+TPL[k].ten+"</button>"}).join("")+'</div><div class="hint">Căn cứ: '+TPL[c.tpl].co+'.</div><div class="chips" id="lk">'+Object.keys(LOAI).map(function(k){return '<button class="chipb'+(c.loai===k?" on":"")+'" data-k="'+k+'">'+LOAI[k]+"</button>"}).join("")+"</div></div>"+
  '<div class="card"><h3>3. Thông tin Bên A (khách)</h3><div class="grid2">'+
  fld("a_ten",c.loai==="cn"?"Họ tên":"Tên đơn vị",c.benA.ten)+(c.loai==="cn"?"":fld("a_dd","Người đại diện",c.benA.daiDien)+fld("a_cv","Chức vụ",c.benA.chucVu))+fld("a_dc","Địa chỉ",c.benA.diaChi)+fld("a_dinh",c.loai==="cn"?"Số CCCD":"Mã số thuế",c.benA.dinhDanh)+fld("a_tk","Tài khoản ngân hàng",c.benA.tk)+fld("a_sdt","Điện thoại",c.benA.sdt)+"</div></div>"+
@@ -414,7 +414,8 @@ function drawForm(){var c=draft,t=totals(c);
  '<div class="grid2"><div class="f"><label for="pd">Chậm quá (ngày làm việc)</label><input type="number" id="pd" min="1" value="'+c.phat.days+'"'+(c.phat.on?"":" disabled")+'></div><div class="f"><label>Mức phạt mỗi ngày / tối đa (%)</label><div style="display:flex;gap:8px"><input type="number" step="0.01" id="pr" value="'+c.phat.rate+'"><input type="number" id="pm" value="'+c.phat.max+'"></div></div></div></details></div>'+
  '<details class="card adv"><summary>5. Phụ lục (nếu có)</summary><label class="chk"><input type="checkbox" id="pl"'+(c.phuLuc.on?" checked":"")+'> Hợp đồng có phụ lục</label><textarea id="plt" rows="3" placeholder="Nhập nội dung phụ lục"'+(c.phuLuc.on?"":" disabled")+">"+esc(c.phuLuc.text)+"</textarea></details>";
  $("#form").innerHTML=h;
- document.querySelectorAll('input[name=q]').forEach(function(r){r.onchange=function(){var q=r.value==="__manual"?blankQuote():QUOTES.filter(function(x){return x.id===r.value})[0];var keep={tpl:c.tpl};resetDraft(q);draft.tpl=keep.tpl;updSo();drawForm();pv()}});
+ $("#useq").onchange=function(e){SHOWQ=e.target.checked;if(!SHOWQ&&c.quote){var keep={tpl:c.tpl};resetDraft(blankQuote());draft.tpl=keep.tpl;updSo()}drawForm();pv()};
+ document.querySelectorAll('input[name=q]').forEach(function(r){r.onchange=function(){var q=QUOTES.filter(function(x){return x.id===r.value})[0];var keep={tpl:c.tpl};resetDraft(q);draft.tpl=keep.tpl;updSo();drawForm();pv()}});
  document.querySelectorAll("#tp .chipb").forEach(function(b){b.onclick=function(){c.tpl=b.dataset.k;drawForm();pv()}});
  document.querySelectorAll("#lk .chipb").forEach(function(b){b.onclick=function(){c.loai=b.dataset.k;if(c.loai==="cn")c.tpl="muaban";drawForm();pv()}});
  var m={a_ten:"ten",a_dd:"daiDien",a_cv:"chucVu",a_dc:"diaChi",a_dinh:"dinhDanh",a_tk:"tk",a_sdt:"sdt"};
