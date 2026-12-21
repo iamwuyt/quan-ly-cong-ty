@@ -857,6 +857,8 @@
   function allObjs(a){return a.length>0&&a.every(isObj)}
   function hasIds(a){return a.length>0&&a.every(function(x){return isObj(x)&&x.id!==undefined&&x.id!==null})}
   var CNTRE=/^(nid|nnid|pid|plid|qid|ntid|dgid|rqid|wrid|tmpN|hdid|fid)$/;
+  /* M3C: khi đang thu thập, ghi lại các chỗ hai người cùng sửa một ô thành hai giá trị khác nhau (để hỏi người dùng, không đè im lặng); M3P: đường dẫn tới ô đang gộp */
+  var M3C=null,M3P=[];
   function m3(b,l,r,key){
     if(jEq(l,r))return l;
     if(jEq(l,b))return r;
@@ -866,13 +868,15 @@
     if(typeof l==="number"&&typeof r==="number"&&CNTRE.test(key||""))return Math.max(l,r);
     if(Array.isArray(l)&&Array.isArray(r))return mArr(Array.isArray(b)?b:[],l,r);
     if(isObj(l)&&isObj(r))return mObj(isObj(b)?b:{},l,r);
+    if(M3C)M3C.push({p:M3P.slice(),b:jClone(b),l:jClone(l),r:jClone(r)});
     return l;
   }
   function mObj(b,l,r){
     var out={},seen={};
     Object.keys(r).concat(Object.keys(l)).forEach(function(k){
       if(seen[k])return;seen[k]=1;
-      var v=m3(b[k],l[k],r[k],k);
+      M3P.push(k);
+      var v;try{v=m3(b[k],l[k],r[k],k)}finally{M3P.pop()}
       if(v!==undefined)out[k]=v;
     });
     return out;
@@ -896,7 +900,9 @@
       l.forEach(function(x){order.push(String(x.id))});
       order.forEach(function(k){
         if(seen[k])return;seen[k]=1;
-        var v=m3(bi[k],li[k],ri[k],"");
+        var src=li[k]||ri[k];
+        M3P.push({id:src.id});
+        var v;try{v=m3(bi[k],li[k],ri[k],"")}finally{M3P.pop()}
         if(v!==undefined)out.push(v);
       });
       return out;
@@ -910,6 +916,7 @@
       var kept=r.filter(function(x){var j=qCanon(x);return !(inB[j]&&!inL[j])});
       return fresh.concat(kept);
     }
+    if(M3C)M3C.push({p:M3P.slice(),b:jClone(b),l:jClone(l),r:jClone(r)});
     return l;
   }
   var CNTPAIR={TASKS:"nid",NOTES:"nnid",POSTS:"pid",PLAN:"plid",QT:"qid",NOTICES:"ntid",DELEG:"dgid",REQS:"rqid",WREP:"wrid",HAND:"hdid",FIELD:"fid"};
@@ -1109,23 +1116,137 @@
       if(sec())pushRemote();
       return false;
     }
-    var remote=qJoin(x.rb),merged=remote,before=qLocal();
+    var remote=qJoin(x.rb),merged=remote,before=qLocal(),mc=null;
     if(dirty){
       var base=null;
       if(RB)base=qJoin(RB);
       else{try{base=Object.assign(JSON.parse(BASE_M||"null")||{},JSON.parse(BASE_B||"null")||{})}catch(e){base={}}}
-      merged=fixCounters(m3(base,before,remote,""));
+      var mc=m3c(base,before,remote);merged=mc.v;
     }
     rbSet(x.rb,x.rev);
-    if(qCanon(merged)===qCanon(before))return false;
-    rowsWrite(merged);
-    return true;
+    if(qCanon(merged)!==qCanon(before))rowsWrite(merged);
+    if(mc&&mc.c.length)xdHandle(mc.c,merged);
+    return qCanon(merged)!==qCanon(before);
   }
   function rowsWrite(all){
     var pr=qParts(all);
     try{localStorage.setItem(SKEY,JSON.stringify(pr.main))}catch(e){}
     try{localStorage.setItem(BKEY,JSON.stringify(pr.big))}catch(e){}
     restore();
+  }
+  /* ---------- hai người sửa đúng một ô: giữ cả hai ----------
+     Gộp 3 bản như cũ (danh sách như bình luận, nhật ký, việc... luôn giữ đủ của cả hai). Riêng ô mà cả hai cùng sửa
+     thành hai giá trị khác nhau: tạm giữ bản của người đang lưu, ghi bản của người kia vào Nhật ký (không mất),
+     rồi hỏi người đang lưu muốn giữ bản nào hay ghép cả hai. */
+  function m3c(base,local,remote){
+    M3C=[];M3P=[];
+    var v,c;
+    try{v=fixCounters(m3(base,local,remote,""))}finally{c=M3C;M3C=null;M3P=[]}
+    return {v:v,c:c};
+  }
+  var XD_SKIP={BASE:1,ONT0:1,AIUSE:1,AISUM:1,NUDGE:1,PRIO:1,LOG:1,AILOGS:1,PWLOG:1,NOTIF:1};
+  var XD_SKIPSEG={ui:1,kh:1,at:1,ts:1,u:1,seen:1,read:1,udv:1};
+  /* chỉ hỏi với ô người dùng thật sự sửa (bỏ qua số đếm, thống kê, cài đặt giao diện, đã đọc...) */
+  function xdWorth(x){
+    var p=x.p;
+    if(!p.length||XD_SKIP[p[0]]||CNTRE.test(String(p[p.length-1])))return false;
+    for(var i=0;i<p.length;i++)if(typeof p[i]==="string"&&XD_SKIPSEG[p[i]])return false;
+    return x.l!==undefined&&x.r!==undefined;
+  }
+  var XD_SEC={TASKS:"Việc",PEOPLE:"Nhân viên",ACC:"Tài khoản",SET:"Cài đặt",NOTICES:"Thông báo chung",PLAN:"Lịch làm việc",NOTES:"Ghi chú",REQS:"Đơn từ",HAND:"Biên bản bàn giao",FIELD:"Báo cáo hiện trường",PERM:"Phân quyền",DEPTS:"Phòng ban",EVENTS:"Sự kiện",QT:"Quy trình",WREP:"Báo cáo tuần",DELEG:"Ủy quyền",TOOLP:"Quyền công cụ",DOCP:"Quyền tài liệu",LUNCH:"Ăn trưa",AIRULES:"Cài đặt AI",DRAFTS:"Bản nháp",POSTS:"Bài đăng"};
+  var XD_FLD={title:"tên việc",note:"ghi chú",due:"hạn",status:"trạng thái",who:"người làm",prio:"ưu tiên",text:"nội dung",name:"tên",phone:"điện thoại",dept:"phòng ban",role:"vai trò",t:"nội dung",d:"ngày",s:"giờ bắt đầu",e:"giờ kết thúc",kind:"loại",line:"mảng",hours:"giờ làm việc",days:"ngày làm việc",company:"tên công ty",kh:"khách hàng",locked:"khóa tài khoản",active:"đang làm"};
+  /* tìm đến ô theo đường dẫn trong một khối dữ liệu; trả về [cha, khóa] */
+  function xdFind(root,p){
+    var o=root;
+    for(var i=0;i<p.length-1;i++){
+      var s=p[i];
+      if(o===null||o===undefined)return null;
+      if(isObj(s)){o=Array.isArray(o)?o.filter(function(x){return isObj(x)&&String(x.id)===String(s.id)})[0]:undefined}
+      else o=o[s];
+    }
+    if(o===null||typeof o!=="object")return null;
+    var last=p[p.length-1];
+    if(isObj(last)){
+      if(!Array.isArray(o))return null;
+      for(var j=0;j<o.length;j++)if(isObj(o[j])&&String(o[j].id)===String(last.id))return [o,j];
+      return null;
+    }
+    return [o,last];
+  }
+  function xdLabel(p,root){
+    var out=XD_SEC[p[0]]||String(p[0]),o=root&&root[p[0]];
+    for(var i=1;i<p.length;i++){
+      var s=p[i];
+      if(isObj(s)){
+        var it=Array.isArray(o)?o.filter(function(x){return isObj(x)&&String(x.id)===String(s.id)})[0]:null;
+        var nm=it&&(it.title||it.name||it.t||it.kh||it.text);
+        out+=nm?' "'+String(nm).slice(0,60)+'"':" số "+s.id;
+        o=it;
+      }else{
+        out+=" › "+(XD_FLD[s]||s);
+        o=o&&typeof o==="object"?o[s]:undefined;
+      }
+    }
+    return out;
+  }
+  function xdShow(v){
+    if(v===undefined||v===null||v==="")return "(trống)";
+    return typeof v==="string"?v:JSON.stringify(v);
+  }
+  /* ghép cả hai: chữ thì nối lại, danh sách thì gộp không trùng */
+  function xdBoth(a,b){
+    if(typeof a==="string"&&typeof b==="string"){
+      if(!a)return b;if(!b||a.indexOf(b)>=0)return a;if(b.indexOf(a)>=0)return b;
+      return a+((a.length+b.length>80||/\n/.test(a+b))?"\n":" / ")+b;
+    }
+    if(Array.isArray(a)&&Array.isArray(b)){
+      var seen={},out=[];
+      a.concat(b).forEach(function(x){var k=qCanon(x);if(!seen[k]){seen[k]=1;out.push(x)}});
+      return out;
+    }
+    return undefined;
+  }
+  var XDQ=[],XDBUSY=false;
+  function xdHandle(list,all){
+    list=(list||[]).filter(xdWorth);
+    if(!list.length)return;
+    list.forEach(function(x){
+      x.label=xdLabel(x.p,all);
+      /* bản của người kia vào Nhật ký để không mất, dù người dùng chọn gì */
+      log("Hai người cùng sửa "+x.label+". Bản của người kia: "+xdShow(x.r).slice(0,500)+". Bản của bạn: "+xdShow(x.l).slice(0,500),true,undefined,"conflict");
+      XDQ.push(x);
+    });
+    persist();
+    xdNext();
+  }
+  function xdNext(){
+    if(XDBUSY||!XDQ.length)return;
+    if(typeof document==="undefined")return;
+    if(!me){setTimeout(xdNext,1500);return}/* chưa vào app (đang đăng nhập lại): hỏi sau */
+    XDBUSY=true;
+    var x=XDQ.shift(),both=xdBoth(x.l,x.r);
+    var box=function(t){return '<div style="white-space:pre-wrap;word-break:break-word;padding:8px 10px;border:1px solid var(--line,#ccc);border-radius:8px">'+esc(xdShow(t).slice(0,1000))+'</div>'};
+    var html='<p style="margin:0">Bạn và một người khác vừa cùng sửa <b>'+esc(x.label)+'</b>. Bản của người kia đã được ghi vào Nhật ký nên không mất.</p>'+
+      '<div class="m">Bản của bạn</div>'+box(x.l)+'<div class="m">Bản của người kia</div>'+box(x.r)+
+      (both!==undefined?'<div class="m">Nếu ghép cả hai</div>'+box(both):'');
+    var btns=[{k:"mine",l:"Giữ bản của tôi"},{k:"theirs",l:"Lấy bản của họ"}];
+    if(both!==undefined)btns.push({k:"both",l:"Ghép cả hai",cls:"pri"});else btns[0].cls="pri";
+    qModal("Có người sửa cùng chỗ",html,btns).then(function(k){
+      XDBUSY=false;
+      if(k==="theirs"||k==="both")xdApply(x,k==="both"?both:x.r,k==="both"?"Ghép cả hai bản":"Lấy bản của người kia");
+      xdNext();
+    });
+  }
+  function xdApply(x,val,what){
+    var root=snap();root.HAND=HAND;root.FIELD=FIELD;
+    var f=xdFind(root,x.p);
+    if(!f){softToast("Mục này vừa bị xóa nên không đổi được.");return}
+    var cur=f[0][f[1]];
+    if(!jEq(cur,x.l)&&!jEq(cur,x.r)){softToast("Chỗ này vừa được sửa tiếp nên giữ nguyên bản mới nhất.");return}
+    if(val===undefined)delete f[0][f[1]];else f[0][f[1]]=jClone(val);
+    log(what+" ở "+x.label,true,undefined,"conflict");
+    persist();
+    if(me)repaint();
   }
   function rowsPush(tries){
     if(!RB)return rowsFetch().then(function(x){rowsAdopt(x);return rowsPush(tries)});
@@ -1136,14 +1257,15 @@
     return rpc("qlct_push",{ch:ch,since:RREV}).then(function(j){
       var rb2=qApply(RB,j.rows),bad=Array.isArray(j.bad)?j.bad:[];
       /* gộp: phần mình vừa gửi đã có trên máy chủ; phần người khác vừa sửa (kể cả dòng bị từ chối) được lấy về */
-      var cur=qLocal(),merged=fixCounters(m3(base,cur,qJoin(rb2),""));
+      var cur=qLocal(),mc=m3c(base,cur,qJoin(rb2)),merged=mc.v;
       rbSet(rb2,Number(j.rev)||RREV);
       if(qCanon(merged)!==qCanon(cur)){
         var pl=ntfLen();rowsWrite(merged);
         if(me){repaint();ntfShow(pl)}
       }
       pushFail=0;
-      if(bad.length)softToast("Có người vừa sửa cùng chỗ, hệ thống đã tự gộp thay đổi của bạn với của họ.");
+      if(mc.c.length)xdHandle(mc.c,merged);
+      else if(bad.length)softToast("Có người vừa sửa cùng chỗ, hệ thống đã tự gộp thay đổi của bạn với của họ.");
       if(!qDiff(qSplit(qLocal(),RB),RB).length){pushDone();return}
       if(tries>=4)throw new Error("busy");
       return rowsPush(tries+1);

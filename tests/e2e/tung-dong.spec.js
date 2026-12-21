@@ -168,3 +168,34 @@ test("giao 1 việc: máy chủ chỉ có đúng 1 việc, app không gửi lặ
   expect((await localMain(p)).TASKS.filter((t) => t.title === "Test").length).toBe(1);
   expect(errors).toEqual([]);
 });
+
+test("hai người sửa đúng một ô (tên cùng một việc): không đè im lặng, hỏi người lưu sau và ghép được cả hai", async ({ page, context, browser }) => {
+  const base = await baseSnapshot(page);
+  const who = Object.keys(base.main.PEOPLE)[0];
+  base.main.TASKS.unshift({ id: 900, who, title: "Gốc", status: "new", due: "2026-12-30", note: "", cmts: [] });
+  base.main.nid = Math.max(base.main.nid || 0, 901);
+  const srv = await pgServer({ kv: { main: base.main, big: base.big } });
+  const withTitle = (t) => { const m = clone(base.main); m.TASKS.find((x) => x.id === 900).title = t; return m; };
+  // cả hai máy cùng đồng bộ lúc đầu, rồi mỗi người sửa tên việc theo ý mình (chưa thấy bản của nhau)
+  const stA = await máyĐãĐồngBộ(srv, base, withTitle("Bản của A"));
+  const stB = await máyĐãĐồngBộ(srv, base, withTitle("Bản của B"));
+  // máy A lưu trước
+  const A = await openWith(context, srv.handle, stA);
+  await expect.poll(async () => (await srv.compose("main")).TASKS.find((x) => x.id === 900).title, { timeout: 15000 }).toBe("Bản của A");
+  // máy B lưu sau
+  const ctxB = await browser.newContext();
+  const B = await openWith(ctxB, srv.handle, stB);
+  const modal = B.page.locator("#q-modal");
+  await expect(modal).toBeVisible({ timeout: 20000 });
+  await expect(modal).toContainText("Bản của A");
+  await expect(modal).toContainText("Bản của B");
+  // bản của người kia đã nằm trong Nhật ký trước khi chọn
+  await expect.poll(async () => (await srv.compose("main")).LOG.some((l) => l.kind === "conflict" && l.act.includes("Bản của A")), { timeout: 15000 }).toBe(true);
+  await modal.getByRole("button", { name: "Ghép cả hai" }).click();
+  await expect.poll(async () => (await srv.compose("main")).TASKS.find((x) => x.id === 900).title, { timeout: 15000 }).toBe("Bản của B / Bản của A");
+  // máy A cũng nhận được bản đã ghép
+  await expect.poll(async () => (await localMain(A.page)).TASKS.find((x) => x.id === 900).title, { timeout: 20000 }).toBe("Bản của B / Bản của A");
+  expect(A.errors).toEqual([]);
+  expect(B.errors).toEqual([]);
+  await ctxB.close();
+});
