@@ -1,0 +1,23 @@
+{
+  "name": "quan-ly-cong-ty",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Hệ thống quản lý công ty (web tĩnh + Supabase)",
+  "scripts": {
+    "start": "node scripts/serve.js",
+    "test": "npm run test:unit && npm run test:e2e",
+    "test:unit": "node --test \"tests/unit/*.test.js\"",
+    "test:e2e": "playwright test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iamwuyt/quan-ly-cong-ty.git"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "acorn": "^8.19.2"
+  }
+}
