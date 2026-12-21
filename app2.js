@@ -105,6 +105,7 @@
     return a.due<b.due?-1:a.due>b.due?1:0;
   }
   function byId(id){return TASKS.filter(function(t){return t.id===id})[0]}
+  function deptOf(n){var p=PEOPLE[n];return p&&p.dept?p.dept:""}
 
   /* ---------- thông báo, thông báo nhanh ---------- */
   var NOTIF={iamwuyt:[]};
@@ -276,7 +277,7 @@
   function staffTable(){
     var rows=Object.keys(PEOPLE).map(function(n){
       var open=TASKS.filter(function(t){return t.who===n&&t.status!=="done"}).length;
-      return ['<b>'+n+'</b>',PEOPLE[n].dept,String(open),PEOPLE[n].key?'Có':'Chưa tạo'];
+      return ['<b>'+esc(n)+'</b>',esc(PEOPLE[n].dept),String(open),PEOPLE[n].key?'Có':'Chưa tạo'];
     });
     return tbl(["Tên","Bộ phận","Việc đang mở","Tài khoản"],rows);
   }
@@ -289,8 +290,8 @@
     TP:function(t,head,rows,sub){return H.P(t,H.T(head,rows),sub)},
     pl:function(c,t){return '<span class="pill '+c+'">'+t+'</span>'},
     bar:function(p,c){return '<div class="bar"><span class="'+(c||"c-doing")+'" style="width:'+Math.max(p,8)+'%">'+p+'%</span></div>'},
-    av:function(n){return '<span class="av">'+n.charAt(0)+'</span>'},
-    who:function(n){return '<span class="pwho">'+H.av(n)+n+'</span>'},
+    av:function(n){return '<span class="av">'+esc(String(n).charAt(0))+'</span>'},
+    who:function(n){return '<span class="pwho">'+H.av(n)+esc(n)+'</span>'},
     G:function(){return '<div class="grid2">'+[].slice.call(arguments).join("")+'</div>'},
     tools:function(ph,btns){return '<div class="tools"><input type="search" placeholder="'+ph+'" aria-label="'+ph+'">'+(btns||[]).map(function(b,i){return '<button type="button" class="btn'+(i===btns.length-1?' pri':'')+'">'+b+'</button>'}).join("")+'</div>'},
     sw:function(l,sub,on){return '<label class="sw"><span><b>'+l+'</b>'+(sub?'<span class="m">'+sub+'</span>':'')+'</span><input type="checkbox"'+(on?' checked':'')+'><i></i></label>'},
@@ -1277,6 +1278,10 @@
   var NOREPAINT={gopy:1,giaodien:1,trinhduyet:1,ketnoi:1,messenger:1,zalo:1,chatbot:1,dangxuat:1,avatar:1,saoluu:1,datlai:1,tailieu:1,hientruong:1,serial:1,taikhoan:1,matkhau:1,caidat:1,quytrinh:1};
   function repaint(){
     if(!ACC[me]||ACC[me].locked){$("logout").click();return}
+    var ra=ACC[me];$("u-name").textContent=ra.name;$("u-role").textContent=isBossRole(ra.role)?(ra.role==="admin"?"Quản trị viên, xem tất cả":"Quản lý, xem tất cả"):(ROLES[ra.role]||"")+" · "+(ra.dept||"");
+    /* bị bớt quyền (đổi vai trò, tắt quyền) trong lúc đang mở trang: đưa về Trang chủ ngay, không đợi bấm sang trang khác */
+    if(!allowed(cur)){if(!$("gv-form").hidden)closeForm();go("trangchu");softToast("Quyền của bạn vừa thay đổi, mục đang mở không còn dùng được.");return}
+    if(!$("drawer").hidden&&drId!=null){var dv=byId(drId);if(!dv||visTasks().indexOf(dv)<0)closeDrawer()}
     $("nav").innerHTML=navHtml(navFor());
     var par=(grpNav(cur)&&PARENT[cur])?"g:"+PARENT[cur]:null;
     document.querySelectorAll(".nav").forEach(function(n){var g=n.getAttribute("data-go");if(g===cur||g===par)n.setAttribute("aria-current","page")});
@@ -1315,7 +1320,7 @@
   /* ---------- các trang quản trị chạy thật ---------- */
   function pg(id,title,desc,body){$("p-"+id).innerHTML='<header class="top"><div><h1>'+title+'</h1><p>'+desc+'</p></div></header>'+body}
   function openCount(n){return TASKS.filter(function(t){return t.who===n&&t.status!=="done"}).length}
-  function deptSel(id,cur){return '<select id="'+id+'">'+DEPTS.map(function(d){return '<option'+(d===cur?' selected':'')+'>'+d+'</option>'}).join("")+'</select>'}
+  function deptSel(id,cur){return '<select id="'+id+'">'+DEPTS.map(function(d){return '<option value="'+esc(d)+'"'+(d===cur?' selected':'')+'>'+esc(d)+'</option>'}).join("")+'</select>'}
 
   /* nhân viên */
   var nvEdit="",nvStop="";
@@ -1323,16 +1328,16 @@
     var names=Object.keys(PEOPLE),act=names.filter(function(n){return PEOPLE[n].active!==false}).length;
     var rows=names.map(function(n){
       var p=PEOPLE[n],off=p.active===false,open=openCount(n),acc=p.key?ACC[p.key]:null,btns="";
-      var dept=p.dept,phone=p.phone||"";
+      var dept=esc(p.dept),phone=esc(p.phone||"");
       if(nvEdit===n){
         dept=deptSel("nv-edept",p.dept);phone='<input type="text" id="nv-ephone" value="'+esc(p.phone||"")+'" aria-label="Điện thoại">';
-        btns='<button type="button" class="btn pri" data-nv="save" data-n="'+n+'">Lưu</button> <button type="button" class="btn" data-nv="cancel">Hủy</button>';
+        btns='<button type="button" class="btn pri" data-nv="save" data-n="'+esc(n)+'">Lưu</button> <button type="button" class="btn" data-nv="cancel">Hủy</button>';
       }else if(nvStop===n){
         var recv=Object.keys(PEOPLE).filter(function(x){return x!==n&&PEOPLE[x].active!==false}).sort(function(a,b){return (PEOPLE[b].dept===p.dept)-(PEOPLE[a].dept===p.dept)});
-        btns=(open?'<span class="m">Giao lại '+open+' việc cho</span> <select id="nv-recv">'+recv.map(function(x){return '<option>'+x+'</option>'}).join("")+'</select> ':'')+
-          '<button type="button" class="btn pri" data-nv="stopok" data-n="'+n+'">Xác nhận ngừng</button> <button type="button" class="btn" data-nv="cancel">Hủy</button>';
-      }else if(off){btns='<button type="button" class="btn" data-nv="back" data-n="'+n+'">Cho làm lại</button>'}
-      else btns='<button type="button" class="btn" data-nv="edit" data-n="'+n+'">Sửa</button> <button type="button" class="btn" data-nv="stop" data-n="'+n+'">Ngừng làm việc</button>';
+        btns=(open?'<span class="m">Giao lại '+open+' việc cho</span> <select id="nv-recv">'+recv.map(function(x){return '<option value="'+esc(x)+'">'+esc(x)+'</option>'}).join("")+'</select> ':'')+
+          '<button type="button" class="btn pri" data-nv="stopok" data-n="'+esc(n)+'">Xác nhận ngừng</button> <button type="button" class="btn" data-nv="cancel">Hủy</button>';
+      }else if(off){btns='<button type="button" class="btn" data-nv="back" data-n="'+esc(n)+'">Cho làm lại</button>'}
+      else btns='<button type="button" class="btn" data-nv="edit" data-n="'+esc(n)+'">Sửa</button> <button type="button" class="btn" data-nv="stop" data-n="'+esc(n)+'">Ngừng làm việc</button>';
       return [H.who(n),dept,phone||'<span class="m">Chưa có</span>',String(open),
         acc?H.pl(acc.locked?"late":"ok",ROLES[acc.role]+(acc.locked?" · đã khóa":"")):H.pl("wait","Chưa có tài khoản"),
         off?H.pl("late","Đã nghỉ"):H.pl("ok","Đang làm"),btns];
@@ -1392,7 +1397,7 @@
     var hist=PWLOG.slice(0,60).map(function(x){return [fmtTs(x.ts),'<b>'+esc(x.k)+'</b>',esc(x.act),esc(x.by||"")]});
     pg("taikhoan","Tạo tài khoản","Cấp tài khoản cho nhân viên. Tài khoản tạo xong đăng nhập được ngay.",
       (tkMsg?'<section class="panel okmsg" role="status"><b>'+esc(tkMsg)+'</b></section>':"")+
-      H.P("Tài khoản mới",cand.length?'<div class="formgrid"><div class="fld"><label for="tk-who">Nhân viên</label><select id="tk-who">'+cand.map(function(n){return '<option>'+n+'</option>'}).join("")+'</select></div><div class="fld"><label for="tk-user">Tên đăng nhập</label><input type="text" id="tk-user" maxlength="20" value="'+slug(cand[0])+'"></div><div class="fld"><label for="tk-pass">Mật khẩu (để trống thì hệ thống tạo mật khẩu tạm)</label><input type="text" id="tk-pass" maxlength="30"></div><div class="fld"><label for="tk-role">Vai trò</label><select id="tk-role">'+roleOpts().slice().sort(function(a,b){return a==="admin"?1:b==="admin"?-1:0}).map(function(r){return '<option value="'+r+'">'+ROLES[r]+'</option>'}).join("")+'</select></div></div><div class="formacts"><button type="button" class="btn pri" data-tk="create">Tạo tài khoản</button></div><p class="m">Nhân viên đăng nhập bằng mật khẩu này và tự đổi được ở mục Đổi mật khẩu.</p>'+(isSuper()?'<p class="m">Admin cao nhất tạo được tài khoản Quản trị viên: có đủ quyền như Quản lý nhưng không tạo hoặc sửa được tài khoản Quản trị viên khác.</p>':''):'<p class="m">Mọi nhân viên đang làm việc đều đã có tài khoản. Thêm nhân viên mới ở mục Nhân viên.</p>')+
+      H.P("Tài khoản mới",cand.length?'<div class="formgrid"><div class="fld"><label for="tk-who">Nhân viên</label><select id="tk-who">'+cand.map(function(n){return '<option value="'+esc(n)+'">'+esc(n)+'</option>'}).join("")+'</select></div><div class="fld"><label for="tk-user">Tên đăng nhập</label><input type="text" id="tk-user" maxlength="20" value="'+slug(cand[0])+'"></div><div class="fld"><label for="tk-pass">Mật khẩu (để trống thì hệ thống tạo mật khẩu tạm)</label><input type="text" id="tk-pass" maxlength="30"></div><div class="fld"><label for="tk-role">Vai trò</label><select id="tk-role">'+roleOpts().slice().sort(function(a,b){return a==="admin"?1:b==="admin"?-1:0}).map(function(r){return '<option value="'+r+'">'+ROLES[r]+'</option>'}).join("")+'</select></div></div><div class="formacts"><button type="button" class="btn pri" data-tk="create">Tạo tài khoản</button></div><p class="m">Nhân viên đăng nhập bằng mật khẩu này và tự đổi được ở mục Đổi mật khẩu.</p>'+(isSuper()?'<p class="m">Admin cao nhất tạo được tài khoản Quản trị viên: có đủ quyền như Quản lý nhưng không tạo hoặc sửa được tài khoản Quản trị viên khác.</p>':''):'<p class="m">Mọi nhân viên đang làm việc đều đã có tài khoản. Thêm nhân viên mới ở mục Nhân viên.</p>')+
       H.P("Tài khoản hiện có",H.T(["Tên đăng nhập","Họ tên","Vai trò","Bộ phận","Trạng thái","Mật khẩu","Thao tác"],rows))+
       H.P("Lịch sử mật khẩu",hist.length?H.T(["Thời gian","Tài khoản","Thay đổi","Người thực hiện"],hist):'<p class="m">Chưa có thay đổi mật khẩu nào.</p>'));
   }
@@ -2829,7 +2834,7 @@
         DAYN.map(function(d,i){return '<label class="chip2"><input type="checkbox" data-day="'+i+'"'+(SET.days[i]?' checked':'')+'> '+d+'</label>'}).join("")+'</div><div class="formacts"><button type="button" class="btn pri" data-st="save">Lưu</button></div>')+
       H.P("Bộ phận",'<div class="chips2">'+DEPTS.map(function(d){
         var n=Object.keys(PEOPLE).filter(function(x){return PEOPLE[x].dept===d}).length;
-        return '<span class="chip2">'+d+' · '+n+' người'+(n?'':' <button type="button" class="x" data-st="rmdept" data-d="'+d+'" aria-label="Xóa bộ phận '+d+'">✕</button>')+'</span>';
+        return '<span class="chip2">'+esc(d)+' · '+n+' người'+(n?'':' <button type="button" class="x" data-st="rmdept" data-d="'+esc(d)+'" aria-label="Xóa bộ phận '+esc(d)+'">✕</button>')+'</span>';
       }).join("")+'</div><div class="tools" style="margin-top:10px"><input type="text" id="st-newdept" placeholder="Tên bộ phận mới" maxlength="30"><button type="button" class="btn pri" data-st="adddept">Thêm bộ phận</button></div>')+
       H.P("Mức ưu tiên tính theo hạn công việc",'<p class="sub">Không cần chọn tay. Hệ thống tự tính từ ngày hạn, việc gần hạn thì ưu tiên cao.</p><div class="formgrid"><div class="fld"><label for="st-khan">Khẩn: còn tối đa (ngày)</label><input type="number" id="st-khan" min="0" max="3" value="'+PRIO_SET.khan+'"></div><div class="fld"><label for="st-cao">Cao: còn tối đa (ngày)</label><input type="number" id="st-cao" min="1" max="7" value="'+PRIO_SET.cao+'"></div><div class="fld"><label for="st-thuong">Thường: còn tối đa (ngày)</label><input type="number" id="st-thuong" min="2" max="30" value="'+PRIO_SET.thuong+'"></div></div><p class="m">Hạn xa hơn mức Thường là mức Thấp. Việc quá hạn tự thành Trễ hạn.</p><div class="formacts"><button type="button" class="btn pri" data-st="saveprio">Lưu mức ưu tiên</button></div>'+
         '<h3>Trạng thái việc</h3><div class="chips2">'+H.pl("wait","Mới")+H.pl("doing","Đang làm")+H.pl("soon","Chờ duyệt")+H.pl("ok","Hoàn thành")+H.pl("late","Trễ hạn")+'</div><p class="m">Trễ hạn là trạng thái tự động khi việc chưa xong mà đã quá hạn.</p>')+
@@ -3016,7 +3021,7 @@
   }
   function personOpts(withAll){
     return (withAll?'<option value="Tất cả">Tất cả mọi người</option>':'')+(ACC[me]?scopePeople().filter(function(n){return withAll||canAssignTo(n)}):Object.keys(PEOPLE)).map(function(n){
-      return '<option value="'+n+'">'+n+' · '+PEOPLE[n].dept+'</option>';
+      return '<option value="'+esc(n)+'">'+esc(n)+' · '+esc(PEOPLE[n].dept)+'</option>';
     }).join("");
   }
   function renderGV(){
@@ -3033,7 +3038,7 @@
         return '<div class="bcol"><h3>'+c[1]+' <span>'+items.length+'</span></h3>'+
           (items.length?items.map(function(t){
             var late=isLate(t),today=t.due===TODAY&&t.status!=="done";
-            return '<div class="tcard'+(late?' late':'')+'" data-open="'+t.id+'" tabindex="0" role="button"><div class="tt">'+esc(t.title)+'</div><div class="tm">'+t.who+' · '+PEOPLE[t.who].dept+'</div>'+
+            return '<div class="tcard'+(late?' late':'')+'" data-open="'+t.id+'" tabindex="0" role="button"><div class="tt">'+esc(t.title)+'</div><div class="tm">'+esc(t.who)+' · '+esc(deptOf(t.who))+'</div>'+
               '<div class="tf"><span class="due'+(late?' bad':today?' warn':'')+'">'+dueText(t)+'</span>'+prioTag(t)+cmtTag(t)+'</div></div>';
           }).join(""):'<div class="empty">Không có việc</div>')+'</div>';
       }).join("")+'</div>';
@@ -3041,7 +3046,7 @@
       $("gv-body").innerHTML='<div class="tw"><table><thead><tr><th>Việc</th><th>Người nhận</th><th>Bộ phận</th><th>Hạn</th><th>Trạng thái</th></tr></thead><tbody>'+
         (list.length?list.map(function(t){
           var p=pillOf(t);
-          return '<tr data-open="'+t.id+'" tabindex="0"><td>'+esc(t.title)+prioTag(t)+' '+cmtTag(t)+'</td><td>'+t.who+'</td><td>'+PEOPLE[t.who].dept+'</td><td>'+dueText(t)+'</td><td><span class="pill '+p[0]+'">'+p[1]+'</span></td></tr>';
+          return '<tr data-open="'+t.id+'" tabindex="0"><td>'+esc(t.title)+prioTag(t)+' '+cmtTag(t)+'</td><td>'+esc(t.who)+'</td><td>'+esc(deptOf(t.who))+'</td><td>'+dueText(t)+'</td><td><span class="pill '+p[0]+'">'+p[1]+'</span></td></tr>';
         }).join(""):'<tr><td colspan="5" class="empty">Không có việc</td></tr>')+'</tbody></table></div>';
     }
   }
@@ -3089,12 +3094,12 @@
     var rv=TASKS.filter(canApproveTask).sort(cmp),dl=(isBoss()||delegAI(me))?DRAFTS:[];
     $("cd-count").textContent=rv.length;
     $("cd-tasks").innerHTML=rv.length?rv.map(function(t){
-      return '<li class="req"><div data-open="'+t.id+'" tabindex="0" role="button"><div class="t">'+esc(t.title)+'</div><div class="m">'+t.who+' · '+PEOPLE[t.who].dept+' · Hạn '+fmtDate(t.due)+'</div></div>'+
+      return '<li class="req"><div data-open="'+t.id+'" tabindex="0" role="button"><div class="t">'+esc(t.title)+'</div><div class="m">'+esc(t.who)+' · '+esc(deptOf(t.who))+' · Hạn '+fmtDate(t.due)+'</div></div>'+
         '<div class="acts"><button type="button" class="btn" data-act="rework" data-id="'+t.id+'">Yêu cầu sửa</button><button type="button" class="btn pri" data-act="approve" data-id="'+t.id+'">Duyệt</button></div></li>';
     }).join(""):'<li class="empty">Không có việc nào đang chờ duyệt.</li>';
     $("cd-dcount").textContent=dl.length;
     $("cd-drafts").innerHTML=dl.length?dl.map(function(d){
-      return '<li class="req"><div><div class="t">'+d.t+'</div><div class="m">AI soạn từ '+d.src+(d.kind==="task"?' · Giao cho '+d.task.who:' · Gửi cho khách sau khi duyệt')+'</div></div>'+
+      return '<li class="req"><div><div class="t">'+esc(d.t)+'</div><div class="m">AI soạn từ '+esc(d.src)+(d.kind==="task"?' · Giao cho '+esc(d.task.who):' · Gửi cho khách sau khi duyệt')+'</div></div>'+
         '<div class="acts"><button type="button" class="btn" data-act="ddrop" data-id="'+d.id+'">Bỏ</button><button type="button" class="btn pri" data-act="dok" data-id="'+d.id+'">Duyệt</button></div></li>';
     }).join(""):'<li class="empty">Không có nội dung AI nào đang chờ.</li>';
   }
@@ -3935,7 +3940,7 @@
       var ts=visTasks().filter(function(t){return t.due===iso}).sort(cmp);
       ts.forEach(function(t){
         var c=isLate(t)?"late":(t.status==="review"||t.status==="done")?t.status:"";
-        items.push('<button type="button" class="chip '+c+'" data-open="'+t.id+'" title="'+esc(t.title)+' · '+t.who+'">'+t.who+': '+esc(t.title)+'</button>');
+        items.push('<button type="button" class="chip '+c+'" data-open="'+t.id+'" title="'+esc(t.title)+' · '+esc(t.who)+'">'+esc(t.who)+': '+esc(t.title)+'</button>');
       });
       var more=items.length>3?'<span class="more">+'+(items.length-3)+' mục nữa</span>':"";
       return '<div class="day'+(iso===TODAY?' today':'')+'"><span class="dn">'+d+'</span>'+items.slice(0,3).join("")+more+'</div>';
@@ -3959,8 +3964,8 @@
     if(!canDelTask(t))return "";
     if(drEdit!==t.id)return '<div class="cmrow"><button type="button" class="btn" id="dr-edit">Sửa việc này</button><span class="m">Đổi tên việc, người nhận, hạn, ghi chú hoặc xóa việc.</span></div>';
     var opts=personOpts(false);
-    if(opts.indexOf('value="'+t.who+'"')<0)opts='<option value="'+esc(t.who)+'">'+esc(t.who)+'</option>'+opts;
-    opts=opts.replace('value="'+t.who+'"','value="'+t.who+'" selected');
+    if(opts.indexOf('value="'+esc(t.who)+'"')<0)opts='<option value="'+esc(t.who)+'">'+esc(t.who)+'</option>'+opts;
+    opts=opts.replace('value="'+esc(t.who)+'"','value="'+esc(t.who)+'" selected');
     return '<h3>Sửa việc</h3><div class="cmform"><label class="m" for="ed-title">Tên việc</label><input id="ed-title" type="text" value="'+esc(t.title)+'">'+
       '<label class="m" for="ed-who">Người nhận</label><select id="ed-who">'+opts+'</select>'+
       '<label class="m" for="ed-due">Hạn hoàn thành</label><input id="ed-due" type="date" value="'+esc(t.due)+'">'+
@@ -3990,7 +3995,7 @@
     var p=pillOf(t);
     $("dr-title").textContent=t.title;
     $("dr-body").innerHTML=
-      '<dl class="meta"><dt>Người nhận</dt><dd>'+t.who+' · '+PEOPLE[t.who].dept+'</dd><dt>Hạn</dt><dd>'+fmtDate(t.due)+' ('+dueText(t)+')</dd>'+
+      '<dl class="meta"><dt>Người nhận</dt><dd>'+esc(t.who)+' · '+esc(deptOf(t.who))+'</dd><dt>Hạn</dt><dd>'+fmtDate(t.due)+' ('+dueText(t)+')</dd>'+
       '<dt>Trạng thái</dt><dd><span class="pill '+p[0]+'">'+p[1]+'</span>'+prioTag(t)+'</dd>'+
       (prioOf(t)?'<dt>Ưu tiên</dt><dd>'+prioOf(t)+'</dd>':'')+'<dt>Mảng</dt><dd>'+lineOf(t)+'</dd>'+(t.note?'<dt>Ghi chú</dt><dd>'+esc(t.note)+'</dd>':'')+'</dl>'+(drDel===t.id?"":editTaskBlock(t))+((drEdit===t.id||drDel===t.id)?delTaskBlock(t):"")+
       myActBlock(t)+rptBlock(t)+'<h3>Trao đổi ('+t.cmts.length+')</h3><ul class="cms">'+(t.cmts.length?t.cmts.map(function(c){
@@ -4969,6 +4974,7 @@
   }
   function forceOut(msg){
     if(!me)return;
+    try{closeDrawer();closeForm()}catch(e){}
     $("dash-view").hidden=true;$("login-view").hidden=false;me=null;sesClear();
     showErr(msg||"Bạn đã bị đăng xuất.");
   }
