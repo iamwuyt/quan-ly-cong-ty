@@ -3450,10 +3450,9 @@ window.QLHOL={set:set,logoDeco:logoDeco,relayout:()=>{bw=0;widthDecor()}};
     try{localStorage.setItem(BKEY,JSON.stringify(pr.big))}catch(e){}
     restore();
   }
-  /* ---------- hai người sửa đúng một ô: giữ cả hai ----------
+  /* ---------- hai người sửa đúng một ô ----------
      Gộp 3 bản như cũ (danh sách như bình luận, nhật ký, việc... luôn giữ đủ của cả hai). Riêng ô mà cả hai cùng sửa
-     thành hai giá trị khác nhau: tạm giữ bản của người đang lưu, ghi bản của người kia vào Nhật ký (không mất),
-     rồi hỏi người đang lưu muốn giữ bản nào hay ghép cả hai. */
+     thành hai giá trị khác nhau: bản lưu sau thắng (theo yêu cầu), bản của người lưu trước được ghi vào Nhật ký để còn dấu. */
   function m3c(base,local,remote){
     M3C=[];M3P=[];
     var v,c;
@@ -3471,24 +3470,6 @@ window.QLHOL={set:set,logoDeco:logoDeco,relayout:()=>{bw=0;widthDecor()}};
   }
   var XD_SEC={TASKS:"Việc",PEOPLE:"Nhân viên",ACC:"Tài khoản",SET:"Cài đặt",NOTICES:"Thông báo chung",PLAN:"Lịch làm việc",NOTES:"Ghi chú",REQS:"Đơn từ",HAND:"Biên bản bàn giao",FIELD:"Báo cáo hiện trường",PERM:"Phân quyền",DEPTS:"Phòng ban",EVENTS:"Sự kiện",QT:"Quy trình",WREP:"Báo cáo tuần",DELEG:"Ủy quyền",TOOLP:"Quyền công cụ",DOCP:"Quyền tài liệu",LUNCH:"Ăn trưa",AIRULES:"Cài đặt AI",DRAFTS:"Bản nháp",POSTS:"Bài đăng"};
   var XD_FLD={title:"tên việc",note:"ghi chú",due:"hạn",status:"trạng thái",who:"người làm",prio:"ưu tiên",text:"nội dung",name:"tên",phone:"điện thoại",dept:"phòng ban",role:"vai trò",t:"nội dung",d:"ngày",s:"giờ bắt đầu",e:"giờ kết thúc",kind:"loại",line:"mảng",hours:"giờ làm việc",days:"ngày làm việc",company:"tên công ty",kh:"khách hàng",locked:"khóa tài khoản",active:"đang làm"};
-  /* tìm đến ô theo đường dẫn trong một khối dữ liệu; trả về [cha, khóa] */
-  function xdFind(root,p){
-    var o=root;
-    for(var i=0;i<p.length-1;i++){
-      var s=p[i];
-      if(o===null||o===undefined)return null;
-      if(isObj(s)){o=Array.isArray(o)?o.filter(function(x){return isObj(x)&&String(x.id)===String(s.id)})[0]:undefined}
-      else o=o[s];
-    }
-    if(o===null||typeof o!=="object")return null;
-    var last=p[p.length-1];
-    if(isObj(last)){
-      if(!Array.isArray(o))return null;
-      for(var j=0;j<o.length;j++)if(isObj(o[j])&&String(o[j].id)===String(last.id))return [o,j];
-      return null;
-    }
-    return [o,last];
-  }
   function xdLabel(p,root){
     var out=XD_SEC[p[0]]||String(p[0]),o=root&&root[p[0]];
     for(var i=1;i<p.length;i++){
@@ -3509,60 +3490,13 @@ window.QLHOL={set:set,logoDeco:logoDeco,relayout:()=>{bw=0;widthDecor()}};
     if(v===undefined||v===null||v==="")return "(trống)";
     return typeof v==="string"?v:JSON.stringify(v);
   }
-  /* ghép cả hai: chữ thì nối lại, danh sách thì gộp không trùng */
-  function xdBoth(a,b){
-    if(typeof a==="string"&&typeof b==="string"){
-      if(!a)return b;if(!b||a.indexOf(b)>=0)return a;if(b.indexOf(a)>=0)return b;
-      return a+((a.length+b.length>80||/\n/.test(a+b))?"\n":" / ")+b;
-    }
-    if(Array.isArray(a)&&Array.isArray(b)){
-      var seen={},out=[];
-      a.concat(b).forEach(function(x){var k=qCanon(x);if(!seen[k]){seen[k]=1;out.push(x)}});
-      return out;
-    }
-    return undefined;
-  }
-  var XDQ=[],XDBUSY=false;
   function xdHandle(list,all){
     list=(list||[]).filter(xdWorth);
     if(!list.length)return;
     list.forEach(function(x){
-      x.label=xdLabel(x.p,all);
-      /* bản của người kia vào Nhật ký để không mất, dù người dùng chọn gì */
-      log("Hai người cùng sửa "+x.label+". Bản của người kia: "+xdShow(x.r).slice(0,500)+". Bản của bạn: "+xdShow(x.l).slice(0,500),true,undefined,"conflict");
-      XDQ.push(x);
+      log("Hai người cùng sửa "+xdLabel(x.p,all)+". Đã lưu bản sau: "+xdShow(x.l).slice(0,500)+". Bản trước đó của người kia: "+xdShow(x.r).slice(0,500),true,undefined,"conflict");
     });
     persist();
-    xdNext();
-  }
-  function xdNext(){
-    if(XDBUSY||!XDQ.length)return;
-    if(typeof document==="undefined")return;
-    if(!me){setTimeout(xdNext,1500);return}/* chưa vào app (đang đăng nhập lại): hỏi sau */
-    XDBUSY=true;
-    var x=XDQ.shift(),both=xdBoth(x.l,x.r);
-    var box=function(t){return '<div style="white-space:pre-wrap;word-break:break-word;padding:8px 10px;border:1px solid var(--line,#ccc);border-radius:8px">'+esc(xdShow(t).slice(0,1000))+'</div>'};
-    var html='<p style="margin:0">Bạn và một người khác vừa cùng sửa <b>'+esc(x.label)+'</b>. Bản của người kia đã được ghi vào Nhật ký nên không mất.</p>'+
-      '<div class="m">Bản của bạn</div>'+box(x.l)+'<div class="m">Bản của người kia</div>'+box(x.r)+
-      (both!==undefined?'<div class="m">Nếu ghép cả hai</div>'+box(both):'');
-    var btns=[{k:"mine",l:"Giữ bản của tôi"},{k:"theirs",l:"Lấy bản của họ"}];
-    if(both!==undefined)btns.push({k:"both",l:"Ghép cả hai",cls:"pri"});else btns[0].cls="pri";
-    qModal("Có người sửa cùng chỗ",html,btns).then(function(k){
-      XDBUSY=false;
-      if(k==="theirs"||k==="both")xdApply(x,k==="both"?both:x.r,k==="both"?"Ghép cả hai bản":"Lấy bản của người kia");
-      xdNext();
-    });
-  }
-  function xdApply(x,val,what){
-    var root=snap();root.HAND=HAND;root.FIELD=FIELD;
-    var f=xdFind(root,x.p);
-    if(!f){softToast("Mục này vừa bị xóa nên không đổi được.");return}
-    var cur=f[0][f[1]];
-    if(!jEq(cur,x.l)&&!jEq(cur,x.r)){softToast("Chỗ này vừa được sửa tiếp nên giữ nguyên bản mới nhất.");return}
-    if(val===undefined)delete f[0][f[1]];else f[0][f[1]]=jClone(val);
-    log(what+" ở "+x.label,true,undefined,"conflict");
-    persist();
-    if(me)repaint();
   }
   function rowsPush(tries){
     if(!RB)return rowsFetch().then(function(x){rowsAdopt(x);return rowsPush(tries)});

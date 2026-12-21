@@ -169,7 +169,7 @@ test("giao 1 việc: máy chủ chỉ có đúng 1 việc, app không gửi lặ
   expect(errors).toEqual([]);
 });
 
-test("hai người sửa đúng một ô (tên cùng một việc): không đè im lặng, hỏi người lưu sau và ghép được cả hai", async ({ page, context, browser }) => {
+test("hai người sửa đúng một ô (tên cùng một việc): bản lưu sau thắng, bản lưu trước được ghi vào Nhật ký", async ({ page, context, browser }) => {
   const base = await baseSnapshot(page);
   const who = Object.keys(base.main.PEOPLE)[0];
   base.main.TASKS.unshift({ id: 900, who, title: "Gốc", status: "new", due: "2026-12-30", note: "", cmts: [] });
@@ -181,20 +181,18 @@ test("hai người sửa đúng một ô (tên cùng một việc): không đè 
   const stB = await máyĐãĐồngBộ(srv, base, withTitle("Bản của B"));
   // máy A lưu trước
   const A = await openWith(context, srv.handle, stA);
-  await expect.poll(async () => (await srv.compose("main")).TASKS.find((x) => x.id === 900).title, { timeout: 15000 }).toBe("Bản của A");
-  // máy B lưu sau
+  const title = async () => (await srv.compose("main")).TASKS.find((x) => x.id === 900).title;
+  await expect.poll(title, { timeout: 15000 }).toBe("Bản của A");
+  // máy B lưu sau: bản của B thắng
   const ctxB = await browser.newContext();
   const B = await openWith(ctxB, srv.handle, stB);
-  const modal = B.page.locator("#q-modal");
-  await expect(modal).toBeVisible({ timeout: 20000 });
-  await expect(modal).toContainText("Bản của A");
-  await expect(modal).toContainText("Bản của B");
-  // bản của người kia đã nằm trong Nhật ký trước khi chọn
-  await expect.poll(async () => (await srv.compose("main")).LOG.some((l) => l.kind === "conflict" && l.act.includes("Bản của A")), { timeout: 15000 }).toBe(true);
-  await modal.getByRole("button", { name: "Ghép cả hai" }).click();
-  await expect.poll(async () => (await srv.compose("main")).TASKS.find((x) => x.id === 900).title, { timeout: 15000 }).toBe("Bản của B / Bản của A");
-  // máy A cũng nhận được bản đã ghép
-  await expect.poll(async () => (await localMain(A.page)).TASKS.find((x) => x.id === 900).title, { timeout: 20000 }).toBe("Bản của B / Bản của A");
+  await expect.poll(title, { timeout: 20000 }).toBe("Bản của B");
+  // bản của A vẫn còn dấu trong Nhật ký
+  await expect.poll(async () => (await srv.compose("main")).LOG.some((l) => l.kind === "conflict" && l.act.includes("Bản của A") && l.act.includes("Bản của B")), { timeout: 15000 }).toBe(true);
+  // không có hộp hỏi nào
+  await expect(B.page.locator("#q-modal")).toHaveCount(0);
+  // máy A cũng nhận bản lưu sau
+  await expect.poll(async () => (await localMain(A.page)).TASKS.find((x) => x.id === 900).title, { timeout: 20000 }).toBe("Bản của B");
   expect(A.errors).toEqual([]);
   expect(B.errors).toEqual([]);
   await ctxB.close();
