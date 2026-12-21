@@ -3058,7 +3058,8 @@ window.QLHOL={set:set,logoDeco:logoDeco,relayout:()=>{bw=0;widthDecor()}};
   function authOut(){
     var t=AUTH&&AUTH.at;AUTH=null;authSave();
     if(t)fetch(SB_URL+"/auth/v1/logout",{method:"POST",headers:{"apikey":SB_KEY,"Authorization":"Bearer "+t}}).catch(function(){});
-    try{[SKEY,BKEY,TSKEY,SESKEY,GKEY,PKEY,BMKEY,BBKEY,BTSKEY].forEach(function(k){localStorage.removeItem(k)})}catch(e){}
+    try{[SKEY,BKEY,TSKEY,SESKEY,GKEY,PKEY,BMKEY,BBKEY,BTSKEY,RKEY].forEach(function(k){localStorage.removeItem(k)})}catch(e){}
+    RB=null;RREV=0;rbGen++;
   }
   function fnCall(action,payload){
     var go=function(retry){
@@ -3137,10 +3138,21 @@ window.QLHOL={set:set,logoDeco:logoDeco,relayout:()=>{bw=0;widthDecor()}};
     if(ntfState()==="none"){softToast("Trình duyệt này chưa hỗ trợ thông báo.");return}
     Notification.requestPermission().then(function(r){softToast(r==="granted"?"Đã bật thông báo trên máy này.":"Bạn chưa cho phép thông báo. Có thể bật lại trong cài đặt trình duyệt.")});
   }
-  function pullForce(){if(dirty)return Promise.resolve();/* còn thay đổi chưa gửi: để lần gửi tự gộp, không đè */var pl=ntfLen();return fetchRows().then(function(all){if(Array.isArray(all)&&applyRows(all,true)){restore();if(me){repaint();ntfShow(pl)}}})}
+  function pullForce(){
+    return viaRows(function(){
+      if(rowsBusy)return Promise.resolve();
+      var pl=ntfLen();
+      return rowsFetch().then(function(x){if(rowsAdopt(x)&&me){repaint();ntfShow(pl)}});
+    },function(){
+      if(dirty)return Promise.resolve();/* còn thay đổi chưa gửi: để lần gửi tự gộp, không đè */
+      var pl=ntfLen();return fetchRows().then(function(all){if(Array.isArray(all)&&applyRows(all,true)){restore();if(me){repaint();ntfShow(pl)}}});
+    });
+  }
   function syncNow(){
     if(typeof fetch!=="function"||dirty)return Promise.resolve();
-    return fetchRows().then(function(all){if(Array.isArray(all)&&applyRows(all,false))restore()});
+    return viaRows(function(){return rowsFetch().then(function(x){rowsAdopt(x)})},function(){
+      return fetchRows().then(function(all){if(Array.isArray(all)&&applyRows(all,false))restore()});
+    });
   }
   function afterSync(fn){
     if(typeof fetch!=="function"){fn();return}
@@ -3228,6 +3240,248 @@ window.QLHOL={set:set,logoDeco:logoDeco,relayout:()=>{bw=0;widthDecor()}};
     });
     return o;
   }
+  /* ---------- ĐỒNG BỘ TỪNG DÒNG (bảng qrows trên Supabase) ----------
+     Mỗi việc, mỗi tài khoản, mỗi thông báo, mỗi dòng nhật ký... là một dòng riêng trên máy chủ.
+     App chỉ gửi những dòng mình vừa sửa, kèm số phiên bản (rev) đã thấy. Người khác sửa dòng khác thì
+     không đụng nhau; sửa trùng đúng một dòng thì máy chủ từ chối dòng đó, app tải bản mới, gộp rồi gửi lại.
+     Cách tách phải khớp với supabase/migrations/20261221_tach_tung_dong.sql (qlct_kind, qlct_blob).
+     Máy chủ chưa có bảng này (chưa chạy migration) thì app tự dùng cách cũ (khối kv main/big). */
+  var QK_L={TASKS:1,POSTS:1,QT:1,NOTICES:1,DELEG:1,REQS:1,WREP:1,EVENTS:1,DRAFTS:1,LOG:1,AILOGS:1,PWLOG:1,HAND:1,FIELD:1};
+  var QK_ML={NOTIF:1,NOTES:1,PLAN:1};
+  var QK_M={ACC:1,PEOPLE:1,PERM:1,LUNCH:1,TOOLP:1,DOCP:1,AIRULES:1,AISUM:1,AIUSE:1,NUDGE:1,PRIO:1,SET:1,BASE:1,ONT0:1};
+  var QK_BIG={HAND:1,hdid:1,FIELD:1,fid:1};
+  function qKind(c){return QK_L[c]?"L":QK_ML[c]?"ML":QK_M[c]?"M":"W"}
+  /* JSON có khóa sắp xếp: cùng nội dung thì cùng chuỗi, để so sánh dòng có đổi hay không */
+  function qCanon(x){
+    if(x!==null&&typeof x==="object"&&typeof x.toJSON==="function")x=x.toJSON();
+    if(x===null||typeof x!=="object")return JSON.stringify(x);
+    if(Array.isArray(x))return "["+x.map(function(e){var s=qCanon(e);return s===undefined?"null":s}).join(",")+"]";
+    var out=[];
+    Object.keys(x).sort().forEach(function(k){var s=qCanon(x[k]);if(s!==undefined)out.push(JSON.stringify(k)+":"+s)});
+    return "{"+out.join(",")+"}";
+  }
+  function qHash(s){
+    var h1=0xdeadbeef,h2=0x41c6ce57;
+    for(var i=0,ch;i<s.length;i++){ch=s.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}
+    h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);
+    h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+    return (4294967296*(2097151&h2)+(h1>>>0)).toString(36);
+  }
+  function qId(c,k1,k2){return c+"\u0001"+k1+"\u0001"+k2}
+  /* thứ tự khóa giống jsonb của Postgres (ngắn trước, rồi theo byte) để danh sách hiện ra như trước */
+  function qKeyCmp(a,b){var x=unescape(encodeURIComponent(a)),y=unescape(encodeURIComponent(b));return x.length-y.length||(x<y?-1:x>y?1:0)}
+  /* tách khối dữ liệu thành các dòng {c,k1,k2,v,o}; RB là các dòng đã có trên máy chủ (để giữ khóa và thứ tự cũ) */
+  function qSplit(blob,RB){
+    var D={},idx={};
+    Object.keys(RB||{}).forEach(function(id){
+      var r=RB[id],kd=qKind(r.c),p,ck;
+      if(kd==="L"&&r.k2===""&&r.k1!==""){p=r.c+"\u0001";ck=r.k1}
+      else if(kd==="ML"&&r.k2!==""){p=r.c+"\u0001"+r.k1;ck=r.k2}
+      else return;
+      (idx[p]||(idx[p]=[])).push({k:ck,v:r.v,o:r.o});
+    });
+    function put(c,k1,k2,v,o){var s=qCanon(v);if(s===undefined)return;D[qId(c,k1,k2)]={c:c,k1:k1,k2:k2,v:s,o:o}}
+    function list(c,sub,arr){
+      var L=qKind(c)==="L",old=(idx[c+"\u0001"+(L?"":sub)]||[]).slice().sort(function(a,b){return a.o-b.o||(a.k<b.k?-1:a.k>b.k?1:0)});
+      var oldO={},pool={},used={},keys=[],vs=[];
+      old.forEach(function(r){oldO[r.k]=r.o;if(r.k.charAt(0)!=="#")(pool[r.v]||(pool[r.v]=[])).push(r.k)});
+      arr.forEach(function(e){
+        var s=qCanon(e);if(s===undefined)s="null";
+        var k=null;
+        /* mục có id: khóa theo id (sửa nội dung vẫn là dòng đó); không có id: theo nội dung */
+        if(isObj(e)&&(typeof e.id==="number"||typeof e.id==="string")){k="#"+String(e.id);if(used[k])k=null}
+        if(k===null){var pl=pool[s];while(pl&&pl.length&&used[pl[0]])pl.shift();if(pl&&pl.length)k=pl.shift()}
+        if(k===null){var h="h"+qHash(s),n=1;k=h;while(used[k])k=h+"~"+(++n)}
+        used[k]=1;keys.push(k);vs.push(s);
+      });
+      /* thứ tự: giữ số thứ tự cũ của mục đã có, mục mới chen vào giữa; chỉ đánh số lại khi có mục bị đổi chỗ */
+      var os=keys.map(function(k){return oldO[k]}),last=-Infinity,ok=true,i,t;
+      os.forEach(function(o){if(o!==undefined){if(!(o>last))ok=false;last=o}});
+      if(ok){
+        i=0;
+        while(i<os.length){
+          if(os[i]!==undefined){i++;continue}
+          var j=i;while(j<os.length&&os[j]===undefined)j++;
+          var P=i>0?os[i-1]:undefined,N=j<os.length?os[j]:undefined,cnt=j-i;
+          for(t=0;t<cnt;t++)os[i+t]=(P!==undefined&&N!==undefined)?P+(N-P)*(t+1)/(cnt+1):P!==undefined?P+1024*(t+1):N!==undefined?N-1024*(cnt-t):1024*(t+1);
+          i=j;
+        }
+        for(t=1;t<os.length;t++)if(!(os[t]>os[t-1])){ok=false;break}
+      }
+      if(!ok)os=keys.map(function(k,n){return (n+1)*1024});
+      keys.forEach(function(k,n){var a=L?k:sub,b=L?"":k;D[qId(c,a,b)]={c:c,k1:a,k2:b,v:vs[n],o:os[n]}});
+    }
+    Object.keys(blob||{}).forEach(function(K){
+      var val=blob[K],kd=qKind(K);
+      if(val===undefined)return;
+      if(kd==="M"&&isObj(val)){Object.keys(val).forEach(function(k){if(k!=="")put(K,k,"",val[k],0)});return}
+      if(kd==="L"&&Array.isArray(val)){list(K,"",val);return}
+      if(kd==="ML"&&isObj(val)){
+        Object.keys(val).forEach(function(sub){
+          if(sub==="")return;
+          var sv=val[sub];
+          if(Array.isArray(sv)){put(K,sub,"",[],0);list(K,sub,sv)}else put(K,sub,"",sv,0);
+        });
+        return;
+      }
+      put(K,"","",val,0);
+    });
+    return D;
+  }
+  /* ghép các dòng lại thành khối dữ liệu đầy đủ (gồm cả phần main và big) */
+  function qJoin(RB){
+    var g={},out={};
+    Object.keys(RB||{}).forEach(function(id){var r=RB[id];(g[r.c]||(g[r.c]=[])).push(r)});
+    [QK_L,QK_ML,QK_M].forEach(function(S){Object.keys(S).forEach(function(c){if(!g[c])g[c]=[]})});
+    var byO=function(a,b){return a.o-b.o||(a.k<b.k?-1:a.k>b.k?1:0)};
+    Object.keys(g).forEach(function(c){
+      var rs=g[c],kd=qKind(c),w=null;
+      rs.forEach(function(r){if(r.k1===""&&r.k2==="")w=r});
+      if(w){out[c]=JSON.parse(w.v);return}
+      if(kd==="M"){
+        var o={};
+        rs.filter(function(r){return r.k1!==""&&r.k2===""}).sort(function(a,b){return qKeyCmp(a.k1,b.k1)}).forEach(function(r){o[r.k1]=JSON.parse(r.v)});
+        out[c]=o;
+      }else if(kd==="L"){
+        out[c]=rs.filter(function(r){return r.k1!==""&&r.k2===""}).map(function(r){return {k:r.k1,o:r.o,v:r.v}}).sort(byO).map(function(x){return JSON.parse(x.v)});
+      }else if(kd==="ML"){
+        var subs={},o2={};
+        rs.forEach(function(r){
+          if(r.k1==="")return;
+          var s=subs[r.k1]||(subs[r.k1]={m:null,e:[]});
+          if(r.k2==="")s.m=r;else s.e.push({k:r.k2,o:r.o,v:r.v});
+        });
+        Object.keys(subs).sort(qKeyCmp).forEach(function(sub){
+          var s=subs[sub],mv=s.m?JSON.parse(s.m.v):[];
+          o2[sub]=Array.isArray(mv)?s.e.sort(byO).map(function(x){return JSON.parse(x.v)}):mv;
+        });
+        out[c]=o2;
+      }
+    });
+    return out;
+  }
+  /* những dòng cần gửi: mới, đổi nội dung/thứ tự, hoặc bị xóa; r = phiên bản mình đã thấy */
+  function qDiff(D,RB){
+    var ch=[];RB=RB||{};
+    Object.keys(D).forEach(function(id){
+      var d=D[id],b=RB[id];
+      if(!b)ch.push({c:d.c,k1:d.k1,k2:d.k2,v:JSON.parse(d.v),o:d.o,r:0});
+      else if(b.v!==d.v||b.o!==d.o)ch.push({c:d.c,k1:d.k1,k2:d.k2,v:JSON.parse(d.v),o:d.o,r:b.r});
+    });
+    Object.keys(RB).forEach(function(id){if(!D[id]){var b=RB[id];ch.push({c:b.c,k1:b.k1,k2:b.k2,d:true,r:b.r})}});
+    return ch;
+  }
+  /* cập nhật các dòng đã biết bằng các dòng máy chủ gửi về (d = đã xóa) */
+  function qApply(RB,rows){
+    var o={};Object.keys(RB||{}).forEach(function(k){o[k]=RB[k]});
+    (rows||[]).forEach(function(r){
+      var k1=r.k1||"",k2=r.k2||"",id=qId(r.c,k1,k2);
+      if(r.d)delete o[id];else o[id]={c:r.c,k1:k1,k2:k2,v:qCanon(r.v===undefined?null:r.v),o:Number(r.o)||0,r:Number(r.r)||0};
+    });
+    return o;
+  }
+  function qParts(all){var m={},b={};Object.keys(all||{}).forEach(function(k){(QK_BIG[k]?b:m)[k]=all[k]});return {main:m,big:b}}
+
+  /* trạng thái đồng bộ từng dòng: SYNC = "rows" | "kv" (cách cũ) | null (chưa biết); RB = các dòng như trên máy chủ lần gần nhất */
+  var RKEY="qlct-rows",SYNC=null,RB=null,RREV=0,rbGen=0,rowsBusy=false,rowsAgain=false;
+  try{var rr0=JSON.parse(localStorage.getItem(RKEY)||"null");if(rr0&&rr0.rows){RB=rr0.rows;RREV=Number(rr0.rev)||0;SYNC="rows"}}catch(e){}
+  function rbSet(rb,rev){RB=rb;RREV=rev;rbGen++;lsSet(RKEY,rb?JSON.stringify({rev:rev,rows:rb}):null)}
+  /* máy chủ quay về cách cũ: lấy bản đồng bộ gần nhất làm bản gốc để lần lưu kiểu cũ gộp đúng, không làm sống lại mục đã xóa */
+  function rowsToLegacy(){
+    if(RB){var pr=qParts(qJoin(RB));setBaseM(JSON.stringify(pr.main));setBaseB(JSON.stringify(pr.big))}
+    lsSet(TSKEY,null);lsSet(BTSKEY,null);SYNC="kv";rbSet(null,0);
+  }
+  function qLocal(){var s=jClone(snap());s.HAND=jClone(HAND);s.hdid=hdid;s.FIELD=jClone(FIELD);s.fid=fid;return s}
+  function rpc(fn,body){
+    return sbFetch(SB_URL+"/rest/v1/rpc/"+fn,{method:"POST",headers:sbh(),body:JSON.stringify(body)}).then(function(r){
+      if(r.status===404){var e=new Error("no-rows");e.legacy=true;throw e}
+      return r.json().catch(function(){return null}).then(function(j){
+        if(!r.ok||!j||typeof j!=="object"||Array.isArray(j)){var e2=new Error((j&&j.message)||("lỗi "+r.status));e2.status=r.status;throw e2}
+        return j;
+      });
+    });
+  }
+  /* chạy bằng cách mới nếu máy chủ hỗ trợ, không thì cách cũ */
+  function viaRows(fr,fk){
+    if(SYNC==="kv"||typeof fetch!=="function"||!sec())return fk();
+    return fr().catch(function(e){
+      if(e&&e.legacy){rowsToLegacy();return fk()}
+      throw e;
+    });
+  }
+  function rowsFetch(){
+    var gen=rbGen,since=RB?RREV:0;
+    return rpc("qlct_pull",{since:since}).then(function(j){
+      SYNC="rows";
+      var full=!!j.full||!RB,rows=Array.isArray(j.rows)?j.rows:[];
+      return {gen:gen,first:!RB,rb:qApply(full?{}:RB,rows),rev:Number(j.rev)||0,changed:full||rows.length>0};
+    });
+  }
+  /* nhận dữ liệu mới từ máy chủ: còn thay đổi chưa gửi thì gộp 3 bản (gốc / của mình / máy chủ), không thì lấy bản máy chủ */
+  function rowsAdopt(x){
+    if(x.gen!==rbGen)return false;/* trong lúc tải đã có bản mới hơn: bỏ kết quả này */
+    if(!x.changed)return false;
+    if(x.first&&!Object.keys(x.rb).length){
+      /* máy chủ chưa có dữ liệu: đưa dữ liệu trên máy này lên */
+      rbSet({},x.rev);
+      if(sec())pushRemote();
+      return false;
+    }
+    var remote=qJoin(x.rb),merged=remote,before=qLocal();
+    if(dirty){
+      var base=null;
+      if(RB)base=qJoin(RB);
+      else{try{base=Object.assign(JSON.parse(BASE_M||"null")||{},JSON.parse(BASE_B||"null")||{})}catch(e){base={}}}
+      merged=fixCounters(m3(base,before,remote,""));
+    }
+    rbSet(x.rb,x.rev);
+    if(qCanon(merged)===qCanon(before))return false;
+    rowsWrite(merged);
+    return true;
+  }
+  function rowsWrite(all){
+    var pr=qParts(all);
+    try{localStorage.setItem(SKEY,JSON.stringify(pr.main))}catch(e){}
+    try{localStorage.setItem(BKEY,JSON.stringify(pr.big))}catch(e){}
+    restore();
+  }
+  function rowsPush(tries){
+    if(!RB)return rowsFetch().then(function(x){rowsAdopt(x);return rowsPush(tries)});
+    sentGen=pushGen;
+    var before=qLocal(),ch=qDiff(qSplit(before,RB),RB);
+    if(!ch.length){pushDone();return Promise.resolve()}
+    var base=qJoin(RB);
+    return rpc("qlct_push",{ch:ch,since:RREV}).then(function(j){
+      var rb2=qApply(RB,j.rows),bad=Array.isArray(j.bad)?j.bad:[];
+      /* gộp: phần mình vừa gửi đã có trên máy chủ; phần người khác vừa sửa (kể cả dòng bị từ chối) được lấy về */
+      var cur=qLocal(),merged=fixCounters(m3(base,cur,qJoin(rb2),""));
+      rbSet(rb2,Number(j.rev)||RREV);
+      if(qCanon(merged)!==qCanon(cur)){
+        var pl=ntfLen();rowsWrite(merged);
+        if(me){repaint();ntfShow(pl)}
+      }
+      pushFail=0;
+      if(bad.length)softToast("Có người vừa sửa cùng chỗ, hệ thống đã tự gộp thay đổi của bạn với của họ.");
+      if(!qDiff(qSplit(qLocal(),RB),RB).length){pushDone();return}
+      if(tries>=4)throw new Error("busy");
+      return rowsPush(tries+1);
+    });
+  }
+  function rowsKick(){
+    if(rowsBusy){rowsAgain=true;return}
+    rowsBusy=true;rowsAgain=false;
+    rowsPush(0).then(function(){
+      rowsBusy=false;
+      if(rowsAgain||(dirty&&sentGen!==pushGen)){clearTimeout(pushT);pushT=setTimeout(function(){doPush(0)},300)}
+    },function(e){
+      rowsBusy=false;
+      if(e&&e.legacy){rowsToLegacy();doPush(0);return}
+      /* lưu lỗi (mất mạng, token hết hạn, nhiều người sửa dồn dập): giữ thay đổi, thử lại sau */
+      pushFail++;
+      if(pushFail>=3)softToast("Chưa gửi được thay đổi lên máy chủ (việc vừa giao nhân viên chưa nhận được). Đang tự thử lại, hãy kiểm tra mạng.");
+      clearTimeout(pushT);pushT=setTimeout(function(){doPush(0)},Math.min(30000,3000*pushFail)+Math.floor(Math.random()*1000));
+    });
+  }
   /* lưu lên Supabase, chống ghi đè: nếu người khác vừa lưu thì tự gộp hai bên rồi lưu lại */
   var RESETTING=false;
   function pushRemote(){
@@ -3236,6 +3490,7 @@ window.QLHOL={set:set,logoDeco:logoDeco,relayout:()=>{bw=0;widthDecor()}};
     pushT=setTimeout(function(){doPush(0)},800);
   }
   function doPush(tries){
+    if(SYNC!=="kv"&&sec()){rowsKick();return}
     sentGen=pushGen;
     var ts=new Date().toISOString(),lts=lsGet(TSKEY),h=sbh(),p,sent=JSON.stringify(snap());
     h["Prefer"]="return=representation";
@@ -3323,10 +3578,15 @@ window.QLHOL={set:set,logoDeco:logoDeco,relayout:()=>{bw=0;widthDecor()}};
     if(typeof fetch!=="function")return;
     try{if(sessionStorage.getItem("qlct-sync")){sessionStorage.removeItem("qlct-sync");return}}catch(e){}
     if(dirty){if(sec())pushRemote();return}
-    fetchRows().then(function(all){
-      if(!Array.isArray(all))return;
-      if(!all.some(function(r){return r.key==="main"})){if(!sec())return;pushRemote();return}
-      if(applyRows(all,false)){try{sessionStorage.setItem("qlct-sync","1")}catch(e){return}location.reload()}
+    var reload=function(){try{sessionStorage.setItem("qlct-sync","1")}catch(e){return}location.reload()};
+    viaRows(function(){
+      return rowsFetch().then(function(x){if(rowsAdopt(x)&&!dirty)reload()});
+    },function(){
+      return fetchRows().then(function(all){
+        if(!Array.isArray(all))return;
+        if(!all.some(function(r){return r.key==="main"})){if(!sec())return;pushRemote();return}
+        if(applyRows(all,false))reload();
+      });
     }).catch(function(){});
   }
   /* tự cập nhật dữ liệu người khác vừa sửa, không cần đăng nhập lại */
@@ -3345,6 +3605,16 @@ window.QLHOL={set:set,logoDeco:logoDeco,relayout:()=>{bw=0;widthDecor()}};
   function pollRemote(){
     if(typeof fetch!=="function"||!me||dirty||polling||RESETTING)return;
     polling=true;
+    if(SYNC!=="kv"&&sec()){
+      /* cách mới: chỉ hỏi các dòng đổi sau lần đồng bộ gần nhất */
+      rowsFetch().then(function(x){
+        polling=false;
+        if(dirty||rowsBusy)return;
+        var pl=ntfLen();
+        if(rowsAdopt(x)){repaint();ntfShow(pl)}
+      }).catch(function(e){polling=false;if(e&&e.legacy)rowsToLegacy()});
+      return;
+    }
     sbFetch(SB_URL+"/rest/v1/kv?select=key,updated_at&key=eq.main",{headers:sbh()}).then(function(r){return r.json()}).then(function(rows){
       var lts=lsGet(TSKEY);
       if(!Array.isArray(rows)||!rows[0]||(lts&&sameTs(lts,rows[0].updated_at))){polling=false;return}
@@ -7761,7 +8031,7 @@ window.QLHOL={set:set,logoDeco:logoDeco,relayout:()=>{bw=0;widthDecor()}};
             SLPEND=null;SLBUSY=false;
             var tp=j.temp||{},ks=Object.keys(tp);
             var h='<p>Đã khôi phục dữ liệu.</p>'+(ks.length?'<p><b>Mật khẩu tạm của tài khoản được tạo lại</b> (chỉ hiện một lần, hãy ghi lại):</p><ul>'+ks.map(function(u){return '<li>'+esc(u)+': <b>'+esc(tp[u])+'</b></li>'}).join("")+'</ul>':'')+((j.fails&&j.fails.length)?'<p class="m">Chưa tạo lại được: '+esc(j.fails.join("; "))+'</p>':'');
-            try{[SKEY,BKEY,TSKEY,PKEY,BMKEY,BBKEY,BTSKEY].forEach(function(k){localStorage.removeItem(k)})}catch(e){}
+            try{[SKEY,BKEY,TSKEY,PKEY,BMKEY,BBKEY,BTSKEY,RKEY].forEach(function(k){localStorage.removeItem(k)})}catch(e){}
             qModal("Khôi phục xong",h,[{k:"ok",l:"Tải lại trang",cls:"pri"}]).then(function(){location.reload()});
           }).catch(function(er){SLBUSY=false;renderSL();qModal("Chưa khôi phục được","<p>"+esc(er.message)+"</p><p class=\"m\">Dữ liệu có thể đã thay đổi một phần. Hãy kiểm tra lại, nếu cần thử khôi phục lần nữa.</p>",[{k:"ok",l:"Đóng"}])});
         });
@@ -7797,8 +8067,8 @@ window.QLHOL={set:set,logoDeco:logoDeco,relayout:()=>{bw=0;widthDecor()}};
       RESETTING=true;clearTimeout(pushT);clearTimeout(msT);
       slClear();
       /* xóa luôn bản lưu tạm trong trình duyệt để khi tải lại không đẩy dữ liệu cũ lên lại */
-      try{[SKEY,BKEY,TSKEY,PKEY,BMKEY,BBKEY,BTSKEY].forEach(function(k){localStorage.removeItem(k)});sessionStorage.removeItem("qlct-sync")}catch(e){}
-      BASE_M=null;BASE_B=null;
+      try{[SKEY,BKEY,TSKEY,PKEY,BMKEY,BBKEY,BTSKEY,RKEY].forEach(function(k){localStorage.removeItem(k)});sessionStorage.removeItem("qlct-sync")}catch(e){}
+      BASE_M=null;BASE_B=null;RB=null;RREV=0;rbGen++;
       try{sessionStorage.removeItem("qlct-bk")}catch(e){}
       SLBUSY=false;
       qModal("Đã đặt lại","<p>Dữ liệu đã được xóa sạch. Chỉ còn tài khoản quản lý cao nhất và key AI. Trang sẽ tải lại.</p>",[{k:"ok",l:"Tải lại trang",cls:"pri"}]).then(function(){slReload(1500)});

@@ -12,6 +12,8 @@ function kvServer(initial = {}) {
     const p = url.pathname;
     if (p.includes("/auth/v1/token")) return { json: { access_token: "t", refresh_token: "r", expires_in: 3600, user: { id: "u1" } } };
     if (p.includes("/rest/v1/members")) return { json: [{ username: "iamwuyt", locked: false }] };
+    // máy chủ chưa chạy migration tách từng dòng: PostgREST báo 404 cho hàm chưa có, app phải tự dùng cách cũ
+    if (p.includes("/rest/v1/rpc/")) return { status: 404, json: { code: "PGRST202", message: "Could not find the function" } };
     if (!p.endsWith("/rest/v1/kv")) return { json: [] };
 
     const keyQ = url.searchParams.get("key") || "";
