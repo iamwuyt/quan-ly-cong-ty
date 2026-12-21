@@ -771,7 +771,18 @@
   function secLock(k,lk){if(sec()&&isBoss())fnCall("user_lock",{username:k,locked:!!lk}).catch(function(e){softToast("Chưa cập nhật được khóa tài khoản trên máy chủ: "+e.message)})}
   function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
   function softToast(msg){var el=$("toast");el.textContent=msg;el.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(function(){el.hidden=true},8000)}
-  function fetchRows(){return fetch(SB_URL+"/rest/v1/kv?select=key,value,updated_at&key=in.(main,big)",{headers:sbh()}).then(function(r){return r.json()})}
+  /* gọi Supabase có kiểm tra phiên: làm mới token trước, gặp 401 thì làm mới rồi thử lại 1 lần (tránh việc giao không tới máy nhân viên khi token hết hạn lúc để nền) */
+  function sbFetch(url,opt,retry){
+    return authEnsure().then(function(){
+      var o=Object.assign({},opt||{});o.headers=Object.assign({},(opt&&opt.headers)||{});
+      o.headers["apikey"]=SB_KEY;if(AUTH&&AUTH.at)o.headers["Authorization"]="Bearer "+AUTH.at;
+      return fetch(url,o).then(function(r){
+        if(r.status===401&&!retry&&AUTH&&AUTH.rt)return authRefresh().then(function(ok){return ok?sbFetch(url,opt,true):r});
+        return r;
+      });
+    });
+  }
+  function fetchRows(){return sbFetch(SB_URL+"/rest/v1/kv?select=key,value,updated_at&key=in.(main,big)",{headers:sbh()}).then(function(r){return r.json()})}
   /* ghi dữ liệu từ Supabase vào bộ nhớ trình duyệt; trả về true nếu có bản mới */
   /* so sánh thời điểm lưu bằng '=' chứ không dùng '>=': đồng hồ máy khác nhau có thể làm bản mới của người khác bị coi là cũ */
   function sameTs(a,b){return new Date(a).getTime()===new Date(b).getTime()}
@@ -901,8 +912,8 @@
   function doPush(tries){
     var ts=new Date().toISOString(),lts=lsGet(TSKEY),h=sbh(),p,sent=JSON.stringify(snap());
     h["Prefer"]="return=representation";
-    if(lts)p=fetch(SB_URL+"/rest/v1/kv?key=eq.main&updated_at=eq."+encodeURIComponent(lts),{method:"PATCH",headers:h,body:JSON.stringify({value:JSON.parse(sent),updated_at:ts})}).then(function(r){return r.json()});
-    else{var h0=sbh();h0["Prefer"]="resolution=ignore-duplicates,return=representation";p=fetch(SB_URL+"/rest/v1/kv?on_conflict=key",{method:"POST",headers:h0,body:JSON.stringify([{key:"main",value:JSON.parse(sent),updated_at:ts}])}).then(function(r){return r.json()})}
+    if(lts)p=sbFetch(SB_URL+"/rest/v1/kv?key=eq.main&updated_at=eq."+encodeURIComponent(lts),{method:"PATCH",headers:h,body:JSON.stringify({value:JSON.parse(sent),updated_at:ts})}).then(function(r){return r.json()});
+    else{var h0=sbh();h0["Prefer"]="resolution=ignore-duplicates,return=representation";p=sbFetch(SB_URL+"/rest/v1/kv?on_conflict=key",{method:"POST",headers:h0,body:JSON.stringify([{key:"main",value:JSON.parse(sent),updated_at:ts}])}).then(function(r){return r.json()})}
     p.then(function(rows){
       if(!Array.isArray(rows))throw new Error("net");
       if(!rows.length)return resolveConflict(tries);
@@ -910,9 +921,15 @@
       BASE_M=sent;
       var big=JSON.stringify({HAND:HAND,hdid:hdid,FIELD:FIELD,fid:fid});
       var h2=sbh();h2["Prefer"]="resolution=merge-duplicates,return=minimal";
-      return fetch(SB_URL+"/rest/v1/kv?on_conflict=key",{method:"POST",headers:h2,body:JSON.stringify([{key:"big",value:JSON.parse(big),updated_at:ts}])}).then(function(){BASE_B=big;dirty=false});
-    }).catch(function(){dirty=false});
+      return sbFetch(SB_URL+"/rest/v1/kv?on_conflict=key",{method:"POST",headers:h2,body:JSON.stringify([{key:"big",value:JSON.parse(big),updated_at:ts}])}).then(function(){BASE_B=big;dirty=false;pushFail=0});
+    }).catch(function(){
+      /* lưu lỗi (mất mạng, token hết hạn...): KHÔNG bỏ im, giữ bản của mình và thử lại */
+      pushFail++;
+      if(pushFail>=3)softToast("Chưa gửi được thay đổi lên máy chủ (việc vừa giao nhân viên chưa nhận được). Đang tự thử lại, hãy kiểm tra mạng.");
+      clearTimeout(pushT);pushT=setTimeout(function(){doPush(0)},Math.min(30000,3000*pushFail));
+    });
   }
+  var pushFail=0;
   function resolveConflict(tries){
     if(tries>=3){
       return pullForce().then(function(){dirty=false;softToast("Nhiều người đang sửa cùng lúc nên thay đổi của bạn chưa lưu được. Dữ liệu đã được làm mới, vui lòng làm lại.")});
@@ -961,7 +978,7 @@
   function pollRemote(){
     if(typeof fetch!=="function"||!me||dirty||polling||RESETTING)return;
     polling=true;
-    fetch(SB_URL+"/rest/v1/kv?select=key,updated_at&key=eq.main",{headers:sbh()}).then(function(r){return r.json()}).then(function(rows){
+    sbFetch(SB_URL+"/rest/v1/kv?select=key,updated_at&key=eq.main",{headers:sbh()}).then(function(r){return r.json()}).then(function(rows){
       var lts=lsGet(TSKEY);
       if(!Array.isArray(rows)||!rows[0]||(lts&&sameTs(lts,rows[0].updated_at))){polling=false;return}
       return fetchRows().then(function(all){
@@ -2723,7 +2740,7 @@
     if(!title||!due){$("gv-err").textContent=!title?"Nhập tên việc.":"Chọn hạn hoàn thành.";$("gv-err").hidden=false;return}
     TASKS.unshift({id:nid++,who:who,title:title,status:"new",due:due,line:gvLine||(gvRelOn()?gvRelVal():undefined),note:$("gv-note").value.trim(),hist:[{who:ACC[me].name,text:"Giao việc cho "+who,when:nowLabel()}],cmts:[]});
     notify(PEOPLE[who].key,ACC[me].name+" giao việc mới: "+title,{t:nid-1});log("Giao việc cho "+who+": "+title);
-    toast(PEOPLE[who].key?"Đã giao cho "+who+". Vào Cài đặt hệ thống, Đăng xuất rồi đăng nhập tài khoản của "+who+" để thấy việc.":who+" chưa có tài khoản. Vào Cài đặt hệ thống, Tạo tài khoản để cấp.");
+    toast(PEOPLE[who].key?"Đã giao cho "+who+". Việc tự cập nhật sang máy của "+who+" trong vài giây.":who+" chưa có tài khoản. Vào Cài đặt hệ thống, Tạo tài khoản để cấp.");
     closeForm();gv.who="Tất cả";gv.q="";refresh();
   });
   function isLead(n){var k=PEOPLE[n].key;return k&&ACC[k]&&ACC[k].role==="truongbp"?1:0}
@@ -6543,5 +6560,10 @@
   })();
   computeBase();restore();try{BASE_M=localStorage.getItem(SKEY);BASE_B=localStorage.getItem(BKEY)}catch(e){}pullRemote();afterSync(sesResume);
   setInterval(pollRemote,5000);
+  /* quay lại tab / có mạng lại: làm mới phiên và kéo dữ liệu ngay, không chờ vòng lặp (tab nền bị trình duyệt làm chậm) */
+  function wakeSync(){if(document.hidden)return;polling=false;authEnsure().then(function(){pollRemote()})}
+  document.addEventListener("visibilitychange",wakeSync);
+  window.addEventListener("focus",wakeSync);
+  window.addEventListener("online",wakeSync);
   window.addEventListener("focus",pollRemote);
 })();
