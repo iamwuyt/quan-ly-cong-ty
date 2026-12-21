@@ -364,9 +364,6 @@ function co(i){
   <path d="M134.6 18.2 L160 22.4 L134.6 23.6Z" fill="#f2b82f" stroke="#c98a12" stroke-width=".8" stroke-linejoin="round"/><path d="M134.6 20.6 L155 22.1" stroke="#c98a12" stroke-width=".6"/>
   ${wing(false)}</svg>`;
 }
-function vnFlocks(){
-  return `<div class="flock" style="top:13vh;--d:52s;animation-delay:-14s"><div class="cb" style="left:0;top:0;width:150px"><img class="coimg" src="vn-co0.webp" alt=""></div><div class="cb" style="left:-120px;top:46px;width:96px;animation-delay:-.8s"><img class="coimg" src="vn-co2.webp" alt="" style="animation-delay:-.5s"></div></div>`;
-}
 function vnBunting(){
   const W=CW(),n=Math.max(4,Math.round(W/170)),sw=W/n,sag=20;
   let s=`<svg width="${W}" height="80" viewBox="0 0 ${W} 80" style="overflow:visible">`,w='M0 -2',b='';
