@@ -167,10 +167,8 @@
       {id:"chamsoc",l:"Chăm sóc sau bán",i:"heart",ph:3,s:"Nhắc hỏi thăm khách cũ"},
       {id:"baohanh",l:"Bảo hành và kiểm định",i:"wrench",ph:3,s:"Sổ thiết bị, nhắc đến hạn"}]},
     congcu:{l:"Công cụ",i:"template",d:"Báo giá, hợp đồng, bảng giá và các công cụ làm việc.",items:[
-      {id:"baogia",l:"Báo giá",i:"quote",s:"Tự điền theo form mẫu"},
-      {id:"hopdong",l:"Hợp đồng",i:"contract",ph:5,s:"Soạn và theo dõi"},
       {id:"sanpham",l:"Sản phẩm và bảng giá",i:"box",ph:3,s:"Nguồn dữ liệu chung"},
-      {id:"mau",l:"Mẫu văn bản",i:"template",ph:5,s:"Báo giá, hợp đồng, biên bản"},
+      {id:"mau",l:"Mẫu văn bản",i:"template",s:"Báo giá, hợp đồng, bảo hành, bàn giao"},
       {id:"baocao",l:"Báo cáo",i:"report",ph:2,s:"Báo cáo tuần, tháng"},
       {id:"nhapdl",l:"Nhập dữ liệu",i:"imp",ph:2,s:"Từ Excel và tài liệu cũ"}]},
     tuvan:{l:"Tư vấn khách hàng",i:"msg",d:"Messenger, Zalo và chatbot trả lời khách.",items:[
@@ -208,7 +206,7 @@
   };
   var PARENT={},ITEM={};
   Object.keys(GROUPS).forEach(function(k){GROUPS[k].items.forEach(function(it){PARENT[it.id]=k;ITEM[it.id]=it})});
-  ["nhanvien","taikhoan","phanquyen","nhatkyhd","caidat","uyquyen","ungdung","bathongbao","saoluu","datlai","messenger","zalo","chatbot","hopdong"].forEach(function(id){delete ITEM[id].ph});
+  ["nhanvien","taikhoan","phanquyen","nhatkyhd","caidat","uyquyen","ungdung","bathongbao","saoluu","datlai","messenger","zalo","chatbot"].forEach(function(id){if(ITEM[id])delete ITEM[id].ph});
   var NAV_BOSS=[
     {id:"trangchu",l:"Trang chủ",i:"home"},
     {id:"dashboard",l:"Dashboard",i:"dashboard"},
@@ -251,7 +249,7 @@
       return '<button type="button" class="nav'+(soon?' soon':'')+'" data-go="'+it.id+'" title="'+it.l+(soon?' (Sắp có)':'')+'">'+ico(it.i)+'<span class="t">'+it.l+'</span>'+(soon?'<span class="tg">Sắp có</span>':bd)+'</button>';
     }).join("");
   }
-  var LIVE={gopy:1,giaodien:1,ketnoi:1,messenger:1,zalo:1,chatbot:1,dangxuat:1,trangchu:1,avatar:1,bantin:1,album:1,taiquan:1,saoluu:1,datlai:1,tinnhan:1,dashboard:1,giaoviec:1,choduyet:1,mytasks:1,lich:1,homnay:1,anuong:1,quytrinh:1,bangtin:1,serial:1,hientruong:1,baogia:1,hopdong:1,matkhau:1,nhanvien:1,taikhoan:1,phanquyen:1,nhatkyhd:1,caidat:1,uyquyen:1,tailieu:1,dontu:1,trolyai:1,trinhduyet:1,tomtat:1,baocaotuan:1,timkiem:1,canhbao:1,nhactre:1,nhatkyai:1,quytacai:1,ungdung:1,bathongbao:1};
+  var LIVE={gopy:1,giaodien:1,ketnoi:1,messenger:1,zalo:1,chatbot:1,dangxuat:1,trangchu:1,avatar:1,bantin:1,album:1,taiquan:1,saoluu:1,datlai:1,tinnhan:1,dashboard:1,giaoviec:1,choduyet:1,mytasks:1,lich:1,homnay:1,anuong:1,quytrinh:1,bangtin:1,serial:1,hientruong:1,mau:1,baogia:1,hopdong:1,baohanh:1,bangiao:1,matkhau:1,nhanvien:1,taikhoan:1,phanquyen:1,nhatkyhd:1,caidat:1,uyquyen:1,tailieu:1,dontu:1,trolyai:1,trinhduyet:1,tomtat:1,baocaotuan:1,timkiem:1,canhbao:1,nhactre:1,nhatkyai:1,quytacai:1,ungdung:1,bathongbao:1};
   function renderGroup(k){
     var g=GROUPS[k],staff=!isBoss(),items=((staff&&k==="ai")?g.items.filter(function(it){return AISTAFF[it.id]}):g.items).filter(function(it){return !it.su||isSuper()}).filter(function(it){return !((it.id==="chatbot"||it.id==="ketnoi")&&!isBoss())}).filter(function(it){return !staff||k==="ai"||k==="congcu"||k==="tuvan"||staffItemOK(it.id)}),soon=items.some(function(it){return !LIVE[it.id]}),locked=false;
     var lastSec="";
@@ -499,7 +497,7 @@
 
   /* ---------- vai trò, phân quyền, ủy quyền, nhật ký, cài đặt ---------- */
   var ROLES={quanly:"Quản lý",admin:"Quản trị viên",truongbp:"Trưởng bộ phận",nhanvien:"Nhân viên",kythuat:"Nhân viên kỹ thuật",ketoan:"Kế toán"};
-  var PERMS=[["dashboard","Dashboard"],["giaoviec","Giao việc cho người khác"],["duyet","Duyệt việc"],["khachhang","Khách hàng (sắp có)"],["baogia","Báo giá, hợp đồng, bảng giá (sắp có)"],["chamcong","Chấm công (sắp có)"],["vanhanh","Bàn giao và báo cáo hiện trường"],["taikhoan","Nhân viên, tài khoản, phân quyền, nhật ký, cài đặt"]];
+  var PERMS=[["dashboard","Dashboard"],["giaoviec","Giao việc cho người khác"],["duyet","Duyệt việc"],["khachhang","Khách hàng (sắp có)"],["baogia","Mẫu văn bản: báo giá, hợp đồng, bảo hành, bàn giao"],["chamcong","Chấm công (sắp có)"],["vanhanh","Bàn giao và báo cáo hiện trường"],["taikhoan","Nhân viên, tài khoản, phân quyền, nhật ký, cài đặt"]];
   var PERM={
     quanly:{dashboard:1,giaoviec:1,duyet:1,khachhang:1,baogia:1,chamcong:1,vanhanh:1,taikhoan:1},
     admin:{dashboard:1,giaoviec:1,duyet:1,khachhang:1,baogia:1,chamcong:1,vanhanh:1,taikhoan:1},
@@ -757,7 +755,7 @@
   var msSig="",msT=null;
   function msList(){
     return Object.keys(ACC).map(function(k){
-      var a=ACC[k],d=dpGet(k),perm=PERM[a.role]||{},tools=(perm.baogia||(TOOLP[k]||[]).indexOf("baogia")>=0)?["baogia"]:[];
+      var a=ACC[k],d=dpGet(k),perm=PERM[a.role]||{},tools=(perm.baogia||(TOOLP[k]||[]).indexOf("baogia")>=0||(TOOLP[k]||[]).indexOf("mau")>=0)?["baogia"]:[];
       return {username:k,name:a.name,role:a.role,dept:a.dept||"",docv:d.v||[],doce:d.e||[],tools:tools};
     });
   }
@@ -951,7 +949,7 @@
       restore();if(me){repaint();ntfShow(pl)}
       softToast("Có người vừa lưu cùng lúc, hệ thống đã tự gộp thay đổi của bạn với của họ.");
       return doPush(tries+1);
-    }).catch(function(){dirty=false});
+    }).catch(function(e){throw e||new Error("net")});
   }
   function pullRemote(){
     if(typeof fetch!=="function")return;
@@ -1158,12 +1156,12 @@
   function tuvanOK(){return isBoss()||(TOOLP[me]||[]).indexOf("tuvan")>=0}
   function toolOK(id){
     if(isBoss())return true;
-    if((TOOLP[me]||[]).indexOf(id)>=0)return true;
-    return (id==="baogia"||id==="hopdong"||id==="sanpham")&&can("baogia");
+    if((TOOLP[me]||[]).indexOf(id)>=0)return true; if(id==="mau"&&(TOOLP[me]||[]).indexOf("baogia")>=0)return true;
+    return (id==="mau"||id==="baogia"||id==="hopdong"||id==="baohanh"||id==="bangiao"||id==="sanpham")&&can("baogia");
   }
   (function(){
     var b=$("p-baogia");
-    ["dontu","trolyai"].forEach(function(id){
+    ["dontu","trolyai","baohanh","bangiao","mau"].forEach(function(id){
       if(b&&!$("p-"+id)){var d=b.cloneNode(false);d.id="p-"+id;d.hidden=true;b.parentNode.insertBefore(d,b.nextSibling)}
     });
   })();
@@ -2453,6 +2451,7 @@
   var GKEY="qlct-gemini";
   function gemGet(){try{return JSON.parse(localStorage.getItem(GKEY)||"null")||{}}catch(e){return {}}}
   function gemSet(o){try{localStorage.setItem(GKEY,JSON.stringify(o))}catch(e){}}
+  window.goPage=function(id){try{if(MAUT.some(function(x){return x[0]===id})){MAUCUR=id;if(cur==="mau"){mauTab(id)}else go("mau")}else go(id)}catch(e){}};
   window.hdAI=function(sys,q){
     var cfg=aiCfg();
     if(!cfg)return Promise.reject(new Error("noai"));
@@ -4372,6 +4371,34 @@
       '<iframe id="bg-if" class="bgframe" src="bao-gia-vishiko.html" title="Báo giá Xe điện Vishiko"></iframe>');
   }
 
+  var MAUT=[["baogia","Báo giá","bao-gia-vishiko.html"],["hopdong","Hợp đồng","hop-dong.html"],["baohanh","Bảo hành","bao-hanh.html"],["bangiao","Bàn giao","ban-giao.html"]],MAUCUR="baogia";
+  function mauTab(id){
+    MAUCUR=id;
+    MAUT.forEach(function(x){
+      var b=document.querySelector('#mau-tabs [data-mt="'+x[0]+'"]');if(b){b.className=x[0]===id?"btn pri":"btn";b.setAttribute("aria-selected",x[0]===id?"true":"false")}
+      var f=$("mau-if-"+x[0]);
+      if(x[0]===id&&!f){f=document.createElement("iframe");f.id="mau-if-"+x[0];f.className="bgframe";f.src=x[2];f.title=x[1];$("mau-body").appendChild(f)}
+      if(f)f.style.display=x[0]===id?"":"none";
+    });
+  }
+  function renderMau(){
+    if(!$("mau-tabs")){
+      pg("mau","Mẫu văn bản","Báo giá, hợp đồng, bảo hành và bàn giao xe. Bảo hành và Bàn giao lập từ hợp đồng.",
+        '<div class="tabs2" id="mau-tabs" role="tablist" aria-label="Mẫu văn bản">'+MAUT.map(function(x){return '<button type="button" class="btn" role="tab" data-mt="'+x[0]+'">'+x[1]+'</button>'}).join("")+'</div><div id="mau-sub" class="tabs2" role="tablist" aria-label="Dòng sản phẩm" style="margin-top:10px"><button type="button" class="btn pri" role="tab" aria-selected="true">Xe điện Vishiko</button><button type="button" class="btn" role="tab" aria-selected="false" disabled>Cân điện tử Tacovina <span class="tg">Sắp có</span></button></div><div id="mau-body"></div>');
+      $("mau-tabs").addEventListener("click",function(e){var b=e.target.closest("[data-mt]");if(b)mauTab(b.getAttribute("data-mt"))});
+    }
+    mauTab(MAUCUR);
+  }
+  function renderBanGiao(){
+    if($("bb-if"))return;
+    pg("bangiao","Bàn giao","Lập biên bản bàn giao và nghiệm thu xe từ hợp đồng.",
+      '<iframe id="bb-if" class="bgframe" src="ban-giao.html" title="Bàn giao"></iframe>');
+  }
+  function renderBaoHanh(){
+    if($("bh-if"))return;
+    pg("baohanh","Bảo hành","Lập phiếu bảo hành xe từ hợp đồng, theo dõi thời hạn bảo hành.",
+      '<iframe id="bh-if" class="bgframe" src="bao-hanh.html" title="Bảo hành"></iframe>');
+  }
   function renderHopDong(){
     if($("hd-if"))return;
     pg("hopdong","Hợp đồng","Soạn, kiểm tra và theo dõi hợp đồng mua bán.",
@@ -4388,6 +4415,7 @@
     else if(cur==="hientruong")renderFH();
     else if(cur==="baogia")renderBG();
     else if(cur==="hopdong")renderHopDong();
+    else if(cur==="baohanh")renderBaoHanh();else if(cur==="bangiao")renderBanGiao();else if(cur==="mau")renderMau();
     else if(cur==="nhanvien")renderNV();
     else if(cur==="matkhau")renderPW();
     else if(cur==="dangxuat")renderDX();
@@ -4428,7 +4456,7 @@
     else if(STUB[cur])renderStub(cur);
   }
   function refresh(){renderCur();updateBadges();persist();if(!$("drawer").hidden)renderDrawer()}
-  function go(id){
+  function go(id){ if(id==="baogia"||id==="hopdong"||id==="baohanh"||id==="bangiao"){MAUCUR=id;id="mau"}
     if(id==="g:vanhanh"||id==="g:nhansu")id="g:quanly";
     if(!allowed(id)){toast("Bạn không có quyền mở mục này.");return}
     if(id.indexOf("g:")!==0&&!LIVE[id]){toast("Mục này sắp có, chưa dùng được.");return}
@@ -6208,7 +6236,9 @@
   function holNext(){var t=holToday(),L=holList();for(var i=0;i<L.length;i++)if(L[i].from>t)return L[i];return null}
   function holDm(d){return d.getDate()+"/"+(d.getMonth()+1)}
   function holSrc(){
-    if(me)return UI;
+    if(me){try{localStorage.setItem("ql_hol_ui",JSON.stringify({hol:UI.hol,fx:UI.fx,dc:UI.dc,dn:UI.dn}))}catch(e){}return UI}
+    var lu=null;try{lu=JSON.parse(localStorage.getItem("ql_hol_ui")||"null")}catch(e){}
+    if(lu)return lu;
     var dv=SET.uidef&&SET.uidef.ui;return dv||{hol:"auto",fx:1,dc:1,dn:1};
   }
   function holState(){
@@ -6221,10 +6251,10 @@
     if(sb&&dv&&!dv.hidden&&window.innerWidth>820)w=Math.round(sb.getBoundingClientRect().width);
     document.documentElement.style.setProperty("--holl",w+"px");
     var tb=document.querySelector("#dash-view .topbar"),th=(tb&&dv&&!dv.hidden)?Math.round(tb.getBoundingClientRect().height):0;
-    document.documentElement.style.setProperty("--holt",th+"px");
+    document.documentElement.style.setProperty("--holt",th+"px"); var tbr=document.querySelector(".tabbar"),bh=0;if(tbr&&dv&&!dv.hidden&&getComputedStyle(tbr).display!=="none")bh=Math.round(tbr.getBoundingClientRect().height);document.documentElement.style.setProperty("--holb",bh+"px");
     if(window.QLHOL)window.QLHOL.relayout();
   }
-  var HOL_LAST="";
+  window.addEventListener("resize",function(){try{holLeft()}catch(e){}}); var HOL_LAST="";
   function holApply(){
     if(!window.QLHOL)return;
     try{var st=holState();window.QLHOL.set(st);holLeft();logoRender();
