@@ -47,3 +47,9 @@ test("index.html đăng ký đúng service worker và file sw.js có tồn tại
   assert.ok(exists("sw.js"));
   assert.match(read("index.html"), /serviceWorker\.register\(\s*["']\/?sw\.js/);
 });
+
+test("trang quản lý không chứa mật khẩu mặc định viết sẵn trong code", () => {
+  for (const f of ["index.html", "app2.js"]) {
+    assert.doesNotMatch(read(f), /pass\s*:\s*["']demo123["']/, f + " còn mật khẩu mặc định");
+  }
+});
