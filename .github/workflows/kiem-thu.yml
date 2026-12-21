@@ -1,0 +1,47 @@
+name: Kiểm thử
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kiem-thu-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  kiem-thu:
+    name: Kiểm thử logic và giao diện
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Cài gói phụ thuộc
+        run: npm ci
+
+      - name: Kiểm thử logic (cú pháp, tài nguyên, hàm xử lý)
+        run: npm run test:unit
+
+      - name: Cài trình duyệt Chromium cho Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Kiểm thử giao diện (Playwright)
+        run: npm run test:e2e
+
+      - name: Lưu báo cáo khi kiểm thử lỗi
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bao-cao-playwright
+          path: playwright-report/
+          retention-days: 14
