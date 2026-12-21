@@ -5,10 +5,6 @@ const fs = require("fs");
 const path = require("path");
 const { ROOT, read } = require("../helpers/source");
 
-// Lỗi đã biết, ghi lại để sửa sau (không chặn kiểm thử). Sửa xong thì xóa dòng tương ứng.
-// Ảnh đàn cò trang trí ngày lễ (hol.js / index.html) trỏ tới file chưa có trong repo.
-const KNOWN_MISSING = ["index.html -> vn-co0.webp", "index.html -> vn-co2.webp"];
-
 const exists = (p) => fs.existsSync(path.join(ROOT, p.replace(/^\//, "")));
 
 test("manifest.webmanifest là JSON hợp lệ và có đủ thông tin để cài app", () => {
@@ -35,12 +31,7 @@ function missingRefs() {
 }
 
 test("các file mà trang tham chiếu trực tiếp (href/src) đều có trong repo", () => {
-  const fresh = missingRefs().filter((x) => !KNOWN_MISSING.includes(x));
-  assert.deepStrictEqual(fresh, [], "trang trỏ tới file không có trong repo");
-});
-
-test("LỖI ĐÃ BIẾT: thiếu ảnh vn-co0.webp, vn-co2.webp", { todo: "thêm 2 ảnh vào repo hoặc bỏ tham chiếu" }, () => {
-  assert.deepStrictEqual(missingRefs().filter((x) => KNOWN_MISSING.includes(x)), []);
+  assert.deepStrictEqual(missingRefs(), [], "trang trỏ tới file không có trong repo");
 });
 
 test("index.html đăng ký đúng service worker và file sw.js có tồn tại", () => {
