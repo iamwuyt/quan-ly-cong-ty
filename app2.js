@@ -739,7 +739,7 @@
   function authOut(){
     var t=AUTH&&AUTH.at;AUTH=null;authSave();
     if(t)fetch(SB_URL+"/auth/v1/logout",{method:"POST",headers:{"apikey":SB_KEY,"Authorization":"Bearer "+t}}).catch(function(){});
-    try{[SKEY,BKEY,TSKEY,SESKEY,GKEY].forEach(function(k){localStorage.removeItem(k)})}catch(e){}
+    try{[SKEY,BKEY,TSKEY,SESKEY,GKEY,PKEY,BMKEY,BBKEY,BTSKEY].forEach(function(k){localStorage.removeItem(k)})}catch(e){}
   }
   function fnCall(action,payload){
     var go=function(retry){
@@ -793,7 +793,7 @@
       localStorage.setItem(SKEY,JSON.stringify(m.main.value));
       if(m.big)localStorage.setItem(BKEY,JSON.stringify(m.big.value));
       localStorage.setItem(TSKEY,m.main.updated_at);
-      BASE_M=JSON.stringify(m.main.value);if(m.big)BASE_B=JSON.stringify(m.big.value);
+      setBaseM(JSON.stringify(m.main.value));if(m.big){setBaseB(JSON.stringify(m.big.value));lsSet(BTSKEY,m.big.updated_at)}
     }catch(e){return false}
     return true;
   }
@@ -818,7 +818,7 @@
     if(ntfState()==="none"){softToast("Trình duyệt này chưa hỗ trợ thông báo.");return}
     Notification.requestPermission().then(function(r){softToast(r==="granted"?"Đã bật thông báo trên máy này.":"Bạn chưa cho phép thông báo. Có thể bật lại trong cài đặt trình duyệt.")});
   }
-  function pullForce(){var pl=ntfLen();return fetchRows().then(function(all){if(Array.isArray(all)&&applyRows(all,true)){restore();if(me){repaint();ntfShow(pl)}}})}
+  function pullForce(){if(dirty)return Promise.resolve();/* còn thay đổi chưa gửi: để lần gửi tự gộp, không đè */var pl=ntfLen();return fetchRows().then(function(all){if(Array.isArray(all)&&applyRows(all,true)){restore();if(me){repaint();ntfShow(pl)}}})}
   function syncNow(){
     if(typeof fetch!=="function"||dirty)return Promise.resolve();
     return fetchRows().then(function(all){if(Array.isArray(all)&&applyRows(all,false))restore()});
@@ -829,6 +829,15 @@
   }
   /* ---- gộp thay đổi khi hai người lưu cùng lúc (so 3 bản: lúc đồng bộ gần nhất / của mình / của người kia) ---- */
   var BASE_M=null,BASE_B=null;
+  /* bản gốc (lúc đồng bộ gần nhất) và cờ "còn thay đổi chưa gửi" được lưu lại trong máy,
+     để tải lại trang / mất mạng / đóng app giữa chừng vẫn gộp đúng, không mất thay đổi */
+  var PKEY="qlct-pending",BMKEY="qlct-base-m",BBKEY="qlct-base-b",BTSKEY="qlct-sync-ts-big";
+  function lsSet(k,v){try{if(v===null||v===undefined)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}}
+  function setBaseM(s){BASE_M=s;lsSet(BMKEY,s)}
+  function setBaseB(s){BASE_B=s;lsSet(BBKEY,s)}
+  var pushGen=0,sentGen=0;
+  /* chỉ coi là đã lưu xong khi không có thay đổi mới phát sinh trong lúc đang gửi */
+  function pushDone(){pushFail=0;if(sentGen===pushGen){dirty=false;lsSet(PKEY,null)}}
   function jEq(a,b){return JSON.stringify(a)===JSON.stringify(b)}
   function jClone(x){return x===undefined?undefined:JSON.parse(JSON.stringify(x))}
   function isObj(x){return x&&typeof x==="object"&&!Array.isArray(x)}
@@ -904,10 +913,11 @@
   var RESETTING=false;
   function pushRemote(){
     if(typeof fetch!=="function"||RESETTING)return;
-    clearTimeout(pushT);dirty=true;
+    clearTimeout(pushT);dirty=true;pushGen++;lsSet(PKEY,"1");
     pushT=setTimeout(function(){doPush(0)},800);
   }
   function doPush(tries){
+    sentGen=pushGen;
     var ts=new Date().toISOString(),lts=lsGet(TSKEY),h=sbh(),p,sent=JSON.stringify(snap());
     h["Prefer"]="return=representation";
     if(lts)p=sbFetch(SB_URL+"/rest/v1/kv?key=eq.main&updated_at=eq."+encodeURIComponent(lts),{method:"PATCH",headers:h,body:JSON.stringify({value:JSON.parse(sent),updated_at:ts})}).then(function(r){return r.json()});
@@ -916,10 +926,8 @@
       if(!Array.isArray(rows))throw new Error("net");
       if(!rows.length)return resolveConflict(tries);
       try{localStorage.setItem(TSKEY,ts)}catch(e){}
-      BASE_M=sent;
-      var big=JSON.stringify({HAND:HAND,hdid:hdid,FIELD:FIELD,fid:fid});
-      var h2=sbh();h2["Prefer"]="resolution=merge-duplicates,return=minimal";
-      return sbFetch(SB_URL+"/rest/v1/kv?on_conflict=key",{method:"POST",headers:h2,body:JSON.stringify([{key:"big",value:JSON.parse(big),updated_at:ts}])}).then(function(){BASE_B=big;dirty=false;pushFail=0});
+      setBaseM(sent);
+      return pushBig(0);
     }).catch(function(){
       /* lưu lỗi (mất mạng, token hết hạn...): KHÔNG bỏ im, giữ bản của mình và thử lại */
       pushFail++;
@@ -928,9 +936,50 @@
     });
   }
   var pushFail=0;
+  /* khối "big" (biên bản bàn giao, ảnh hiện trường): chỉ gửi khi mình có sửa, và chỉ ghi nếu trên máy chủ
+     vẫn là bản mình đã thấy (so updated_at); người khác vừa lưu thì tải về, gộp, rồi ghi lại.
+     Trước đây mỗi lần lưu bất kỳ đều ghi đè cả khối, có thể xóa mất biên bản người khác vừa thêm. */
+  function bigSnap(){return JSON.stringify({HAND:HAND,hdid:hdid,FIELD:FIELD,fid:fid})}
+  function pushBig(tries){
+    var big=bigSnap();
+    if(BASE_B!==null&&big===BASE_B){pushDone();return}
+    var ts=new Date().toISOString(),bts=lsGet(BTSKEY),p;
+    if(bts&&BASE_B!==null){
+      var h=sbh();h["Prefer"]="return=representation";
+      p=sbFetch(SB_URL+"/rest/v1/kv?key=eq.big&updated_at=eq."+encodeURIComponent(bts),{method:"PATCH",headers:h,body:JSON.stringify({value:JSON.parse(big),updated_at:ts})}).then(function(r){return r.json()});
+    }else{
+      /* chưa có bản gốc (máy mới / khối big chưa có): gộp với bản trên máy chủ trước rồi mới ghi */
+      if(tries===0)return mergeBig(0);
+      var h2=sbh();h2["Prefer"]="resolution=merge-duplicates,return=representation";
+      p=sbFetch(SB_URL+"/rest/v1/kv?on_conflict=key",{method:"POST",headers:h2,body:JSON.stringify([{key:"big",value:JSON.parse(big),updated_at:ts}])}).then(function(r){return r.json()});
+    }
+    return p.then(function(rows){
+      if(!Array.isArray(rows))throw new Error("net");
+      if(!rows.length)return mergeBig(tries+1);
+      lsSet(BTSKEY,ts);setBaseB(big);pushDone();
+    });
+  }
+  function mergeBig(tries){
+    if(tries>3)throw new Error("busy");
+    return sbFetch(SB_URL+"/rest/v1/kv?select=value,updated_at&key=eq.big",{headers:sbh()}).then(function(r){return r.json()}).then(function(rows){
+      if(!Array.isArray(rows))throw new Error("net");
+      var row=rows[0];
+      if(row){
+        var baseB=null;try{baseB=BASE_B?JSON.parse(BASE_B):null}catch(e){}
+        var mg=fixCounters(m3(baseB||{},JSON.parse(bigSnap()),row.value,""));
+        swap(HAND,mg.HAND);swap(FIELD,mg.FIELD);hdid=mg.hdid||hdid;fid=mg.fid||fid;
+        lsSet(BKEY,JSON.stringify(mg));
+        setBaseB(JSON.stringify(row.value));lsSet(BTSKEY,row.updated_at);
+      }else{setBaseB(null);lsSet(BTSKEY,null)}
+      return pushBig(Math.max(1,tries));
+    });
+  }
   function resolveConflict(tries){
     if(tries>=3){
-      return pullForce().then(function(){dirty=false;softToast("Nhiều người đang sửa cùng lúc nên thay đổi của bạn chưa lưu được. Dữ liệu đã được làm mới, vui lòng làm lại.")});
+      /* nhiều người lưu dồn dập: GIỮ thay đổi của mình, đợi một lúc rồi tự gộp và lưu lại (trước đây bỏ thay đổi) */
+      softToast("Nhiều người đang sửa cùng lúc. Thay đổi của bạn vẫn được giữ và sẽ tự lưu lại sau ít giây.");
+      clearTimeout(pushT);pushT=setTimeout(function(){doPush(0)},4000+Math.floor(Math.random()*4000));
+      return;
     }
     return fetchRows().then(function(all){
       var m={};(Array.isArray(all)?all:[]).forEach(function(r){m[r.key]=r});
@@ -944,7 +993,7 @@
         localStorage.setItem(BKEY,JSON.stringify(mergedB));
         localStorage.setItem(TSKEY,m.main.updated_at);
       }catch(e){dirty=false;return}
-      BASE_M=JSON.stringify(m.main.value);BASE_B=m.big?JSON.stringify(m.big.value):null;
+      setBaseM(JSON.stringify(m.main.value));setBaseB(m.big?JSON.stringify(m.big.value):null);lsSet(BTSKEY,m.big?m.big.updated_at:null);
       var pl=ntfLen();
       restore();if(me){repaint();ntfShow(pl)}
       softToast("Có người vừa lưu cùng lúc, hệ thống đã tự gộp thay đổi của bạn với của họ.");
@@ -954,6 +1003,7 @@
   function pullRemote(){
     if(typeof fetch!=="function")return;
     try{if(sessionStorage.getItem("qlct-sync")){sessionStorage.removeItem("qlct-sync");return}}catch(e){}
+    if(dirty){if(sec())pushRemote();return}
     fetchRows().then(function(all){
       if(!Array.isArray(all))return;
       if(!all.some(function(r){return r.key==="main"})){if(!sec())return;pushRemote();return}
@@ -5392,7 +5442,7 @@
             SLPEND=null;SLBUSY=false;
             var tp=j.temp||{},ks=Object.keys(tp);
             var h='<p>Đã khôi phục dữ liệu.</p>'+(ks.length?'<p><b>Mật khẩu tạm của tài khoản được tạo lại</b> (chỉ hiện một lần, hãy ghi lại):</p><ul>'+ks.map(function(u){return '<li>'+esc(u)+': <b>'+esc(tp[u])+'</b></li>'}).join("")+'</ul>':'')+((j.fails&&j.fails.length)?'<p class="m">Chưa tạo lại được: '+esc(j.fails.join("; "))+'</p>':'');
-            try{localStorage.removeItem(SKEY);localStorage.removeItem(BKEY);localStorage.removeItem(TSKEY)}catch(e){}
+            try{[SKEY,BKEY,TSKEY,PKEY,BMKEY,BBKEY,BTSKEY].forEach(function(k){localStorage.removeItem(k)})}catch(e){}
             qModal("Khôi phục xong",h,[{k:"ok",l:"Tải lại trang",cls:"pri"}]).then(function(){location.reload()});
           }).catch(function(er){SLBUSY=false;renderSL();qModal("Chưa khôi phục được","<p>"+esc(er.message)+"</p><p class=\"m\">Dữ liệu có thể đã thay đổi một phần. Hãy kiểm tra lại, nếu cần thử khôi phục lần nữa.</p>",[{k:"ok",l:"Đóng"}])});
         });
@@ -5428,7 +5478,7 @@
       RESETTING=true;clearTimeout(pushT);clearTimeout(msT);
       slClear();
       /* xóa luôn bản lưu tạm trong trình duyệt để khi tải lại không đẩy dữ liệu cũ lên lại */
-      try{localStorage.removeItem(SKEY);localStorage.removeItem(BKEY);localStorage.removeItem(TSKEY);sessionStorage.removeItem("qlct-sync")}catch(e){}
+      try{[SKEY,BKEY,TSKEY,PKEY,BMKEY,BBKEY,BTSKEY].forEach(function(k){localStorage.removeItem(k)});sessionStorage.removeItem("qlct-sync")}catch(e){}
       BASE_M=null;BASE_B=null;
       try{sessionStorage.removeItem("qlct-bk")}catch(e){}
       SLBUSY=false;
@@ -6588,7 +6638,9 @@
     try{new MutationObserver(function(){if(!q)q=requestAnimationFrame(lab)}).observe(document.body,{childList:true,subtree:true})}catch(e){}
     lab();
   })();
-  computeBase();restore();try{BASE_M=localStorage.getItem(SKEY);BASE_B=localStorage.getItem(BKEY)}catch(e){}pullRemote();afterSync(sesResume);
+  computeBase();restore();
+  (function(){var pend=lsGet(PKEY)==="1";BASE_M=lsGet(BMKEY)||(pend?null:lsGet(SKEY));BASE_B=lsGet(BBKEY)||(pend?null:lsGet(BKEY));if(pend)dirty=true})();
+  pullRemote();afterSync(sesResume);
   setInterval(pollRemote,5000);
   /* quay lại tab / có mạng lại: làm mới phiên và kéo dữ liệu ngay, không chờ vòng lặp (tab nền bị trình duyệt làm chậm) */
   function wakeSync(){if(document.hidden)return;polling=false;authEnsure().then(function(){pollRemote()})}
