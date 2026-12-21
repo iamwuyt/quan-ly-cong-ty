@@ -69,6 +69,9 @@ Xem trình duyệt chạy từng bước: `npx playwright test --headed`. Xem b�
 - `tai-nguyen.test.js`: manifest cài app hợp lệ, biểu tượng có đủ, mọi file ảnh/CSS mà trang trỏ tới đều có trong repo.
 - `ham-tien-ich.test.js`: các hàm tính ngày, hạn việc, trễ hạn, bỏ dấu tiếng Việt khi tìm kiếm, chống chèn mã HTML, định dạng tiền.
 - `gop-du-lieu.test.js`: phần gộp dữ liệu khi hai người cùng sửa (ví dụ hai người cùng giao việc mới, một người xóa một người sửa), để không mất dữ liệu khi đồng bộ.
+- `tach-dong.test.js`: phần tách dữ liệu chung thành từng dòng: sửa một việc chỉ gửi đúng dòng việc đó, thêm thông báo không đụng thông báo người khác, thứ tự danh sách giữ nguyên.
+
+**Kiểm thử máy chủ** (`tests/db/`, chạy Postgres thật ngay trong Node bằng PGlite, không cần cài gì): chạy đúng file `supabase/migrations/20261221_tach_tung_dong.sql` rồi kiểm chuyển dữ liệu cũ, chặn ghi đè khi hai người sửa trùng một dòng, app bản cũ ghi cả khối, sao lưu, khôi phục, đặt lại.
 
 Các hàm được lấy thẳng từ `index.html` (bản người dùng đang chạy), không phải từ bản sao.
 
@@ -76,6 +79,7 @@ Các hàm được lấy thẳng từ `index.html` (bản người dùng đang c
 
 - `trang.spec.js`: mở từng trang, bảo đảm không có lỗi JavaScript; manifest và service worker tải được.
 - `dang-nhap.spec.js`: màn hình đăng nhập, báo lỗi khi bỏ trống, sai mật khẩu, tài khoản bị khóa, đăng nhập đúng thì vào trang quản lý và đăng xuất được.
+- `tung-dong.spec.js`: hai máy cùng sửa các phần khác nhau hoặc cùng một tài khoản, một máy còn chạy bản app cũ; máy chủ giả chạy Postgres thật với file migration.
 
 Kiểm thử giao diện **chặn mọi kết nối ra ngoài** và giả lập Supabase, nên không đụng tới dữ liệu thật.
 
@@ -108,3 +112,14 @@ Kết quả hiện ngay trong pull request (dấu ✓ xanh hoặc ✗ đỏ). N�
 App là web tĩnh nên đưa lên dịch vụ lưu trữ tĩnh nào cũng được (Netlify, Vercel, Cloudflare Pages, GitHub Pages…): chỉ cần thư mục gốc của repo, không có bước build. Thư mục `node_modules/`, `tests/`, `scripts/` không cần đưa lên.
 
 Trang phải chạy ở **gốc tên miền** (ví dụ `https://ten-mien.vn/`), vì manifest và service worker dùng đường dẫn `/`.
+
+## 9. Lưu dữ liệu chung theo từng dòng (Supabase)
+
+Từ tháng 12/2026 dữ liệu chung (việc, nhân viên, tài khoản, thông báo, nhật ký...) được lưu **mỗi thứ một dòng** trong bảng `qrows`, thay vì một khối lớn trong bảng `kv`. App chỉ gửi dòng mình vừa sửa, kèm số phiên bản đã thấy; hai người sửa hai chỗ khác nhau không bao giờ đè nhau, sửa trùng đúng một chỗ thì app tự gộp.
+
+- Phần máy chủ nằm trong `supabase/migrations/20261221_tach_tung_dong.sql`. Chạy một lần trong Supabase (SQL Editor, dán cả file, bấm Run). File tự sao lưu khối `kv` cũ vào bảng `kv_saoluu_truoc_tach` trước khi chuyển, và chạy lại nhiều lần không sao.
+- Khối `kv` main/big **vẫn được giữ**, máy chủ tự dựng lại sau mỗi lần ghi, nên chatbot, sao lưu/khôi phục, đặt lại và máy còn mở bản app cũ vẫn chạy như trước.
+- App tự nhận ra máy chủ đã chuyển hay chưa: chưa chạy migration thì app dùng cách lưu cũ.
+- Quay lại cách cũ: chạy `supabase/quay-lai-tach-tung-dong.sql`. App tự quay về lưu khối `kv`.
+- Khi thêm một phần dữ liệu mới vào `snap()` trong `index.html`, nó tự được lưu nguyên khối một dòng. Muốn tách nó thành từng mục (danh sách có `id`, hoặc bảng theo khóa) thì thêm tên vào `QK_L` / `QK_M` / `QK_ML` trong `index.html` **và** vào hàm `qlct_kind` trong file migration (hai chỗ phải khớp), rồi chạy lại file migration.
+
