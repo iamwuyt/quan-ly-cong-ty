@@ -66,7 +66,7 @@
   /* ---------- tài khoản và người ---------- */
   var PEOPLE={};
   var SUPER="iamwuyt";
-  var ACC={iamwuyt:{name:"Quản lý",role:"quanly",pass:"demo123"}};
+  var ACC={iamwuyt:{name:"Quản lý",role:"quanly"}}; /* không để mật khẩu trong code: đăng nhập chỉ qua Supabase */
   var me=null,cur="dashboard";
 
   /* ---------- việc (dùng chung cho sếp và nhân viên) ---------- */
@@ -4955,11 +4955,8 @@
       });
       return;
     }
-    if(!o||!o.u||me)return;
-    var a=ACC[o.u];
-    if(!a||a.locked||pwStamp(a.pass)!==o.s){sesClear();return}
-    enter(o.u,true);
-    if(o.c&&o.c!==cur&&allowed(o.c)&&(o.c.indexOf("g:")===0||LIVE[o.c]))go(o.c);
+    /* không có phiên Supabase thì không tự vào lại (trước đây phiên kiểu cũ có thể bị giả trong localStorage) */
+    if(o)sesClear();
   }
   function forceOut(msg){
     if(!me)return;
@@ -5018,8 +5015,8 @@
       });
     }).catch(function(err){
       if(err&&err.code==="locked"){$("submit").disabled=false;showErr("Tài khoản đã bị khóa hoặc chưa được cấp quyền. Liên hệ Quản lý.");return}
-      if(err&&(err.status===400||err.status===401||err.status===422)){legacy();return}
-      if(ACC[u]&&ACC[u].pass){legacy();return}
+      /* máy chủ từ chối mật khẩu: báo sai, KHÔNG chuyển sang so mật khẩu lưu trong trang */
+      if(err&&(err.status===400||err.status===401||err.status===422)){bad();return}
       $("submit").disabled=false;showErr("Chưa kết nối được máy chủ. Kiểm tra mạng rồi thử lại.");
     });
   });

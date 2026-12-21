@@ -76,10 +76,9 @@ test("đăng nhập đúng thì vào trang quản lý, đăng xuất thì quay l
   await expect(page.locator("#dash-view")).toBeHidden();
 });
 
-// LỖI ĐÃ BIẾT (bảo mật): khi Supabase từ chối mật khẩu, app chuyển sang kiểu đăng nhập cũ
-// và vẫn cho vào bằng tài khoản mặc định viết sẵn trong code (iamwuyt / demo123).
-// Đánh dấu "fixme" để không chặn kiểm thử; sửa xong thì đổi test.fixme thành test.
-test.fixme("máy chủ từ chối mật khẩu thì không được vào bằng mật khẩu mặc định trong code", async ({ page }) => {
+// Bảo mật: khi Supabase từ chối mật khẩu, app không được chuyển sang so mật khẩu
+// viết sẵn trong code (trước đây là iamwuyt / demo123).
+test("máy chủ từ chối mật khẩu thì không được vào bằng mật khẩu mặc định trong code", async ({ page }) => {
   await isolate(page, {
     supabase: (req) =>
       req.url().includes("/auth/v1/token") ? { status: 400, json: { error: "invalid_grant" } } : { status: 401, json: { message: "unauthorized" } },
@@ -88,4 +87,14 @@ test.fixme("máy chủ từ chối mật khẩu thì không được vào bằng
   await fill(page, "iamwuyt", "demo123");
   await page.waitForTimeout(3000);
   await expect(page.locator("#dash-view")).toBeHidden();
+});
+
+test("phiên kiểu cũ giả trong bộ nhớ máy không tự vào được trang quản lý", async ({ page }) => {
+  await isolate(page, { supabase: () => ({ status: 401, json: { message: "unauthorized" } }) });
+  // pwStamp("") = "5381": trước đây đủ để tự vào lại khi tài khoản không có mật khẩu lưu trong trang
+  await page.addInitScript(() => localStorage.setItem("qlct-session", JSON.stringify({ u: "iamwuyt", s: "5381", c: "trangchu" })));
+  await page.goto("/");
+  await page.waitForTimeout(1500);
+  await expect(page.locator("#dash-view")).toBeHidden();
+  await expect(page.locator("#login-view")).toBeVisible();
 });
