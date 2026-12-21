@@ -4,7 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const { load } = require("../helpers/source");
 
-const f = load("index.html", ["jEq", "jClone", "isObj", "allObjs", "hasIds", "CNTRE", "m3", "mObj", "mArr", "CNTPAIR", "fixCounters"]);
+const f = load("index.html", ["jEq", "jClone", "isObj", "allObjs", "hasIds", "CNTRE", "m3", "mObj", "mArr", "CNTPAIR", "fixCounters", "qCanon"]);
 // kết quả tạo trong môi trường vm riêng, chuyển về JSON để so sánh
 const plain = (x) => JSON.parse(JSON.stringify(x));
 

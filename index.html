@@ -3166,7 +3166,8 @@ window.QLHOL={set:set,logoDeco:logoDeco,relayout:()=>{bw=0;widthDecor()}};
   var pushGen=0,sentGen=0;
   /* chỉ coi là đã lưu xong khi không có thay đổi mới phát sinh trong lúc đang gửi */
   function pushDone(){pushFail=0;if(sentGen===pushGen){dirty=false;lsSet(PKEY,null)}}
-  function jEq(a,b){return JSON.stringify(a)===JSON.stringify(b)}
+  /* so theo nội dung, không theo thứ tự trường: máy chủ trả dòng về với khóa đã sắp lại (lỗi 21/12 tạo việc lặp vô hạn) */
+  function jEq(a,b){return qCanon(a)===qCanon(b)}
   function jClone(x){return x===undefined?undefined:JSON.parse(JSON.stringify(x))}
   function isObj(x){return x&&typeof x==="object"&&!Array.isArray(x)}
   function allObjs(a){return a.length>0&&a.every(isObj)}
@@ -3218,11 +3219,11 @@ window.QLHOL={set:set,logoDeco:logoDeco,relayout:()=>{bw=0;widthDecor()}};
     }
     if(allObjs(l)&&allObjs(r)&&(b.length===0||allObjs(b))){
       var inB={},inR={},inL={};
-      b.forEach(function(x){inB[JSON.stringify(x)]=1});
-      r.forEach(function(x){inR[JSON.stringify(x)]=1});
-      l.forEach(function(x){inL[JSON.stringify(x)]=1});
-      var fresh=l.filter(function(x){var j=JSON.stringify(x);return !inB[j]&&!inR[j]});
-      var kept=r.filter(function(x){var j=JSON.stringify(x);return !(inB[j]&&!inL[j])});
+      b.forEach(function(x){inB[qCanon(x)]=1});
+      r.forEach(function(x){inR[qCanon(x)]=1});
+      l.forEach(function(x){inL[qCanon(x)]=1});
+      var fresh=l.filter(function(x){var j=qCanon(x);return !inB[j]&&!inR[j]});
+      var kept=r.filter(function(x){var j=qCanon(x);return !(inB[j]&&!inL[j])});
       return fresh.concat(kept);
     }
     return l;

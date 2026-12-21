@@ -148,3 +148,23 @@ test("đăng nhập trên máy mới: tải đủ dữ liệu từ từng dòng 
   expect(errors).toEqual([]);
   await ctx2.close();
 });
+
+// Lỗi 21/12/2026: giao 1 việc thì app tạo lặp vô hạn (máy chủ trả dòng về với thứ tự trường khác,
+// app tưởng là việc khác nên đổi số rồi gửi thêm một bản, mãi không dừng).
+test("giao 1 việc: máy chủ chỉ có đúng 1 việc, app không gửi lặp", async ({ page, context }) => {
+  const base = await baseSnapshot(page);
+  const srv = await pgServer({ kv: { main: base.main, big: base.big } });
+  const mine = clone(base.main);
+  const nid = Math.max(0, ...(mine.TASKS || []).map((t) => t.id || 0)) + 1;
+  mine.TASKS = [{ id: nid, who: "Tuấn Anh", title: "Test", status: "new", due: "2026-12-21", note: "", hist: [{ who: "Quýt", text: "Giao việc cho Tuấn Anh", when: "08:00" }], cmts: [] }].concat(mine.TASKS || []);
+  mine.nid = nid + 1;
+  const { page: p, errors } = await openWith(context, srv.handle, await máyĐãĐồngBộ(srv, base, mine));
+  await expect.poll(async () => p.evaluate(() => localStorage.getItem("qlct-pending")), { timeout: 10000 }).toBe(null);
+  const pushes = srv.calls.filter((c) => c.fn === "qlct_push").length;
+  await p.waitForTimeout(4000);
+  expect(srv.calls.filter((c) => c.fn === "qlct_push").length).toBe(pushes);
+  const tasks = f.qJoin(f.qApply({}, (await srv.db.pull("iamwuyt")).rows)).TASKS;
+  expect(tasks.filter((t) => t.title === "Test").length).toBe(1);
+  expect((await localMain(p)).TASKS.filter((t) => t.title === "Test").length).toBe(1);
+  expect(errors).toEqual([]);
+});
