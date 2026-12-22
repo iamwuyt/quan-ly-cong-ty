@@ -149,6 +149,9 @@ test("đăng nhập trên máy mới: tải đủ dữ liệu từ từng dòng 
   await ctx2.close();
 });
 
+// hạn việc luôn ở tương lai: việc đã quá hạn thì app tự nhắc việc trễ một lần (đúng), làm lệch phép đếm số lần gửi
+const sauBayNgay = () => new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
+
 // Lỗi 21/12/2026: giao 1 việc thì app tạo lặp vô hạn (máy chủ trả dòng về với thứ tự trường khác,
 // app tưởng là việc khác nên đổi số rồi gửi thêm một bản, mãi không dừng).
 test("giao 1 việc: máy chủ chỉ có đúng 1 việc, app không gửi lặp", async ({ page, context }) => {
@@ -156,7 +159,7 @@ test("giao 1 việc: máy chủ chỉ có đúng 1 việc, app không gửi lặ
   const srv = await pgServer({ kv: { main: base.main, big: base.big } });
   const mine = clone(base.main);
   const nid = Math.max(0, ...(mine.TASKS || []).map((t) => t.id || 0)) + 1;
-  mine.TASKS = [{ id: nid, who: "Tuấn Anh", title: "Test", status: "new", due: "2026-12-21", note: "", hist: [{ who: "Quýt", text: "Giao việc cho Tuấn Anh", when: "08:00" }], cmts: [] }].concat(mine.TASKS || []);
+  mine.TASKS = [{ id: nid, who: "Tuấn Anh", title: "Test", status: "new", due: sauBayNgay(), note: "", hist: [{ who: "Quýt", text: "Giao việc cho Tuấn Anh", when: "08:00" }], cmts: [] }].concat(mine.TASKS || []);
   mine.nid = nid + 1;
   const { page: p, errors } = await openWith(context, srv.handle, await máyĐãĐồngBộ(srv, base, mine));
   await expect.poll(async () => p.evaluate(() => localStorage.getItem("qlct-pending")), { timeout: 10000 }).toBe(null);
