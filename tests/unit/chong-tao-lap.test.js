@@ -6,7 +6,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const { load } = require("../helpers/source");
 
-const f = load("index.html", ["jEq", "jClone", "isObj", "allObjs", "hasIds", "CNTRE", "m3", "mObj", "mArr", "CNTPAIR", "fixCounters",
+const f = load("index.html", ["jEq", "jClone", "isObj", "allObjs", "hasIds", "CNTRE", "M3C", "M3P", "m3", "mObj", "mArr", "CNTPAIR", "fixCounters",
   "QK_L", "QK_ML", "QK_M", "QK_BIG", "qKind", "qCanon", "qHash", "qId", "qKeyCmp", "qSplit", "qJoin", "qDiff", "qApply"]);
 const plain = (x) => JSON.parse(JSON.stringify(x));
 
